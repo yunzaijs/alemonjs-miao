@@ -1,6 +1,6 @@
 /**
  * 角色持有率/命座分布 — 查看全服角色持有率统计
- * 命令: #角色持有率 / #角色命座分布
+ * 命令: /喵喵角色持有率、/喵喵角色命座分布
  */
 import { getCharacterFace } from '@src/assets/character/index.js';
 import AbyssStatCard, { type AbyssStatCardData, type AbyssStatItem } from '@src/img/views/AbyssStatCard';

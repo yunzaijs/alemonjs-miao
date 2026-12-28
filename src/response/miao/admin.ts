@@ -1,6 +1,6 @@
 /**
  * 管理员设置 — 喵喵插件设置与资源管理
- * 命令: #喵喵设置 / #喵喵更新 / #喵喵更新攻略资源 / #喵喵api
+ * 命令: /喵喵设置、/喵喵更新、/喵喵更新攻略资源、/喵喵api
  */
 import AdminSettingsCard, { type AdminSettingsData } from '@src/img/views/AdminSettingsCard';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';

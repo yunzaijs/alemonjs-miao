@@ -1,6 +1,6 @@
 /**
  * 喵喵帮助 — 展示 Miao 模块指令列表
- * 命令: #喵喵帮助 / #miao帮助
+ * 命令: /喵喵帮助、/miao帮助
  */
 import MiaoHelp from '@src/img/views/MiaoHelp';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';

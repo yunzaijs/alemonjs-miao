@@ -1,6 +1,6 @@
 /**
  * 幽境危战
- * 命令: #幽境危战 / #幽境 / #危战
+ * 命令: /喵喵幽境危战、/喵喵幽境、/喵喵危战
  */
 import HardChallengeCard, { type HardChallengeData, type HardChallengeEntry } from '@src/img/views/HardChallengeCard';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';

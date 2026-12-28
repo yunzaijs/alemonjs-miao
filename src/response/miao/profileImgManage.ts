@@ -1,6 +1,6 @@
 /**
  * 面板图管理 — 上传、删除、查看面板图列表
- * 命令: #上传xxx面板图 / #删除xxx面板图N / #xxx面板图列表
+ * 命令: /喵喵上传xxx面板图、/喵喵删除xxx面板图N、/喵喵xxx面板图列表
  */
 import type { MiaoEvent } from '../mw.js';
 import { createEvent, Format, useMessage } from 'alemonjs';
@@ -9,19 +9,19 @@ import { queryMihoyoApi } from 'alemonjs-mhy';
 type ImgAction = 'upload' | 'delete' | 'list';
 
 function parseImgAction(text: string): { action: ImgAction; charName: string; index?: number } {
-  const uploadMatch = text.match(/^(?:!|！|\/|#|＃)?\s*(?:喵喵)?(?:上传|添加)(.+?)(?:面板图)\s*$/);
+  const uploadMatch = text.match(/^[/!！#＃]喵喵(?:上传|添加)(.+?)(?:面板图)\s*$/);
 
   if (uploadMatch) {
     return { action: 'upload', charName: uploadMatch[1].trim() };
   }
 
-  const deleteMatch = text.match(/^(?:!|！|\/|#|＃)?\s*(?:喵喵)?(?:移除|清除|删除)(.+?)(?:面板图)(\d+)\s*$/);
+  const deleteMatch = text.match(/^[/!！#＃]喵喵(?:移除|清除|删除)(.+?)(?:面板图)(\d+)\s*$/);
 
   if (deleteMatch) {
     return { action: 'delete', charName: deleteMatch[1].trim(), index: parseInt(deleteMatch[2], 10) };
   }
 
-  const listMatch = text.match(/^(?:!|！|\/|#|＃)?\s*(?:喵喵)?(.+?)(?:面板图列表)\s*$/);
+  const listMatch = text.match(/^[/!！#＃]喵喵(.+?)(?:面板图列表)\s*$/);
 
   if (listMatch) {
     return { action: 'list', charName: listMatch[1].trim() };
@@ -49,7 +49,7 @@ export default async (e: MiaoEvent) => {
     const format = Format.create();
     const md = Format.createMarkdown();
 
-    md.addText('请输入角色名，如: #上传胡桃面板图');
+    md.addText('请输入角色名，如: /喵喵上传胡桃面板图');
     format.addMarkdown(md);
     void message.send({ format });
 

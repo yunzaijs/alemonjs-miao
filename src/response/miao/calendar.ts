@@ -1,6 +1,6 @@
 /**
  * 日历 — 解析米游社公告展示活动日程
- * 命令: #日历 / #原神日历 / #星铁日历 / #绝区零日历 / #今日素材
+ * 命令: /喵喵日历、/原神日历、/星铁日历、/绝区零日历、/喵喵今日素材
  */
 import CalendarCard from '@src/img/views/CalendarCard';
 import { fetchCalendar } from '@src/model/miao/calendar';

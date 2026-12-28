@@ -1,6 +1,6 @@
 /**
  * 圣遗物列表 — 显示所有角色的圣遗物评分
- * 命令: #圣遗物列表 / #遗器列表
+ * 命令: /喵喵圣遗物列表、/喵喵遗器列表
  */
 import ArtifactListCard from '@src/img/views/ArtifactListCard';
 import { fetchProfile } from '@src/model/miao/enka';

@@ -1,6 +1,6 @@
 /**
  * 角色卡片 — 查看所有角色卡片信息
- * 命令: #喵喵角色卡片
+ * 命令: /喵喵角色卡片
  */
 import { cardAvatars } from '@src/model/miao/cardData';
 import AvatarCard, { type AvatarCardData } from '@src/img/views/AvatarCard';

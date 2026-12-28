@@ -1,6 +1,6 @@
 /**
  * 抽卡记录/分析 — 查看抽卡记录明细
- * 命令: #喵喵抽卡记录 / #角色池祈愿 / #武器池分析
+ * 命令: /喵喵抽卡记录、/喵喵角色池祈愿、/喵喵武器池分析
  */
 import GachaDetailCard, { type GachaDetailCardData } from '@src/img/views/GachaDetailCard';
 import { analyzeGacha, extractAuthKey, fetchAllGachaLogs, getAuthKey, loadGachaLogs, saveAuthKey, saveGachaLogs } from '@src/model/miao/gachaLog.js';

@@ -1,18 +1,13 @@
 /**
  * 角色素材 — 查看角色培养素材
- * 命令: #胡桃素材 / #甘雨材料
+ * 命令: /胡桃素材、/甘雨材料
  */
+import { miaoRouteRules } from '@src/constants/mihoyo';
 import { getCharacterFace } from '@src/assets/character/index.js';
 import CharMaterialCard, { type CharMaterialData } from '@src/img/views/CharMaterialCard';
 import { GS_CHARACTERS } from '@src/model/miao/characters.js';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
-
-function parseCharName(text: string): string {
-  const match = text.match(/^(?:!|！|\/|#|＃)(?:原神|星铁|绝区零)?(?:喵喵)?(.+?)(?:素材|材料|升级材料)$/);
-
-  return match?.[1]?.trim() ?? '';
-}
 
 function findCharByName(name: string) {
   for (const [, meta] of Object.entries(GS_CHARACTERS)) {
@@ -38,7 +33,7 @@ export default async (e: EventsEnum) => {
 
   const [message] = useMessage(event);
   const text = e.MessageText;
-  const charName = parseCharName(text);
+  const charName = miaoRouteRules.charMaterial.exec(text)?.groups?.character;
 
   if (!charName) {
     const format = Format.create();

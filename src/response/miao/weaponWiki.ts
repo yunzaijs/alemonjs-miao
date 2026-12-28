@@ -1,7 +1,8 @@
 /**
  * 武器图鉴 — 查看武器详细信息
- * 命令: #天空之翼武器图鉴 / #天空之翼武器详情
+ * 命令: /喵喵天空之翼武器图鉴、/喵喵天空之翼武器详情
  */
+import { miaoRouteRules } from '@src/constants/mihoyo';
 import WeaponWikiCard, { type WeaponWikiData } from '@src/img/views/WeaponWikiCard';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
@@ -45,12 +46,6 @@ const WEAPON_DB: Record<string, { rarity: number; weaponType: string }> = {
   碧落之珑: { rarity: 5, weaponType: '法器' }
 };
 
-function parseWeaponName(text: string): string {
-  const match = text.match(/^(?:!|！|\/|#|＃)(?:星铁)?(?:喵喵)?(.+?)(?:武器|光锥)(?:详情|图鉴|说明|介绍)$/);
-
-  return match?.[1]?.trim() ?? '';
-}
-
 export default async (e: EventsEnum) => {
   const event = createEvent({
     event: e,
@@ -59,13 +54,13 @@ export default async (e: EventsEnum) => {
 
   const [message] = useMessage(event);
   const text = e.MessageText;
-  const weaponName = parseWeaponName(text);
+  const weaponName = miaoRouteRules.weaponWiki.exec(text)?.groups?.weapon;
 
   if (!weaponName) {
     const format = Format.create();
     const md = Format.createMarkdown();
 
-    md.addText('请输入武器名，如: #天空之翼武器图鉴');
+    md.addText('请输入武器名，如: /喵喵天空之翼武器图鉴');
     format.addMarkdown(md);
     void message.send({ format });
 

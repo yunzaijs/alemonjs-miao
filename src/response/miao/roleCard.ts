@@ -1,6 +1,6 @@
 /**
  * 月谕圣牌 / 幻想卡片 — 查看幻想真境剧诗的圣牌数据
- * 命令: #月谕圣牌 / #幻想卡片
+ * 命令: /喵喵月谕圣牌、/喵喵幻想卡片
  */
 import RoleCombatCard, { type RoleCombatData } from '@src/img/views/RoleCombatCard';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';

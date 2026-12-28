@@ -1,8 +1,9 @@
 /**
  * 图鉴查询 — 角色、武器、食物、怪物、圣遗物、道具等信息图鉴
  * 统一入口：通过角色名自动判断所属游戏（原神 / 星穹铁道）
- * 命令: #胡桃图鉴 / !希儿图鉴
+ * 命令: /胡桃图鉴、!希儿图鉴
  */
+import { miaoRouteRules } from '@src/constants/mihoyo';
 import { getCharacterFace, GS_FACE, SR_FACE } from '@src/assets/character/index.js';
 import AtlasCard, { type AtlasCardData } from '@src/img/views/AtlasCard';
 import { GS_CHARACTERS } from '@src/model/miao/characters.js';
@@ -10,12 +11,6 @@ import { loadGsCharacter } from '@src/model/miao/gsData.js';
 import { loadSrCharacter, srElementIcon, srPathIcon, srStarIcon } from '@src/model/miao/srData.js';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
-
-function parseAtlasName(text: string): string {
-  const match = text.match(/^(?:!|！|\/|#|＃)(?:原神|星铁)?(.+?)图鉴$/);
-
-  return match?.[1]?.trim() ?? '';
-}
 
 /** 根据名称在原神/星铁角色库中查找，返回所属游戏 */
 function detectGame(name: string): 'gs' | 'sr' | null {
@@ -50,9 +45,10 @@ export default async (e: EventsEnum, next: () => void) => {
   const [message] = useMessage(event);
   const text = e.MessageText;
 
-  const sr = text.match(/^(?:!|！|\/|#|＃)星铁(?:喵喵)?(.+?)(资料|天赋|技能|行迹|命座|命之座|星魂|升级材料|素材|材料|图鉴)$/);
-  const name = sr?.[1] ?? parseAtlasName(text);
-  const section = sr?.[2] ?? '图鉴';
+  const sr = miaoRouteRules.srGuide.exec(text)?.groups;
+  const input = sr?.character ?? miaoRouteRules.atlas.exec(text)?.groups?.character;
+  const name = input && (findGsCharMeta(input)?.name ?? input);
+  const section = sr?.section ?? '图鉴';
 
   if (!name) {
     next();
@@ -60,7 +56,7 @@ export default async (e: EventsEnum, next: () => void) => {
     return;
   }
 
-  const game = sr ? (SR_FACE.has(name) ? 'sr' : null) : /^.原神/.test(text) ? (GS_FACE.has(name) ? 'gs' : null) : detectGame(name);
+  const game = sr || /^.星铁/.test(text) ? (SR_FACE.has(name) ? 'sr' : null) : /^.原神/.test(text) ? (GS_FACE.has(name) ? 'gs' : null) : detectGame(name);
 
   if (!game) {
     if (sr) {

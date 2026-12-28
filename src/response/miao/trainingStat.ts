@@ -1,6 +1,6 @@
 /**
  * 练度统计 — 显示角色等级/命座/武器分布
- * 命令: #练度统计
+ * 命令: /喵喵练度统计
  */
 import TrainingStatCard from '@src/img/views/TrainingStatCard';
 import { fetchProfile } from '@src/model/miao/enka';

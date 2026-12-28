@@ -1,6 +1,6 @@
 /**
  * 抽卡统计 — 查看抽卡池汇总统计
- * 命令: #喵喵抽卡统计 / #全部统计 / #常驻统计
+ * 命令: /喵喵抽卡统计、/喵喵全部统计、/喵喵常驻统计
  */
 import GachaStatCard, { type GachaStatCardData } from '@src/img/views/GachaStatCard';
 import {

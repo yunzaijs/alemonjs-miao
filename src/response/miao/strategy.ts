@@ -1,15 +1,10 @@
 /**
  * 角色攻略 — 查看角色培养攻略
- * 命令: #胡桃攻略 / #星铁希儿攻略
+ * 命令: /胡桃攻略、/星铁希儿攻略
  */
+import { miaoRouteRules } from '@src/constants/mihoyo';
 import type { MiaoEvent } from '../mw.js';
 import { createEvent, Format, useMessage } from 'alemonjs';
-
-function parseCharName(text: string): string {
-  const match = text.match(/^(?:!|！|\/|#|＃)(?:星铁)?(.+?)(?:攻略|功略)$/);
-
-  return match?.[1]?.replace(/喵喵/g, '').trim() ?? '';
-}
 
 export default (e: MiaoEvent) => {
   const event = createEvent({
@@ -21,7 +16,7 @@ export default (e: MiaoEvent) => {
   const text = e.MessageText;
   const game = e.miao?.game ?? 'gs';
 
-  const charName = parseCharName(text);
+  const charName = miaoRouteRules.strategy.exec(text)?.groups?.character;
 
   if (!charName) {
     const md = Format.createMarkdown();

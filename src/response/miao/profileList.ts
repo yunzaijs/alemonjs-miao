@@ -1,6 +1,6 @@
 /**
  * 面板列表 — 通过 Enka/Mihomo 获取角色面板汇总
- * 命令: #面板 / #更新面板 / #面板列表
+ * 命令: /喵喵面板、/喵喵更新面板、/喵喵面板列表
  */
 import ProfileListCard from '@src/img/views/ProfileListCard';
 import { fetchProfile } from '@src/model/miao/enka';

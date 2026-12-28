@@ -1,6 +1,6 @@
 /**
  * 深渊数据 — 查看本期/上期深境螺旋成绩
- * 命令: #深渊 / #深渊12 / #本期深渊 / #混沌回忆
+ * 命令: /喵喵深渊、/喵喵深渊12、/喵喵本期深渊、/喵喵混沌回忆
  */
 import { challengeFloors } from '@src/model/miao/cardData';
 import AbyssCard, { type AbyssData } from '@src/img/views/AbyssCard';

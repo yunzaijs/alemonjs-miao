@@ -231,7 +231,8 @@ export async function resetRank(guildId: string, charId: number | null): Promise
     return count;
   }
 
-  // 全部重置：扫描所有 rank keys
+  // 只清理本群评分和双爆榜，保留同前缀下的 cfg。
+  const boards = ['mark', 'crit'].map(type => `${RANK_PREFIX}:${guildId}:${type}:`);
   const pattern = `${RANK_PREFIX}:${guildId}:*`;
   let cursor = '0';
   let totalDeleted = 0;
@@ -241,8 +242,10 @@ export async function resetRank(guildId: string, charId: number | null): Promise
 
     cursor = nextCursor;
 
-    if (keys.length > 0) {
-      totalDeleted += await redis.del(...keys);
+    const targets = keys.filter(key => boards.some(prefix => key.startsWith(prefix) && /^\d+$/.test(key.slice(prefix.length))));
+
+    if (targets.length > 0) {
+      totalDeleted += await redis.del(...targets);
     }
   } while (cursor !== '0');
 

@@ -1,6 +1,6 @@
 /**
  * 喵喵版本 — 展示插件版本信息
- * 命令: #喵喵版本
+ * 命令: /喵喵版本
  */
 import VersionCard, { type VersionCardData } from '@src/img/views/VersionCard';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';

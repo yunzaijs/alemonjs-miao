@@ -1,6 +1,6 @@
 /**
  * 幻想真境剧诗
- * 命令: #剧诗 / #幻想真境剧诗
+ * 命令: /喵喵剧诗、/喵喵幻想真境剧诗
  */
 import RoleCombatCard, { type RoleCombatData } from '@src/img/views/RoleCombatCard';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';

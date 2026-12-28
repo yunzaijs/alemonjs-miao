@@ -1,6 +1,6 @@
 /**
  * 老婆/老公系统 — 随机展示、设置、查询角色卡片
- * 命令: #老婆 / #老公 / #老婆设置xxx / #老婆列表
+ * 命令: /喵喵老婆、/喵喵老公、/喵喵老婆设置xxx、/喵喵老婆列表
  */
 import { cardAvatars } from '@src/model/miao/cardData';
 import AvatarCard, { type AvatarCardData } from '@src/img/views/AvatarCard';
@@ -182,7 +182,7 @@ export default async (e: MiaoEvent) => {
       const format = Format.create();
       const md = Format.createMarkdown();
 
-      md.addText(`${relation.keywords[0]}设置功能暂未开放，请直接发送 #${relation.keywords[0]} 随机一位角色`);
+      md.addText(`${relation.keywords[0]}设置功能暂未开放，请直接发送 /喵喵${relation.keywords[0]} 随机一位角色`);
       format.addMarkdown(md);
       void message.send({ format });
 
@@ -193,7 +193,7 @@ export default async (e: MiaoEvent) => {
       const format = Format.create();
       const md = Format.createMarkdown();
 
-      md.addText(`${relation.keywords[0]}列表功能暂未开放，请直接发送 #${relation.keywords[0]} 随机一位角色`);
+      md.addText(`${relation.keywords[0]}列表功能暂未开放，请直接发送 /喵喵${relation.keywords[0]} 随机一位角色`);
       format.addMarkdown(md);
       void message.send({ format });
     }

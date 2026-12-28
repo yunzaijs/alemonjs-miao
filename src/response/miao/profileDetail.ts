@@ -1,7 +1,8 @@
 /**
  * 角色面板详情 — 单个角色的面板数据
- * 命令: #胡桃面板 / #希儿详情 / #角色名伤害
+ * 命令: /胡桃面板、/希儿详情、/角色名伤害
  */
+import { miaoRouteRules } from '@src/constants/mihoyo';
 import ProfileDetailCard from '@src/img/views/ProfileDetailCard';
 import { fetchProfile } from '@src/model/miao/enka';
 import type { MiaoEvent } from '../mw.js';
@@ -34,8 +35,7 @@ export default async (e: MiaoEvent) => {
   }
 
   // 解析角色名：匹配 #XXX详情 / #XXX面板详情 / #XXX伤害
-  const nameMatch = text.match(/^(?:!|！|\/|#|＃)*(.{1,10})\s*(?:详细|详情|面板|面板详情|伤害)/);
-  const charName = nameMatch?.[1]?.trim();
+  const charName = miaoRouteRules.profileDetail.exec(text)?.groups?.character;
 
   if (!charName) {
     const md = Format.createMarkdown();

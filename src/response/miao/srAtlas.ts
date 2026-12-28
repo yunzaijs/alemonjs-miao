@@ -1,6 +1,6 @@
 /**
  * 星穹铁道图鉴 — 星铁角色、武器(光锥)等信息图鉴
- * 命令: *希儿图鉴 / #星铁希儿图鉴
+ * 命令: *希儿图鉴、/星铁希儿图鉴
  */
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
 

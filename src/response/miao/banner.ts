@@ -1,22 +1,14 @@
 /**
  * 复刻卡池统计 — 查看角色/武器复刻历史
- * 命令: #角色复刻统计 / #卡池统计 / #胡桃卡池
+ * 命令: /喵喵角色复刻统计、/喵喵卡池统计、/胡桃卡池
  */
+import { miaoRouteRules } from '@src/constants/mihoyo';
 import { getCharacterFace } from '@src/assets/character/index.js';
 import BannerCard, { type BannerAllData, type BannerCardData, type BannerSingleData } from '@src/img/views/BannerCard';
 import { getAllBannerStats, getCharBannerRecords, hasCharInPool } from '@src/model/miao/bannerData.js';
 import { GS_CHARACTERS } from '@src/model/miao/characters.js';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
-
-function parseBannerQuery(text: string): { charName: string; game: string } {
-  const match = text.match(/^(?:!|！|\/|#|＃)(?:原神|星铁)?(?:(?:四星|五星)?(?:角色|武器|光锥|up)?|(.+?))(?:复刻)?(?:统计|卡池|祈愿)$/);
-
-  const game = /星铁|光锥/.test(text) ? 'sr' : 'gs';
-  const charName = match?.[1]?.trim() ?? '';
-
-  return { charName, game };
-}
 
 /** 根据名称或简称查找角色 */
 function findCharMeta(name: string) {
@@ -44,7 +36,7 @@ export default async (e: EventsEnum) => {
   const [message] = useMessage(event);
   const text = e.MessageText;
 
-  const { charName } = parseBannerQuery(text);
+  const charName = miaoRouteRules.banner.exec(text)?.groups?.character;
 
   logger.debug('[banner] 进入', { charName });
 

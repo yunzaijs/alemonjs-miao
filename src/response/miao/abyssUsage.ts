@@ -1,6 +1,6 @@
 /**
  * 深渊出场率/使用率统计
- * 命令: #深渊出场率 / #深渊使用统计
+ * 命令: /喵喵深渊出场率、/喵喵深渊使用统计
  */
 import { getCharacterFace } from '@src/assets/character/index.js';
 import AbyssUsageCard, { type AbyssUsageCardData, type AbyssUsageItem } from '@src/img/views/AbyssUsageCard';

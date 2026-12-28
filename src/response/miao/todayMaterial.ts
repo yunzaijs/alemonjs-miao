@@ -1,6 +1,6 @@
 /**
  * 今日素材 — 查看今日/明日可刷取素材
- * 命令: #今日素材 / #明日天赋 / #周一素材
+ * 命令: /喵喵今日素材、/喵喵明日天赋、/喵喵周一素材
  */
 import MaterialCard, { type MaterialCardData } from '@src/img/views/MaterialCard';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';

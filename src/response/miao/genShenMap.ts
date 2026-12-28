@@ -1,7 +1,8 @@
 /**
  * 地图资源查询 — 查询原神大地图资源位置
- * 命令: #甜甜花在哪里 / #刷新甜甜花在哪里
+ * 命令: /喵喵甜甜花在哪里、/喵喵刷新甜甜花在哪里
  */
+import { miaoRouteRules } from '@src/constants/mihoyo';
 import MapGuideCard from '@src/img/views/MapGuideCard';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
@@ -13,16 +14,9 @@ const SUB_MAP_ALIAS: Record<string, string[]> = {
 };
 
 function parseMapQuery(text: string): { name: string; refresh: boolean } | null {
-  const match = text.match(/^(?:!|！|\/|#|＃)(刷新|更新)?(.+?)在(?:哪|那)(?:里)?$/);
+  const name = miaoRouteRules.genShenMap.exec(text)?.groups?.resource?.trim();
 
-  if (!match) {
-    return null;
-  }
-
-  return {
-    refresh: !!match[1],
-    name: match[2]?.trim() ?? ''
-  };
+  return name ? { name, refresh: /刷新|更新/.test(text) } : null;
 }
 
 /** 解析子地图参数 */
@@ -52,7 +46,7 @@ export default async (e: EventsEnum) => {
   if (!query?.name) {
     const md = Format.createMarkdown();
 
-    md.addText('请输入资源名称，如: #甜甜花在哪里');
+    md.addText('请输入资源名称，如: /喵喵甜甜花在哪里');
 
     const format = Format.create();
 

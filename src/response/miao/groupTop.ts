@@ -1,7 +1,8 @@
 /**
  * 群内最强 — 查看群内某角色的第一名详情
- * 命令: #最强刻晴 / #最强甘雨
+ * 命令: /最强刻晴、/最强甘雨
  */
+import { miaoRouteRules } from '@src/constants/mihoyo';
 import GroupTopCard from '@src/img/views/GroupTopCard';
 import { fetchProfile } from '@src/model/miao/enka';
 import { getGroupTop, getRankConfig, submitAllRanks } from '@src/model/miao/profileRank';
@@ -68,7 +69,7 @@ export default async (e: MiaoEvent) => {
   if (cfg.status === 1) {
     const md = Format.createMarkdown();
 
-    md.addText('本群排名功能已关闭，管理员可使用 #开启排名 开启');
+    md.addText('本群排名功能已关闭，机器人主人可发送 /喵喵排名开启');
 
     const format = Format.create();
 
@@ -79,8 +80,7 @@ export default async (e: MiaoEvent) => {
   }
 
   // 解析角色名
-  const nameMatch = text.match(/^(?:!|！|\/|#|＃)*(原神|星铁)?\s*(?:群|群内)?\s*(?:排名|排行)?\s*(?:最强|最高|最高分|最牛|第一|极限)\s*(.{1,10})/);
-  const charName = nameMatch?.[2]?.trim();
+  const charName = miaoRouteRules.groupTop.exec(text)?.groups?.character;
 
   if (!charName) {
     const md = Format.createMarkdown();
@@ -116,7 +116,6 @@ export default async (e: MiaoEvent) => {
 
     if (myProfile) {
       const matched = myProfile.avatars.find(
-        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         av => av.name === charName || av.abbr === charName || av.name.includes(charName) || charName.includes(av.name) || charName.includes(av.abbr)
       );
 
@@ -129,7 +128,7 @@ export default async (e: MiaoEvent) => {
   if (!charId) {
     const md = Format.createMarkdown();
 
-    md.addText(`未找到角色「${charName}」，请先使用 #更新面板 获取数据`);
+    md.addText(`未找到角色「${charName}」，请先使用 /喵喵更新面板 获取数据`);
 
     const format = Format.create();
 

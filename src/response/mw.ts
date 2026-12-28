@@ -1,3 +1,4 @@
+import { isStarRailCharacterQuery } from '@src/constants/mihoyo';
 import { EventsEnum } from 'alemonjs';
 import { resolveGame } from 'alemonjs-mhy';
 
@@ -22,7 +23,7 @@ export default (e: EventsEnum) => {
 
   // 至少为空字符串，避免后续解析命令时出现 undefined 导致的错误
   e.MessageText ??= '';
-  const game = resolveGame(text);
+  const game = isStarRailCharacterQuery(text) ? 'sr' : resolveGame(text);
 
   logger.debug('[miao:mw] 解析游戏', { game, text });
 

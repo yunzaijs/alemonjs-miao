@@ -1,6 +1,6 @@
 /**
  * 武器列表 — 查看角色装备的武器
- * 命令: #武器 / #五星武器 / #四星武器
+ * 命令: /喵喵武器、/喵喵五星武器、/喵喵四星武器
  * 修复 alemonjs-mhy WeaponCard data.avatars undefined 的问题
  */
 import WeaponCard, { type WeaponCardData } from '@src/img/views/WeaponCard';

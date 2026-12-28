@@ -1,15 +1,10 @@
 /**
  * 角色圣遗物评分 — 查看单个角色圣遗物详情
- * 命令: #胡桃圣遗物 / #甘雨遗器
+ * 命令: /胡桃圣遗物、/甘雨遗器
  */
+import { miaoRouteRules } from '@src/constants/mihoyo';
 import { GS_CHARACTERS } from '@src/model/miao/characters.js';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
-
-function parseCharName(text: string): string {
-  const match = text.match(/^(?:!|！|\/|#|＃)(?:原神|星铁)?(?:喵喵)?(.+?)(?:圣遗物|遗器)\s*\d*$/);
-
-  return match?.[1]?.trim() ?? '';
-}
 
 function findCharByName(name: string) {
   for (const [, meta] of Object.entries(GS_CHARACTERS)) {
@@ -35,13 +30,13 @@ export default (e: EventsEnum) => {
 
   const [message] = useMessage(event);
   const text = e.MessageText;
-  const charName = parseCharName(text);
+  const charName = miaoRouteRules.charArtis.exec(text)?.groups?.character;
 
   if (!charName) {
     const format = Format.create();
     const md = Format.createMarkdown();
 
-    md.addText('请输入角色名，如: #胡桃圣遗物\n或使用 #圣遗物列表 查看全部');
+    md.addText('请输入角色名，如: #胡桃圣遗物\n或使用 /喵喵圣遗物列表 查看全部');
     format.addMarkdown(md);
     void message.send({ format });
 
@@ -72,7 +67,7 @@ export default (e: EventsEnum) => {
       `【${char.name} · 圣遗物评分】`,
       '',
       `请使用 #${char.name}面板 查看角色详细面板与圣遗物评分`,
-      '或使用 #圣遗物列表 查看全部角色圣遗物总览',
+      '或使用 /喵喵圣遗物列表 查看全部角色圣遗物总览',
       '',
       '提示: 需先绑定CK并更新面板数据'
     ].join('\n')

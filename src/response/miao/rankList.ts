@@ -1,7 +1,8 @@
 /**
  * 角色排行榜 — 显示群内某角色的排名列表
- * 命令: #刻晴排行 / #甘雨排名 / #刻晴分排行 / #刻晴双爆排行
+ * 命令: /刻晴排行、/甘雨排名、/刻晴分排行、/刻晴双爆排行
  */
+import { miaoRouteRules } from '@src/constants/mihoyo';
 import RankListCard from '@src/img/views/RankListCard';
 import { fetchProfile } from '@src/model/miao/enka';
 import { getRankConfig, getRankList, submitAllRanks } from '@src/model/miao/profileRank';
@@ -69,7 +70,7 @@ export default async (e: MiaoEvent) => {
   if (cfg.status === 1) {
     const md = Format.createMarkdown();
 
-    md.addText('本群排名功能已关闭，管理员可使用 #开启排名 开启');
+    md.addText('本群排名功能已关闭，机器人主人可发送 /喵喵排名开启');
 
     const format = Format.create();
 
@@ -80,8 +81,7 @@ export default async (e: MiaoEvent) => {
   }
 
   // 解析角色名和排名类型
-  const nameMatch = text.match(/^(?:!|！|\/|#|＃)*(原神|星铁)?\s*(.{1,10})\s*(?:分|评分|圣遗物|遗器|双爆|双暴|ACE)?\s*(?:排名|排行)(?:榜)?/);
-  const charName = nameMatch?.[2]?.trim();
+  const charName = miaoRouteRules.rankList.exec(text)?.groups?.character;
 
   if (!charName) {
     const md = Format.createMarkdown();
@@ -119,7 +119,6 @@ export default async (e: MiaoEvent) => {
 
     if (profile) {
       const matched = profile.avatars.find(
-        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         av => av.name === charName || av.abbr === charName || av.name.includes(charName) || charName.includes(av.name) || charName.includes(av.abbr)
       );
 
@@ -133,7 +132,7 @@ export default async (e: MiaoEvent) => {
   if (!charId) {
     const md = Format.createMarkdown();
 
-    md.addText(`未找到角色「${charName}」，请先使用 #更新面板 获取数据`);
+    md.addText(`未找到角色「${charName}」，请先使用 /喵喵更新面板 获取数据`);
 
     const format = Format.create();
 
