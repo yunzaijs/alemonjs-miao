@@ -80,20 +80,27 @@ export interface CalendarData {
 
 // ─── 忽略的公告 ──────────────────────────────────────
 
-const IGNORE_TITLE_REG = /内容专题页|版本更新说明|调研|问卷|防沉迷|米游社|工具|创作者|社区|赛事|同人/;
+const IGNORE_TITLE_REG =
+  /社媒聚合页|绳网认证分部|谨防诈骗|游戏更新修复|公平运营声明|已知问题|游戏优化|更新公告|跃迁记录统计|常用FAQ|内容专题页|版本更新说明|调研|问卷|防沉迷|米游社|工具|创作者|社区|赛事|同人/;
 
 const WEEK_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
 
 // ─── 时间工具 ────────────────────────────────────────
 
 function formatRemaining(ms: number): string {
-  if (ms <= 0) { return '已结束'; }
+  if (ms <= 0) {
+    return '已结束';
+  }
 
   const hours = Math.floor(ms / 3600000);
   const days = Math.floor(hours / 24);
 
-  if (days > 0) { return `${days}天${hours % 24}小时`; }
-  if (hours > 0) { return `${hours}小时`; }
+  if (days > 0) {
+    return `${days}天${hours % 24}小时`;
+  }
+  if (hours > 0) {
+    return `${hours}小时`;
+  }
 
   return `${Math.floor(ms / 60000)}分钟`;
 }
@@ -105,13 +112,24 @@ function parseTime(str: string): number {
 // ─── 活动类型检测 ────────────────────────────────────
 
 function detectType(title: string): CalendarActivity['type'] {
+  if (/神铸赋形|光锥活动跃迁|音擎频段/.test(title)) {
+    return 'weapon';
+  }
   if (/概率UP/.test(title)) {
-    if (/(单手剑|双手剑|长柄武器|弓|法器|光锥)·/.test(title)) { return 'weapon'; }
-    if (/祈愿|跃迁|调频/.test(title)) { return 'character'; }
+    if (/(单手剑|双手剑|长柄武器|弓|法器|光锥)·/.test(title)) {
+      return 'weapon';
+    }
+    if (/祈愿|跃迁|调频/.test(title)) {
+      return 'character';
+    }
   }
 
-  if (/纪行|战令|月卡/.test(title)) { return 'pass'; }
-  if (/深境螺旋|忘却之庭|虚构叙事|幻想真境|幽境/.test(title)) { return 'abyss'; }
+  if (/纪行|战令|月卡/.test(title)) {
+    return 'pass';
+  }
+  if (/深境螺旋|忘却之庭|虚构叙事|幻想真境|幽境/.test(title)) {
+    return 'abyss';
+  }
 
   return 'activity';
 }
@@ -170,7 +188,9 @@ function buildDateRange(): DateRange {
 // ─── 深渊周期计算 (原神) ────────────────────────────
 
 function buildAbyssEntries(game: string, range: DateRange): CalendarActivity[] {
-  if (game !== 'gs') { return []; }
+  if (game !== 'gs') {
+    return [];
+  }
 
   const now = dayjs();
   const entries: CalendarActivity[] = [];
@@ -207,7 +227,9 @@ function buildAbyssEntries(game: string, range: DateRange): CalendarActivity[] {
     const sMs = c.start.valueOf();
     const eMs = c.end.valueOf();
 
-    if (sMs > range.endMs || eMs < range.startMs) { continue; }
+    if (sMs > range.endMs || eMs < range.startMs) {
+      continue;
+    }
 
     const clampS = Math.max(sMs, range.startMs);
     const clampE = Math.min(eMs, range.endMs);
@@ -247,7 +269,7 @@ const GAME_NAMES: Record<string, string> = {
   zzz: '绝区零'
 };
 
-const CACHE_KEY_PREFIX = 'data:alemonjs-mhy:calendar';
+const CACHE_KEY_PREFIX = 'data:alemonjs-miao:calendar:v2';
 const CACHE_TTL = 600;
 
 const TYPE_SORT: Record<string, number> = {
@@ -265,16 +287,22 @@ export async function fetchCalendar(game: string): Promise<CalendarData | null> 
   if (redis) {
     const cached = await redis.get(cacheKey);
 
-    if (cached) { return JSON.parse(cached) as CalendarData; }
+    if (cached) {
+      return JSON.parse(cached) as CalendarData;
+    }
   }
 
   const config = ANN_API[game];
 
-  if (!config) { return null; }
+  if (!config) {
+    return null;
+  }
 
-  const listRes = await fetch(config.listUrl);
+  const listRes = await fetch(config.listUrl, { signal: AbortSignal.timeout(15000) }).catch(() => null);
 
-  if (!listRes.ok) { return null; }
+  if (!listRes?.ok) {
+    return null;
+  }
 
   const listJson = (await listRes.json()) as {
     retcode: number;
@@ -292,7 +320,9 @@ export async function fetchCalendar(game: string): Promise<CalendarData | null> 
     };
   };
 
-  if (listJson.retcode !== 0 || !listJson.data?.list) { return null; }
+  if (listJson.retcode !== 0 || !listJson.data?.list) {
+    return null;
+  }
 
   const now = Date.now();
   const range = buildDateRange();
@@ -300,18 +330,32 @@ export async function fetchCalendar(game: string): Promise<CalendarData | null> 
 
   for (const category of listJson.data.list) {
     for (const ann of category.list) {
-      if (IGNORE_TITLE_REG.test(ann.title)) { continue; }
+      const title = ann.title
+        .replace(/<[^>]+>/g, '')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .trim();
+
+      if (!title || IGNORE_TITLE_REG.test(title)) {
+        continue;
+      }
 
       const startMs = parseTime(ann.start_time);
       const endMs = parseTime(ann.end_time);
 
-      if (endMs < now - 86400000) { continue; }
-      if (startMs > now + 30 * 86400000) { continue; }
+      if (endMs - startMs > 365 * 86400000 || !Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= now || endMs <= startMs) {
+        continue;
+      }
+      if (startMs > now + 30 * 86400000) {
+        continue;
+      }
 
       // 跳过深渊类 (由 buildAbyssEntries 生成)
-      const type = detectType(ann.title);
+      const type = detectType(title);
 
-      if (type === 'abyss') { continue; }
+      if (type === 'abyss' && /深境螺旋/.test(title)) {
+        continue;
+      }
 
       const isActive = startMs <= now && endMs > now;
       const remainMs = isActive ? endMs - now : startMs - now;
@@ -322,24 +366,24 @@ export async function fetchCalendar(game: string): Promise<CalendarData | null> 
       const left = ((clampS - range.startMs) / range.totalRange) * 100;
       const width = ((clampE - range.startMs) / range.totalRange) * 100 - left;
 
-      if (width <= 0 && left > 100) { continue; }
+      if (width <= 0) {
+        continue;
+      }
 
       const sLabel = dayjs(startMs).format('MM-DD HH:mm');
       const eLabel = dayjs(endMs).format('MM-DD HH:mm');
       let label: string;
 
-      if (endMs - startMs > 365 * 86400000) {
-        label = isActive ? `${sLabel} 后永久有效` : '永久有效';
-      } else if (isActive) {
+      if (isActive) {
         label = `${eLabel} (${formatRemaining(remainMs)}后结束)`;
-        if (width > 38) { label = `${sLabel} ~ ${label}`; }
+        if (width > 38) {
+          label = `${sLabel} ~ ${label}`;
+        }
       } else if (startMs > now) {
         label = `${sLabel} (${formatRemaining(remainMs)}后开始)`;
       } else {
         label = `${sLabel} ~ ${eLabel}`;
       }
-
-      const title = ann.title.replace(/<[^>]+>/g, '');
 
       activities.push({
         id: ann.ann_id,
@@ -361,7 +405,9 @@ export async function fetchCalendar(game: string): Promise<CalendarData | null> 
 
   // 排序: character > weapon > pass > activity
   activities.sort((a, b) => {
-    if (a.sort !== b.sort) { return a.sort - b.sort; }
+    if (a.sort !== b.sort) {
+      return a.sort - b.sort;
+    }
 
     return parseTime(a.startTime) - parseTime(b.startTime);
   });
@@ -371,7 +417,9 @@ export async function fetchCalendar(game: string): Promise<CalendarData | null> 
   const rows: CalendarActivity[][] = [];
 
   for (let i = 0; i < activities.length; i++) {
-    if (merged.has(i)) { continue; }
+    if (merged.has(i)) {
+      continue;
+    }
 
     const li = activities[i];
 
@@ -380,7 +428,9 @@ export async function fetchCalendar(game: string): Promise<CalendarData | null> 
     if (li.type === 'activity' || li.type === 'other') {
       // 寻找可合并的第二个
       for (let j = i + 1; j < activities.length; j++) {
-        if (merged.has(j)) { continue; }
+        if (merged.has(j)) {
+          continue;
+        }
 
         const li2 = activities[j];
 

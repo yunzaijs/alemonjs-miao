@@ -4,10 +4,11 @@
  */
 import CalendarCard from '@src/img/views/CalendarCard';
 import { fetchCalendar } from '@src/model/miao/calendar';
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import type { MiaoEvent } from '../mw.js';
+import { createEvent, Format, useMessage } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 
-export default async (e: EventsEnum) => {
+export default async (e: MiaoEvent) => {
   const event = createEvent({
     event: e,
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']

@@ -1,20 +1,15 @@
-/**
- * 管理设置卡片 — 展示喵喵插件配置项
- */
 import React from 'react';
-import HTML from './HTML.js';
-import { contStyle, contTitleStyle, elemBgUrl, FONT_FAMILY, FONT_NZBZ } from './shared.js';
+
+import { Page, Section } from './CardKit.js';
 
 export interface AdminSettingsData {
   type: string;
 }
-
 interface SettingItem {
   key: string;
   label: string;
   desc: string;
 }
-
 const SETTING_GROUPS: Record<string, { title: string; items: SettingItem[] }> = {
   profile: {
     title: '面板设置',
@@ -44,77 +39,20 @@ export default function AdminSettingsCard({ data }: { data: AdminSettingsData })
   const groups = data.type && SETTING_GROUPS[data.type] ? { [data.type]: SETTING_GROUPS[data.type] } : SETTING_GROUPS;
 
   return (
-    <HTML style={{ width: '550px' }}>
-      <div
-        style={{
-          fontFamily: FONT_FAMILY,
-          color: '#fff',
-          backgroundImage: `url(${elemBgUrl()})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'left top',
-          position: 'relative',
-          paddingBottom: '10px'
-        }}
-      >
-        {/* 头部 */}
-        <div style={{ position: 'relative', padding: '20px 20px 10px' }}>
-          <div style={{ fontFamily: FONT_NZBZ, fontSize: '32px', color: '#d3bc8e' }}>喵喵设置</div>
-          <div style={{ fontSize: '13px', opacity: 0.5, marginTop: '4px' }}>使用 #喵喵xxx设置 修改配置项</div>
-        </div>
-
-        {/* 设置分组 */}
-        {Object.entries(groups).map(([key, group]) => (
-          <div key={key} style={contStyle()}>
-            <div style={contTitleStyle()}>
-              <span style={{ fontFamily: FONT_NZBZ, fontSize: '15px' }}>{group.title}</span>
-            </div>
-            <div style={{ padding: '10px 12px' }}>
-              {group.items.map((item, i) => (
-                <div
-                  key={item.key}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '10px',
-                    padding: '8px 10px',
-                    borderBottom: i < group.items.length - 1 ? '1px solid rgba(255,255,255,0.06)' : 'none'
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: '13px',
-                      fontWeight: 'bold',
-                      color: '#d3bc8e',
-                      whiteSpace: 'nowrap',
-                      minWidth: '80px'
-                    }}
-                  >
-                    {item.label}
-                  </span>
-                  <span style={{ fontSize: '12px', opacity: 0.5, flex: 1 }}>{item.desc}</span>
-                </div>
-              ))}
-            </div>
+    <Page kind='settings' title='喵喵设置' game='common' tag='管理手册' compact>
+      {Object.entries(groups).map(([k, g]) => (
+        <Section key={k} title={g.title} extra={g.items.length + ' 项'}>
+          <div className='paper'>
+            {g.items.map(x => (
+              <div key={x.key} className='line'>
+                <strong>{x.label}</strong>
+                <span>{x.desc}</span>
+                <em>{x.key}</em>
+              </div>
+            ))}
           </div>
-        ))}
-
-        {/* 用法提示 */}
-        <div style={contStyle()}>
-          <div style={contTitleStyle()}>
-            <span style={{ fontFamily: FONT_NZBZ, fontSize: '15px' }}>使用说明</span>
-          </div>
-          <div style={{ padding: '12px 16px', fontSize: '12px', opacity: 0.6, lineHeight: '1.6' }}>
-            <div>· #喵喵设置 — 查看当前所有设置</div>
-            <div>· #喵喵面板设置 — 查看面板相关设置</div>
-            <div>· #喵喵排行设置 — 查看排行相关设置</div>
-            <div>· #喵喵更新 — 更新插件到最新版本</div>
-            <div>· #喵喵api — 查看API使用情况</div>
-          </div>
-        </div>
-
-        {/* 底栏 */}
-        <div style={{ position: 'relative', textAlign: 'right', padding: '8px 20px', fontSize: '12px', opacity: 0.4 }}>Miao By ALemonJS</div>
-      </div>
-    </HTML>
+        </Section>
+      ))}
+    </Page>
   );
 }

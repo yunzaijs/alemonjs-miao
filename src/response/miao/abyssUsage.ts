@@ -29,7 +29,7 @@ export default async (e: EventsEnum) => {
   const [message] = useMessage(event);
   const text = e.MessageText;
 
-  const mode = /幽境/.test(text) ? ('hard' as const) : ('abyss' as const);
+  const mode = /幽境|危战/.test(text) ? ('hard' as const) : ('abyss' as const);
 
   logger.debug('[abyssUsage] 进入', { mode });
 
@@ -52,7 +52,7 @@ export default async (e: EventsEnum) => {
     return {
       name: item.name,
       element: meta?.element ?? '',
-      rarity: meta?.rarity ?? 5,
+      rarity: item.star ?? meta?.rarity ?? 5,
       faceImg: getCharacterFace('gs', item.name),
       useRate: item.use_rate,
       rankClass: item.rank_class

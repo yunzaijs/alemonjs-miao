@@ -23,7 +23,7 @@ function parseMode(text: string): WikiMode {
 }
 
 function parseCharName(text: string): string {
-  const match = text.match(/^(?:!|！|\/|#|＃)(?:星铁|绝区零)?(?:喵喵)?(.+?)(?:资料|图鉴|天赋|技能|行迹|命座|命之座|星魂)$/);
+  const match = text.match(/^(?:!|！|\/|#|＃)(?:原神|星铁|绝区零)?(?:喵喵)?(.+?)(?:资料|图鉴|天赋|技能|行迹|命座|命之座|星魂)$/);
 
   return match?.[1]?.trim() ?? '';
 }

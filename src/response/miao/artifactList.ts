@@ -4,11 +4,12 @@
  */
 import ArtifactListCard from '@src/img/views/ArtifactListCard';
 import { fetchProfile } from '@src/model/miao/enka';
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import type { MiaoEvent } from '../mw.js';
+import { createEvent, Format, useMessage } from 'alemonjs';
 import { getUserMainUid } from 'alemonjs-mhy';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 
-export default async (e: EventsEnum) => {
+export default async (e: MiaoEvent) => {
   const event = createEvent({
     event: e,
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']

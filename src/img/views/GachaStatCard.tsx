@@ -1,10 +1,6 @@
-/**
- * 抽卡统计卡片 — 对齐老版 gacha-stat 模板: 卡池分组 + 方形角色卡
- */
-import type { GachaAnalysis } from '@src/model/miao/gachaLog.js';
 import React from 'react';
-import HTML from './HTML.js';
-import { FONT_FAMILY, FONT_NZBZ, URL_ITEM_BG4, URL_ITEM_BG5, contStyle, elemBgUrl } from './shared.js';
+import type { GachaAnalysis } from '@src/model/miao/gachaLog.js';
+import { Page, Metrics, Section, Face, Empty } from './CardKit.js';
 
 export interface GachaStatCardData {
   uid: string;
@@ -15,204 +11,66 @@ export interface GachaStatCardData {
   totalFour: number;
 }
 
-export default function GachaStatCard({ data }: { data: GachaStatCardData }) {
-  const { uid, analyses, totalCount, totalFive, totalFour } = data;
-
+export default function GachaStatCard({ data: d }: { data: GachaStatCardData }) {
   return (
-    <HTML style={{ width: '600px' }}>
-      <div
-        style={{
-          fontFamily: FONT_FAMILY,
-          color: '#fff',
-          backgroundImage: `url(${elemBgUrl()})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'left top',
-          position: 'relative',
-          paddingBottom: '10px'
-        }}
-      >
-        {/* 标题区 — 对齐老版 user-banner */}
-        <div style={{ position: 'relative', padding: '20px 20px 10px' }}>
-          <div style={{ fontFamily: FONT_NZBZ, fontSize: '36px' }}>#抽卡统计</div>
-          <div style={{ fontSize: '14px', opacity: 0.6, marginTop: '4px' }}>UID: {uid}</div>
-        </div>
-
-        {/* 总览统计 — 对齐老版 stat 栏 */}
-        <div style={contStyle()}>
-          <div style={{ padding: '10px 16px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-            <StatLi label='抽卡总数' value={totalCount} />
-            <StatLi label='金卡' value={totalFive} />
-            <StatLi label='紫卡' value={totalFour} />
-            <StatLi label='蓝卡' value={totalCount - totalFive - totalFour} />
-          </div>
-        </div>
-
-        {/* 帮助提示 */}
-        <div style={{ position: 'relative', padding: '6px 20px', fontSize: '12px', opacity: 0.5 }}>
-          #角色统计/#武器统计 角色/武器池统计，#常驻统计 常驻池统计，#抽卡帮助 获取帮助
-        </div>
-
-        {/* 每个卡池 — 对齐老版 versionData 分组 */}
-        {analyses.map((a, idx) => (
-          <PoolSection key={idx} analysis={a} game={data.game} />
-        ))}
-
-        {analyses.length === 0 && (
-          <div style={contStyle()}>
-            <div style={{ padding: '24px', textAlign: 'center', opacity: 0.5, fontSize: '14px' }}>暂无抽卡记录</div>
-          </div>
-        )}
-
-        <div style={{ position: 'relative', textAlign: 'center', padding: '12px 20px', fontSize: '16px', color: '#fff', textShadow: '1px 1px 1px #000' }}>
-          Miao By ALemonJS
-        </div>
-      </div>
-    </HTML>
-  );
-}
-
-function PoolSection({ analysis, game }: { analysis: GachaAnalysis; game: string }) {
-  const cardWidth = game === 'gs' ? 69 : 90;
-
-  return (
-    <div style={{ ...contStyle(), overflow: 'hidden' }}>
-      {/* 深色标题栏 — 对齐老版 gacha-pool */}
-      <div
-        style={{
-          display: 'flex',
-          background: 'rgba(0,0,0,0.6)',
-          padding: 0
-        }}
-      >
-        {/* 卡池名 */}
-        <div
-          style={{
-            background: 'rgba(0,0,0,0.8)',
-            padding: '10px 0',
-            display: 'flex',
-            alignItems: 'center',
-            borderRight: '1px solid rgba(255,255,255,0.3)',
-            width: '130px',
-            justifyContent: 'center'
-          }}
-        >
-          <span style={{ fontSize: '20px', fontWeight: 'bold', fontFamily: FONT_NZBZ }}>{analysis.gachaTypeName}</span>
-        </div>
-
-        {/* 数据统计 — 对齐老版 stat-info 金色数字 */}
-        <div style={{ display: 'flex', padding: '10px 20px 0', gap: '10px', flexWrap: 'wrap' }}>
-          <InfoNum label='总抽卡' value={analysis.totalCount} />
-          <InfoNum label='金卡' value={analysis.fiveStarCount} />
-          <InfoNum label='紫卡' value={analysis.fourStarCount} />
-          {analysis.pityCount > 0 && <InfoNum label='已垫' value={analysis.pityCount} />}
-          {analysis.fiveStarAvg > 0 && <InfoNum label='平均出金' value={analysis.fiveStarAvg} />}
-        </div>
-      </div>
-
-      {/* 角色/武器卡片区 — 对齐老版 gacha-stat card-list */}
-      {analysis.fiveStarList.length > 0 && (
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'flex-start',
-            background: 'rgba(0,0,0,0.5)',
-            padding: '5px 8px',
-            gap: '3px'
-          }}
-        >
-          {analysis.fiveStarList.map((item, i) => {
-            const bgImg = item.rarity === 4 ? URL_ITEM_BG4 : URL_ITEM_BG5;
-            // 所有五星视为UP (当前数据无isUp字段)
-            const isUp = true;
-
-            return (
-              <div key={i} style={{ textAlign: 'center' }}>
-                <div
-                  style={{
-                    width: `${cardWidth}px`,
-                    borderRadius: '6px',
-                    background: '#fff',
-                    boxShadow: isUp ? '0 0 8px 0 #ffeb73, 0 0 0 1px #fff100' : '0 0 0 1px #fff',
-                    overflow: 'hidden'
-                  }}
-                >
-                  {/* 图标区 */}
-                  <div
-                    style={{
-                      width: `${cardWidth}px`,
-                      height: `${cardWidth}px`,
-                      borderRadius: '6px 6px 10px 0',
-                      backgroundImage: `url(${bgImg})`,
-                      backgroundSize: '100% 100%',
-                      backgroundRepeat: 'no-repeat',
-                      position: 'relative',
-                      boxShadow: '0 0 3px 0 rgba(0,0,0,0.6)'
-                    }}
-                  >
-                    {item.faceImg && <img src={item.faceImg} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
-
-                    {/* 抽数标签 — 对齐老版 item-life */}
-                    <div
-                      style={{
-                        position: 'absolute',
-                        right: 0,
-                        bottom: 0,
-                        borderRadius: '10px 0 0 0',
-                        fontSize: '16px',
-                        padding: '0 6px',
-                        minWidth: '20px',
-                        height: '22px',
-                        lineHeight: '22px',
-                        textAlign: 'center',
-                        fontWeight: 'bold',
-                        background: isUp ? '#ffeb73' : '#333',
-                        color: isUp ? '#6f4b00' : '#fff',
-                        boxShadow: isUp ? '0 0 3px 0 #6f4b00' : 'none'
-                      }}
-                    >
-                      {item.count}
-                    </div>
-                  </div>
-
-                  {/* 名称 — 对齐老版 item-name */}
-                  <div
-                    style={{
-                      fontSize: '14px',
-                      lineHeight: '24px',
-                      color: isUp ? '#6f4b00' : '#000',
-                      overflow: 'hidden',
-                      whiteSpace: 'nowrap',
-                      textOverflow: 'ellipsis',
-                      padding: '0 2px'
-                    }}
-                  >
-                    {item.name.length > 4 ? item.name.slice(0, 4) : item.name}
-                  </div>
+    <Page game={d.game} title={d.game === 'sr' ? '跃迁统计' : '祈愿统计'} tag='抽卡分析' kind='pools' uid={d.uid}>
+      <Metrics
+        items={[
+          ['累计抽数', d.totalCount],
+          ['五星', d.totalFive],
+          ['四星', d.totalFour]
+        ]}
+      />
+      {d.analyses.map(a => (
+        <Section key={a.gachaType} title={a.gachaTypeName} extra={a.totalCount + ' 抽'}>
+          <div className='paper'>
+            <div className='pool-body'>
+              <div
+                className='donut'
+                style={{
+                  background:
+                    'conic-gradient(#c69754 0 ' +
+                    (100 * a.fiveStarCount) / (a.totalCount || 1) +
+                    '%,#9881b3 0 ' +
+                    (100 * (a.fiveStarCount + a.fourStarCount)) / (a.totalCount || 1) +
+                    '%,#7c9ec2 0)'
+                }}
+              >
+                <div>
+                  <b>{a.fiveStarAvg || '—'}</b>
+                  <small>平均出金</small>
                 </div>
               </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
+              <div>
+                {['五星', '四星', '三星'].map((l, i) => {
+                  const n = [a.fiveStarCount, a.fourStarCount, a.threeStarCount][i];
 
-function StatLi({ label, value }: { label: string; value: number }) {
-  return (
-    <div style={{ minWidth: '75px', textAlign: 'center', padding: '6px 10px', background: 'rgba(0,0,0,0.3)', borderRadius: '6px' }}>
-      <div style={{ fontSize: '18px', fontWeight: 'bold', fontFamily: FONT_NZBZ }}>{value}</div>
-      <div style={{ fontSize: '11px', opacity: 0.6, marginTop: '2px' }}>{label}</div>
-    </div>
-  );
-}
-
-function InfoNum({ label, value }: { label: string; value: number }) {
-  return (
-    <div style={{ minWidth: '50px', padding: '0 10px' }}>
-      <div style={{ color: '#ffde9d', height: '25px', lineHeight: '25px', fontSize: '22px', textShadow: '0 0 2px #000', fontFamily: FONT_NZBZ }}>{value}</div>
-      <div style={{ fontSize: '12px', lineHeight: '14px', color: '#888' }}>{label}</div>
-    </div>
+                  return (
+                    <div className='line' key={l}>
+                      <i />
+                      {l}
+                      <b>{n}</b>
+                      <small>{((100 * n) / (a.totalCount || 1)).toFixed(1)}%</small>
+                    </div>
+                  );
+                })}
+                <div className='row'>
+                  当前已垫<b>{a.pityCount} 抽</b>
+                </div>
+              </div>
+            </div>
+            <div className='pull-icons'>
+              {a.fiveStarList.map((x, i) => (
+                <div key={i}>
+                  <Face game={d.game} name={x.name} src={x.faceImg} star={5} mark={x.count} />
+                  <small>{x.name}</small>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Section>
+      ))}
+      {!d.analyses.length && <Empty>暂无抽卡统计</Empty>}
+    </Page>
   );
 }

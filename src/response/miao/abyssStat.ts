@@ -49,7 +49,7 @@ export default async (e: EventsEnum) => {
     return {
       name: item.name,
       element: meta?.element ?? '',
-      rarity: meta?.rarity ?? 5,
+      rarity: item.star ?? meta?.rarity ?? 5,
       faceImg: getCharacterFace('gs', item.name),
       holdRate: item.hold_rate,
       avgCons: item.avg_cons,

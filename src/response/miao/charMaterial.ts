@@ -9,7 +9,7 @@ import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 
 function parseCharName(text: string): string {
-  const match = text.match(/^(?:!|！|\/|#|＃)(?:星铁|绝区零)?(?:喵喵)?(.+?)(?:素材|材料|升级材料)$/);
+  const match = text.match(/^(?:!|！|\/|#|＃)(?:原神|星铁|绝区零)?(?:喵喵)?(.+?)(?:素材|材料|升级材料)$/);
 
   return match?.[1]?.trim() ?? '';
 }

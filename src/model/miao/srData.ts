@@ -1,9 +1,8 @@
 /**
- * 星穹铁道角色数据加载 — 通过 import 引入资源，构建系统自动处理路径
+ * 星穹铁道角色数据加载 — 可选图标由素材包提供
  */
 import { SR_CHARACTER_DATA } from '@src/assets/sr/character/index.js';
-import { ITEM_ICONS } from '@src/assets/sr/icon_item/index.js';
-import { SKILL_ICONS } from '@src/assets/sr/icon_skill/index.js';
+import { resolveIcon } from './materials.js';
 import { ELEMENT_ICONS, PATH_ICONS, STAR_ICON } from '@src/assets/sr/img/index.js';
 import ITEMS_DATA from '@src/assets/sr/items/index.js';
 
@@ -68,19 +67,23 @@ const BASE_ATTR_NAMES: Record<string, string> = {
   aggro: '嘲讽'
 };
 
-/** 解析 JSON 中的图标路径为构建后的 URL */
-function resolveIcon(iconPath: string): string {
-  if (!iconPath) { return ''; }
-
-  return SKILL_ICONS[iconPath] ?? ITEM_ICONS[iconPath] ?? '';
-}
-
 // ─── 主加载函数 ──────────────────────────────────────
 
 export function loadSrCharacter(name: string): SrCharacterData | null {
-  const raw = SR_CHARACTER_DATA[name];
+  const aliases: Record<string, string> = {
+    三月七: '三月七 (冰)',
+    三月七·巡猎: '三月七 (虚数)',
+    开拓者·毁灭: '开拓者 (物理)',
+    开拓者·存护: '开拓者 (火)',
+    开拓者·同谐: '开拓者 (同谐)',
+    开拓者·记忆: '开拓者 (记忆)'
+  };
+  const key = name.replace(/^(星|穹)·/, '开拓者·');
+  const raw = SR_CHARACTER_DATA[name] ?? SR_CHARACTER_DATA[aliases[key] ?? name.replace(/Pro$/, '')];
 
-  if (!raw) { return null; }
+  if (!raw) {
+    return null;
+  }
 
   // 基础属性
   const baseAttr: SrBaseAttr[] = [{ key: 'sp', name: '能量', num: raw.sp ?? 0 }];
@@ -132,7 +135,9 @@ export function loadSrCharacter(name: string): SrCharacterData | null {
 
   if (Array.isArray(raw.materials)) {
     for (const group of raw.materials) {
-      if (!Array.isArray(group)) { continue; }
+      if (!Array.isArray(group)) {
+        continue;
+      }
       for (const m of group) {
         const existing = materialMap.get(String(m.id));
 
@@ -150,7 +155,9 @@ export function loadSrCharacter(name: string): SrCharacterData | null {
   for (const [id, { num }] of materialMap) {
     const item = (ITEMS_DATA as Record<string, any>)[id];
 
-    if (!item) { continue; }
+    if (!item) {
+      continue;
+    }
     materials.push({
       id,
       name: item.name,

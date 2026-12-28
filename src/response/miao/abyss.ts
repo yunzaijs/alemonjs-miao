@@ -2,6 +2,7 @@
  * 深渊数据 — 查看本期/上期深境螺旋成绩
  * 命令: #深渊 / #深渊12 / #本期深渊 / #混沌回忆
  */
+import { challengeFloors } from '@src/model/miao/cardData';
 import AbyssCard, { type AbyssData } from '@src/img/views/AbyssCard';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
 import { queryMihoyoApi } from 'alemonjs-mhy';
@@ -44,7 +45,7 @@ export default async (e: EventsEnum) => {
     userId,
     game,
     api: 'spiralAbyss',
-    query: { schedule_type: period }
+    query: { schedule_type: period, ...(game === 'sr' ? { need_all: true } : {}) }
   });
 
   logger.debug('[abyss] API 返回', { success: result.success, message: result.message });
@@ -61,7 +62,7 @@ export default async (e: EventsEnum) => {
     return;
   }
 
-  const raw = result.data as Record<string, unknown>;
+  const raw = (result.data ?? {}) as Record<string, unknown>;
   const start = formatTs(raw.start_time as string);
   const end = formatTs(raw.end_time as string);
 
@@ -71,10 +72,10 @@ export default async (e: EventsEnum) => {
     schedule_id: (raw.schedule_id as number) ?? 0,
     start_time: raw.start_time as string,
     end_time: raw.end_time as string,
-    total_battle_times: (raw.total_battle_times as number) ?? 0,
+    total_battle_times: ((raw.total_battle_times ?? raw.battle_num ?? raw.total_battles) as number) ?? 0,
     total_win_times: (raw.total_win_times as number) ?? 0,
     max_floor: (raw.max_floor as string) ?? '',
-    total_star: (raw.total_star as number) ?? 0,
+    total_star: ((raw.total_star ?? raw.star_num ?? raw.total_stars) as number) ?? 0,
     is_unlock: (raw.is_unlock as boolean) ?? true,
     reveal_rank: (raw.reveal_rank as AbyssData['reveal_rank']) ?? [],
     damage_rank: (raw.damage_rank as AbyssData['damage_rank']) ?? [],
@@ -82,7 +83,7 @@ export default async (e: EventsEnum) => {
     defeat_rank: (raw.defeat_rank as AbyssData['defeat_rank']) ?? [],
     energy_skill_rank: (raw.energy_skill_rank as AbyssData['energy_skill_rank']) ?? [],
     normal_skill_rank: (raw.normal_skill_rank as AbyssData['normal_skill_rank']) ?? [],
-    floors: (raw.floors as AbyssData['floors']) ?? [],
+    floors: game === 'sr' && Array.isArray(raw.all_floor_detail) ? challengeFloors(raw.all_floor_detail) : ((raw.floors as AbyssData['floors']) ?? []),
     period: start && end ? `${start} ~ ${end}` : period === 1 ? '本期' : '上期'
   };
 

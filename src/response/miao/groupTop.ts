@@ -5,7 +5,8 @@
 import GroupTopCard from '@src/img/views/GroupTopCard';
 import { fetchProfile } from '@src/model/miao/enka';
 import { getGroupTop, getRankConfig, submitAllRanks } from '@src/model/miao/profileRank';
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import type { MiaoEvent } from '../mw.js';
+import { createEvent, Format, useMessage } from 'alemonjs';
 import { getUserMainUid } from 'alemonjs-mhy';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 
@@ -22,7 +23,7 @@ function parseRankType(text: string): string {
   return 'mark';
 }
 
-export default async (e: EventsEnum) => {
+export default async (e: MiaoEvent) => {
   const event = createEvent({
     event: e,
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']

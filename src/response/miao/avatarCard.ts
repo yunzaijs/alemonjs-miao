@@ -2,12 +2,14 @@
  * 角色卡片 — 查看所有角色卡片信息
  * 命令: #喵喵角色卡片
  */
-import AvatarCard, { type AvatarCardData, type AvatarInfo } from '@src/img/views/AvatarCard';
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import { cardAvatars } from '@src/model/miao/cardData';
+import AvatarCard, { type AvatarCardData } from '@src/img/views/AvatarCard';
+import type { MiaoEvent } from '../mw.js';
+import { createEvent, Format, useMessage } from 'alemonjs';
 import { getUserMainUid, queryMihoyoApi } from 'alemonjs-mhy';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 
-export default async (e: EventsEnum) => {
+export default async (e: MiaoEvent) => {
   const event = createEvent({
     event: e,
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']
@@ -58,8 +60,7 @@ export default async (e: EventsEnum) => {
     return;
   }
 
-  const raw = result.data as { avatars?: AvatarInfo[] };
-  const avatars = raw.avatars ?? [];
+  const avatars = cardAvatars(game, result.data);
 
   if (avatars.length === 0) {
     const md = Format.createMarkdown();
@@ -74,7 +75,7 @@ export default async (e: EventsEnum) => {
   const cardData: AvatarCardData = {
     uid: result.uid ?? uid,
     game,
-    title: '角色卡片',
+    title: game === 'zzz' ? '代理人卡片' : '角色卡片',
     avatars
   };
 

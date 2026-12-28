@@ -2,7 +2,8 @@
  * 角色攻略 — 查看角色培养攻略
  * 命令: #胡桃攻略 / #星铁希儿攻略
  */
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import type { MiaoEvent } from '../mw.js';
+import { createEvent, Format, useMessage } from 'alemonjs';
 
 function parseCharName(text: string): string {
   const match = text.match(/^(?:!|！|\/|#|＃)(?:星铁)?(.+?)(?:攻略|功略)$/);
@@ -10,7 +11,7 @@ function parseCharName(text: string): string {
   return match?.[1]?.replace(/喵喵/g, '').trim() ?? '';
 }
 
-export default (e: EventsEnum) => {
+export default (e: MiaoEvent) => {
   const event = createEvent({
     event: e,
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']

@@ -12,18 +12,18 @@ import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 
 function parseAtlasName(text: string): string {
-  const match = text.match(/^(?:!|！|\/|#|＃)(.+?)图鉴$/);
+  const match = text.match(/^(?:!|！|\/|#|＃)(?:原神|星铁)?(.+?)图鉴$/);
 
   return match?.[1]?.trim() ?? '';
 }
 
 /** 根据名称在原神/星铁角色库中查找，返回所属游戏 */
 function detectGame(name: string): 'gs' | 'sr' | null {
-  if (name in GS_FACE) {
+  if (GS_FACE.has(name)) {
     return 'gs';
   }
 
-  if (name in SR_FACE) {
+  if (SR_FACE.has(name)) {
     return 'sr';
   }
 
@@ -50,7 +50,9 @@ export default async (e: EventsEnum, next: () => void) => {
   const [message] = useMessage(event);
   const text = e.MessageText;
 
-  const name = parseAtlasName(text);
+  const sr = text.match(/^(?:!|！|\/|#|＃)星铁(?:喵喵)?(.+?)(资料|天赋|技能|行迹|命座|命之座|星魂|升级材料|素材|材料|图鉴)$/);
+  const name = sr?.[1] ?? parseAtlasName(text);
+  const section = sr?.[2] ?? '图鉴';
 
   if (!name) {
     next();
@@ -58,9 +60,19 @@ export default async (e: EventsEnum, next: () => void) => {
     return;
   }
 
-  const game = detectGame(name);
+  const game = sr ? (SR_FACE.has(name) ? 'sr' : null) : /^.原神/.test(text) ? (GS_FACE.has(name) ? 'gs' : null) : detectGame(name);
 
   if (!game) {
+    if (sr) {
+      const format = Format.create();
+      const md = Format.createMarkdown();
+
+      md.addText('星铁图鉴暂未收录「' + name + '」');
+      format.addMarkdown(md);
+      await message.send({ format });
+
+      return;
+    }
     // 未找到角色，放行给后续路由
     next();
 
@@ -79,6 +91,7 @@ export default async (e: EventsEnum, next: () => void) => {
     name,
     game,
     gameLabel,
+    section: /命|星魂/.test(section) ? '星魂' : /技能|天赋|行迹/.test(section) ? '行迹' : /材料|素材/.test(section) ? '培养材料' : undefined,
     element: gsMeta?.element ?? srData?.element,
     rarity: gsMeta?.rarity ?? srData?.rarity,
     weaponType: gsMeta?.weaponType,

@@ -1,139 +1,7 @@
-/**
- * 圣遗物列表卡片 — 显示所有角色的圣遗物评分汇总
- */
+import React from 'react';
 import { scoreCharacterArtifacts } from '@src/model/miao/artisMark.js';
 import type { ProfileAvatar } from '@src/model/miao/enka.js';
-import React from 'react';
-import HTML from './HTML.js';
-import { FONT_FAMILY, FONT_NZBZ, STAR_COLORS, contStyle, elemBgUrl, formatDateZh } from './shared.js';
-
-// ─── 颜色常量 ────────────────────────────────────────
-
-const POS_NAMES_GS = ['生之花', '死之羽', '时之沙', '空之杯', '理之冠'];
-const POS_NAMES_SR = ['头部', '手部', '躯干', '脚部', '位面球', '连结绳'];
-
-// ─── 角色圣遗物行 ───────────────────────────────────
-
-interface CharRowProps {
-  avatar: ProfileAvatar;
-  game: string;
-  score: ReturnType<typeof scoreCharacterArtifacts>;
-}
-
-function CharArtifactRow({ avatar, game, score }: CharRowProps) {
-  const border = STAR_COLORS[avatar.rarity] ?? STAR_COLORS[4];
-  const posNames = game === 'sr' ? POS_NAMES_SR : POS_NAMES_GS;
-
-  return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '12px',
-        padding: '10px 14px',
-        background: 'rgba(0,0,0,0.2)',
-        borderRadius: '8px',
-        marginBottom: '6px'
-      }}
-    >
-      {/* 头像 */}
-      <div
-        style={{
-          width: '48px',
-          height: '48px',
-          borderRadius: '50%',
-          border: `2px solid ${border}`,
-          overflow: 'hidden',
-          flexShrink: 0
-        }}
-      >
-        <img src={avatar.icon} style={{ width: '100%', height: '100%' }} />
-      </div>
-
-      {/* 角色信息 */}
-      <div style={{ width: '60px', flexShrink: 0 }}>
-        <div
-          style={{
-            fontSize: '13px',
-            fontWeight: 'bold',
-            color: '#fff',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          {avatar.abbr || avatar.name}
-        </div>
-        <div style={{ fontSize: '11px', color: '#aaa', marginTop: '2px' }}>Lv.{avatar.level}</div>
-      </div>
-
-      {/* 各位置评分 */}
-      <div style={{ display: 'flex', gap: '4px', flex: 1 }}>
-        {score.artifacts.map((art, i) => (
-          <div
-            key={art.pos}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              background: 'rgba(0,0,0,0.25)',
-              borderRadius: '6px',
-              padding: '5px 6px',
-              minWidth: '44px',
-              flex: 1
-            }}
-          >
-            <span style={{ fontSize: '10px', color: '#888' }}>{posNames[i] ?? `#${art.pos}`}</span>
-            <span
-              style={{
-                fontSize: '13px',
-                fontWeight: 'bold',
-                color: art.grade.color,
-                marginTop: '2px'
-              }}
-            >
-              {art.mark}
-            </span>
-            <span style={{ fontSize: '10px', color: art.grade.color }}>{art.grade.grade}</span>
-          </div>
-        ))}
-      </div>
-
-      {/* 总分 */}
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          flexShrink: 0,
-          minWidth: '50px'
-        }}
-      >
-        <span style={{ fontSize: '10px', color: '#888' }}>总分</span>
-        <span
-          style={{
-            fontSize: '16px',
-            fontWeight: 'bold',
-            color: score.grade.color
-          }}
-        >
-          {score.totalMark}
-        </span>
-        <span
-          style={{
-            fontSize: '11px',
-            fontWeight: 'bold',
-            color: score.grade.color
-          }}
-        >
-          {score.grade.grade}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-// ─── 主组件 ──────────────────────────────────────────
+import { Page, Section, Face, Empty } from './CardKit.js';
 
 export interface ArtifactListData {
   game: string;
@@ -154,83 +22,55 @@ export default function ArtifactListCard({ data }: Props) {
     .map(av => ({ av, score: scoreCharacterArtifacts(av) }))
     .sort((a, b) => b.score.totalMark - a.score.totalMark);
 
-  const bgUrl = elemBgUrl(avatars[0]?.element);
+  const sr = game === 'sr',
+    slots = sr ? ['头部', '手部', '躯干', '脚部', '位面球', '连结绳'] : ['生之花', '死之羽', '时之沙', '空之杯', '理之冠'];
 
   return (
-    <HTML style={{ width: '660px' }}>
-      <div
-        style={{
-          width: '660px',
-          fontFamily: FONT_FAMILY,
-          fontSize: '18px',
-          color: '#1e1f20',
-          backgroundImage: `url(${bgUrl})`,
-          backgroundSize: '100% auto',
-          backgroundPosition: 'left top'
-        }}
-      >
-        <div
-          style={{
-            width: '660px',
-            padding: '20px 15px 10px 15px'
-          }}
-        >
-          {/* head-box */}
-          <div style={{ borderRadius: '15px', padding: '10px 20px', color: '#fff', marginTop: '10px' }}>
-            <div
-              style={{
-                fontFamily: FONT_NZBZ,
-                fontSize: '36px',
-                textShadow: '0 0 1px #000, 1px 1px 3px rgba(0,0,0,0.9)'
-              }}
-            >
-              {game === 'sr' ? '#遗器列表' : '#圣遗物列表'}
-              <span
-                style={{
-                  display: 'inline-block',
-                  marginLeft: '10px',
-                  fontSize: '16px',
-                  fontFamily: FONT_FAMILY,
-                  textShadow: '0 0 1px #000, 1px 1px 3px rgba(0,0,0,0.9)'
-                }}
-              >
-                UID:{uid}
-              </span>
-            </div>
-            <div style={{ fontSize: '16px', textShadow: '0 0 1px #000, 1px 1px 3px rgba(0,0,0,0.9)' }}>
-              共 {scored.length} 名角色，按{game === 'sr' ? '遗器' : '圣遗物'}评分排序
-            </div>
-          </div>
-
-          {/* .cont 面板 */}
-          <div style={contStyle()}>
-            <div style={{ padding: '10px' }}>
-              {scored.length > 0 ? (
-                scored.map(({ av, score }) => <CharArtifactRow key={av.id} avatar={av} game={game} score={score} />)
-              ) : (
-                <div style={{ width: '100%', textAlign: 'center', padding: '40px 0', color: '#888', fontSize: '14px' }}>
-                  暂无{game === 'sr' ? '遗器' : '圣遗物'}数据
+    <Page game={game} tag='装备评分' title={sr ? '遗器总览' : '圣遗物总览'} uid={uid} kind='artifacts' compact>
+      <Section title='部位评分' extra={'按总分排序 · ' + scored.length + ' 位'}>
+        <div className='paper matrix' style={{ gridTemplateColumns: '145px repeat(' + slots.length + ', 1fr) 78px' }}>
+          <strong>角色</strong>
+          {slots.map(s => (
+            <strong key={s}>{s}</strong>
+          ))}
+          <strong>总分</strong>
+          {scored.map(({ av, score }) => (
+            <React.Fragment key={av.id}>
+              <div className='pair'>
+                <Face name={av.name} src={av.icon} game={game} />
+                <div>
+                  {av.name}
+                  <small>Lv.{av.level}</small>
                 </div>
-              )}
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                background: 'rgba(0,0,0,0.4)',
-                width: '100%',
-                padding: '10px 15px',
-                fontSize: '12px',
-                color: '#fff'
-              }}
-            >
-              <span style={{ width: '50%' }}>数据来源: {game === 'sr' ? 'Mihomo' : 'Enka Network'}</span>
-              <span style={{ width: '50%', textAlign: 'right' }}>{formatDateZh()}</span>
-            </div>
-          </div>
+              </div>
+              {slots.map((s, i) => {
+                const art = av.artifacts?.find(a => Number(a.pos) === i + 1);
+                const mark = score.artifacts.find(a => Number(a.pos) === i + 1);
 
-          <div style={{ fontSize: '14px', textAlign: 'center', color: '#fff', textShadow: '1px 1px 1px #000', margin: '10px 0' }}>Miao By ALemonJS</div>
+                return (
+                  <div key={s}>
+                    {art ? (
+                      <>
+                        <Face game='item' src={art.icon} name={s} star={art.rarity} />
+                        <small>
+                          {mark?.mark} {mark?.grade.grade}
+                        </small>
+                      </>
+                    ) : (
+                      '—'
+                    )}
+                  </div>
+                );
+              })}
+              <div>
+                <b>{score.totalMark}</b>
+                <small>{score.grade.grade}</small>
+              </div>
+            </React.Fragment>
+          ))}
         </div>
-      </div>
-    </HTML>
+        {!scored.length && <Empty>暂无装备记录</Empty>}
+      </Section>
+    </Page>
   );
 }

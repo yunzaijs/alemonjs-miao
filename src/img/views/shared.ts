@@ -6,7 +6,6 @@ import type React from 'react';
 
 // ─── 公共图片资源 ─────────────────────────────────────
 
-import URL_BG01 from '@src/assets/common/bg-01.jpg';
 import URL_BG_ANEMO from '@src/assets/common/bg/bg-anemo.webp';
 import URL_BG_CRYO from '@src/assets/common/bg/bg-cryo.webp';
 import URL_BG_DENDRO from '@src/assets/common/bg/bg-dendro.webp';
@@ -16,17 +15,15 @@ import URL_BG_HYDRO from '@src/assets/common/bg/bg-hydro.webp';
 import URL_BG_PYRO from '@src/assets/common/bg/bg-pyro.webp';
 import URL_BG_QUANTUM from '@src/assets/common/bg/bg-quantum.webp';
 import URL_BG_SR from '@src/assets/common/bg/bg-sr.webp';
-import URL_CARD_BG from '@src/assets/common/card-bg.png';
 import URL_CROWN from '@src/assets/common/crown.png';
 import URL_STAT_ICON from '@src/assets/common/icon.png';
 import URL_ITEM_BG3 from '@src/assets/common/item/bg3.png';
 import URL_ITEM_BG4 from '@src/assets/common/item/bg4.png';
 import URL_ITEM_BG5 from '@src/assets/common/item/bg5.png';
 import URL_FETTER from '@src/assets/common/item/fetter.png';
-import URL_MAIN01 from '@src/assets/common/main-01.png';
 import URL_MARK_ICON from '@src/assets/common/mark-icon.png';
 
-export { URL_BG01, URL_CARD_BG, URL_CROWN, URL_FETTER, URL_ITEM_BG3, URL_ITEM_BG4, URL_ITEM_BG5, URL_MAIN01, URL_MARK_ICON, URL_STAT_ICON };
+export { URL_CROWN, URL_FETTER, URL_ITEM_BG3, URL_ITEM_BG4, URL_ITEM_BG5, URL_MARK_ICON, URL_STAT_ICON };
 
 // ─── 元素 → 背景图映射 ──────────────────────────────
 
@@ -111,25 +108,25 @@ export const CONS_SUFFIX: Record<string, string> = {
 
 export const GAME_ACCENT: Record<string, string> = {
   gs: '#e8d5b0',
-  sr: '#c5b4e3',
-  zzz: '#b4e3c5'
+  sr: '#ffcd60',
+  zzz: '#ffdf00'
 };
 
 // ─── 暗色主题背景 ────────────────────────────────────
 
 export const DARK_BG = 'linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)';
 
-// ─── 旧版 .cont 面板容器风格 ─────────────────────────
+// ─── 各游戏共用的面板结构 ─────────────────────────
 
-/** 与老版本一致的 .cont 区块样式 (card-bg 横向铺排，圆角，阴影) */
+/** 颜色、边框和阴影由游戏主题提供 */
 export function contStyle(extra?: React.CSSProperties): React.CSSProperties {
   return {
-    borderRadius: '10px',
-    background: `url(${URL_CARD_BG}) top left repeat-x`,
-    backgroundSize: 'auto 100%',
+    borderRadius: 'var(--radius)',
+    background: 'var(--panel)',
+    border: 'var(--frame)',
     margin: '5px 15px 5px 10px',
     position: 'relative',
-    boxShadow: '0 0 1px 0 #ccc, 2px 2px 4px 0 rgba(50,50,50,0.8)',
+    boxShadow: 'var(--shadow)',
     overflow: 'hidden',
     color: '#fff',
     fontSize: '16px',
@@ -140,12 +137,12 @@ export function contStyle(extra?: React.CSSProperties): React.CSSProperties {
 /** .cont-title 区块标题 */
 export function contTitleStyle(extra?: React.CSSProperties): React.CSSProperties {
   return {
-    background: 'rgba(0,0,0,0.4)',
-    boxShadow: '0 0 1px 0 #fff',
-    color: '#d3bc8e',
+    background: 'var(--strip)',
+    borderBottom: 'var(--frame)',
+    color: 'var(--headline)',
     padding: '10px 20px',
     textAlign: 'left' as const,
-    borderRadius: '10px 10px 0 0',
+    borderRadius: 'var(--radius) var(--radius) 0 0',
     fontWeight: 'bold',
     ...extra
   };
@@ -216,7 +213,7 @@ export function rankIconStyle(type: 'dmg' | 'mark'): React.CSSProperties {
 export const FONT_FAMILY = '"HYWH", "tttgbnumber", "PingFang SC", system-ui, sans-serif';
 
 /** NZBZ 粗体标题字体 (用于角色名、标题等) */
-export const FONT_NZBZ = '"NZBZ", "HYWH", "tttgbnumber", system-ui, sans-serif';
+export const FONT_NZBZ = '"HYWH", "tttgbnumber", system-ui, sans-serif';
 
 // ─── 日期格式化 ──────────────────────────────────────
 

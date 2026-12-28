@@ -5,7 +5,8 @@
 import RankListCard from '@src/img/views/RankListCard';
 import { fetchProfile } from '@src/model/miao/enka';
 import { getRankConfig, getRankList, submitAllRanks } from '@src/model/miao/profileRank';
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import type { MiaoEvent } from '../mw.js';
+import { createEvent, Format, useMessage } from 'alemonjs';
 import { getUserMainUid } from 'alemonjs-mhy';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 
@@ -22,7 +23,7 @@ function parseRankType(text: string): string {
   return 'mark'; // 默认圣遗物评分
 }
 
-export default async (e: EventsEnum) => {
+export default async (e: MiaoEvent) => {
   const event = createEvent({
     event: e,
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']

@@ -2,7 +2,8 @@
  * 面板图管理 — 上传、删除、查看面板图列表
  * 命令: #上传xxx面板图 / #删除xxx面板图N / #xxx面板图列表
  */
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import type { MiaoEvent } from '../mw.js';
+import { createEvent, Format, useMessage } from 'alemonjs';
 import { queryMihoyoApi } from 'alemonjs-mhy';
 
 type ImgAction = 'upload' | 'delete' | 'list';
@@ -29,7 +30,7 @@ function parseImgAction(text: string): { action: ImgAction; charName: string; in
   return { action: 'list', charName: '' };
 }
 
-export default async (e: EventsEnum) => {
+export default async (e: MiaoEvent) => {
   const event = createEvent({
     event: e,
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']

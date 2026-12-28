@@ -1,12 +1,6 @@
-/**
- * 今日素材卡片 — 展示当日可刷取的天赋/武器突破素材
- */
 import React from 'react';
-import HTML from './HTML.js';
-import { FONT_FAMILY, FONT_NZBZ, contStyle, contTitleStyle, elemBgUrl } from './shared.js';
 
-// ─── 静态素材日程数据 ─────────────────────────────────
-// week: 1=周一/四, 2=周二/五, 3=周三/六, 0=周日(全部)
+import { Page, Section } from './CardKit.js';
 
 interface MaterialInfo {
   name: string;
@@ -138,90 +132,6 @@ function groupByRegion(talents: MaterialInfo[], weapons: MaterialInfo[]): Region
 
 // ─── 子组件 ──────────────────────────────────────────
 
-function MaterialItem({ mat, color }: { mat: MaterialInfo; color: string }) {
-  return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
-        padding: '6px 10px',
-        background: 'rgba(0,0,0,0.15)',
-        borderRadius: '6px',
-        flex: 1,
-        minWidth: '160px'
-      }}
-    >
-      <div
-        style={{
-          width: '10px',
-          height: '10px',
-          borderRadius: '50%',
-          background: color,
-          flexShrink: 0
-        }}
-      />
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: '14px', fontWeight: 'bold' }}>
-          {mat.type === 'talent' ? '「' : ''}
-          {mat.name}
-          {mat.type === 'talent' ? '」' : ''}
-        </div>
-        <div style={{ fontSize: '11px', opacity: 0.6 }}>{mat.domain}</div>
-      </div>
-      <div
-        style={{
-          fontSize: '10px',
-          padding: '2px 6px',
-          borderRadius: '8px',
-          background: mat.type === 'talent' ? 'rgba(156,39,176,0.4)' : 'rgba(33,150,243,0.4)',
-          color: '#fff'
-        }}
-      >
-        {mat.type === 'talent' ? '天赋' : '武器'}
-      </div>
-    </div>
-  );
-}
-
-function RegionSection({ group, isSunday }: { group: RegionGroup; isSunday: boolean }) {
-  const color = REGION_COLORS[group.region] ?? '#888';
-
-  return (
-    <div style={contStyle({ padding: '0' })}>
-      <div
-        style={contTitleStyle({
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
-        })}
-      >
-        <span
-          style={{
-            width: '14px',
-            height: '14px',
-            borderRadius: '50%',
-            background: color,
-            display: 'inline-block'
-          }}
-        />
-        <span style={{ fontFamily: FONT_NZBZ, fontSize: '18px' }}>{group.region}</span>
-        {isSunday && <span style={{ fontSize: '12px', opacity: 0.5, marginLeft: 'auto' }}>全部素材可刷</span>}
-      </div>
-      <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        {group.talents.map((t, i) => (
-          <MaterialItem key={`t-${i}`} mat={t} color={color} />
-        ))}
-        {group.weapons.map((w, i) => (
-          <MaterialItem key={`w-${i}`} mat={w} color={color} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── 主组件 ──────────────────────────────────────────
-
 export default function MaterialCard({ data }: { data: MaterialCardData }) {
   const week = getMaterialWeek(data.weekday);
   const isSunday = data.weekday === 0;
@@ -234,57 +144,20 @@ export default function MaterialCard({ data }: { data: MaterialCardData }) {
   const groups = groupByRegion(talents, weapons);
 
   return (
-    <HTML style={{ width: '600px' }}>
-      <div
-        style={{
-          fontFamily: FONT_FAMILY,
-          color: '#fff',
-          backgroundImage: `url(${elemBgUrl()})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'left top',
-          position: 'relative',
-          paddingBottom: '10px'
-        }}
-      >
-        {/* 标题栏 */}
-        <div
-          style={{
-            position: 'relative',
-            padding: '20px 20px 10px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-end'
-          }}
-        >
-          <div>
-            <div style={{ fontFamily: FONT_NZBZ, fontSize: '28px', color: '#d3bc8e' }}>#{data.dayLabel}素材</div>
-            <div style={{ fontSize: '13px', opacity: 0.6, marginTop: '4px' }}>
-              {dayText} · {WEEK_LABELS[week]}
-            </div>
+    <Page kind='domains' title={data.dayLabel + '素材'} tag='秘境轮换' meta={dayText + ' · ' + (isSunday ? '全部开放' : WEEK_LABELS[week])}>
+      <Section title='可挑战秘境' extra='天赋培养 / 武器突破'>
+        {groups.map(g => (
+          <div key={g.region} className='paper region'>
+            <strong style={{ background: REGION_COLORS[g.region] }}>{g.region}</strong>
+            {[g.talents, g.weapons].map((items, i) => (
+              <div key={i}>
+                <small>{items[0]?.domain || '—'}</small>
+                <b>{items.map(x => x.name).join(' · ')}</b>
+              </div>
+            ))}
           </div>
-          <div style={{ fontSize: '13px', opacity: 0.5 }}>原神</div>
-        </div>
-
-        {/* 各区域素材 */}
-        <div style={{ position: 'relative' }}>
-          {groups.map(g => (
-            <RegionSection key={g.region} group={g} isSunday={isSunday} />
-          ))}
-        </div>
-
-        {/* 底栏 */}
-        <div
-          style={{
-            position: 'relative',
-            textAlign: 'right',
-            padding: '8px 20px',
-            fontSize: '12px',
-            opacity: 0.4
-          }}
-        >
-          Miao By ALemonJS
-        </div>
-      </div>
-    </HTML>
+        ))}
+      </Section>
+    </Page>
   );
 }

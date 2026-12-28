@@ -2,8 +2,10 @@
  * 老婆/老公系统 — 随机展示、设置、查询角色卡片
  * 命令: #老婆 / #老公 / #老婆设置xxx / #老婆列表
  */
-import AvatarCard, { type AvatarCardData, type AvatarInfo } from '@src/img/views/AvatarCard';
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import { cardAvatars } from '@src/model/miao/cardData';
+import AvatarCard, { type AvatarCardData } from '@src/img/views/AvatarCard';
+import type { MiaoEvent } from '../mw.js';
+import { createEvent, Format, useMessage } from 'alemonjs';
 import { getUserMainUid, queryMihoyoApi } from 'alemonjs-mhy';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 
@@ -58,7 +60,7 @@ function parseAction(text: string): { action: WifeAction; param: string } {
   return { action: 'card', param: '' };
 }
 
-export default async (e: EventsEnum) => {
+export default async (e: MiaoEvent) => {
   const event = createEvent({
     event: e,
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']
@@ -136,8 +138,7 @@ export default async (e: EventsEnum) => {
         return;
       }
 
-      const raw = result.data as { avatars?: AvatarInfo[] };
-      const avatars = raw.avatars ?? [];
+      const avatars = cardAvatars(game, result.data);
 
       if (avatars.length === 0) {
         const md = Format.createMarkdown();

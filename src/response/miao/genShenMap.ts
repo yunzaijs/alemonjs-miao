@@ -2,6 +2,8 @@
  * 地图资源查询 — 查询原神大地图资源位置
  * 命令: #甜甜花在哪里 / #刷新甜甜花在哪里
  */
+import MapGuideCard from '@src/img/views/MapGuideCard';
+import { renderComponentIsHtmlToBuffer } from 'jsxp';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
 
 /** 子地图别名映射 */
@@ -67,27 +69,18 @@ export default async (e: EventsEnum) => {
   const url = `https://map.minigg.cn/map/get_map?resource_name=${encodeURIComponent(resource)}&is_cluster=false${mapParam}`;
 
   try {
-    const res = await fetch(url, { method: 'get' });
+    const res = await fetch(url, { method: 'get', signal: AbortSignal.timeout(15000) });
     const contentType = res.headers.get('content-type') ?? '';
 
-    // 如果返回 JSON，说明是错误信息
-    if (contentType.includes('application/json')) {
-      const json = await res.json();
-
-      if (json.retcode === -1) {
-        const format = Format.create();
-        const md = Format.createMarkdown();
-
-        md.addText(json.message ?? '未找到该资源');
-        format.addMarkdown(md);
-        void message.send({ format });
-
-        return;
-      }
+    if (!res.ok || !/^image\/(png|jpeg|webp|gif)(;|$)/i.test(contentType)) {
+      throw new Error('地图接口未返回有效图片');
     }
-
     // 返回图片数据
     const buffer = Buffer.from(await res.arrayBuffer());
+
+    if (!buffer.length) {
+      throw new Error('地图图片为空');
+    }
     const format = Format.create();
 
     format.addImage(buffer);
@@ -98,7 +91,12 @@ export default async (e: EventsEnum) => {
     const format = Format.create();
     const md = Format.createMarkdown();
 
-    md.addText('[地图] 资源查询失败，请稍后重试');
+    const guide = await renderComponentIsHtmlToBuffer(MapGuideCard, { resource: resource.slice(0, 40) }).catch(() => null);
+
+    if (guide) {
+      format.addImage(guide);
+    }
+    md.addText('点位图暂不可用，请在原神官方地图中筛选资源 https://act.mihoyo.com/ys/app/interactive-map/index.html');
     format.addMarkdown(md);
     void message.send({ format });
   }

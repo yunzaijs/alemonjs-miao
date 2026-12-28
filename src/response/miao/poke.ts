@@ -2,12 +2,16 @@
  * 戳一戳响应 — 被戳时随机展示角色卡片
  * 事件: notice.create (poke 通知)
  */
-import AvatarCard, { type AvatarCardData, type AvatarInfo } from '@src/img/views/AvatarCard';
+import { cardAvatars } from '@src/model/miao/cardData';
+import AvatarCard, { type AvatarCardData } from '@src/img/views/AvatarCard';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
 import { getUserMainUid, queryMihoyoApi } from 'alemonjs-mhy';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 
 export default async (e: EventsEnum) => {
+  if (e.value?.sub_type !== 'poke' || !e.BotId || String(e.value.target_id) !== String(e.BotId) || String(e.UserId) === String(e.BotId)) {
+    return;
+  }
   e.MessageText = e.MessageText ?? '';
   const event = createEvent({
     event: e,
@@ -48,8 +52,7 @@ export default async (e: EventsEnum) => {
     return;
   }
 
-  const raw = result.data as { avatars?: AvatarInfo[] };
-  const avatars = raw.avatars ?? [];
+  const avatars = cardAvatars(game, result.data);
 
   if (avatars.length === 0) {
     return;

@@ -4,7 +4,8 @@
  */
 import GachaDetailCard, { type GachaDetailCardData } from '@src/img/views/GachaDetailCard';
 import { analyzeGacha, extractAuthKey, fetchAllGachaLogs, getAuthKey, loadGachaLogs, saveAuthKey, saveGachaLogs } from '@src/model/miao/gachaLog.js';
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import type { MiaoEvent } from '../mw.js';
+import { createEvent, Format, useMessage } from 'alemonjs';
 import { getUserMainUid } from 'alemonjs-mhy';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 
@@ -46,7 +47,7 @@ function parseGachaType(text: string, game: string): number {
   return 301;
 }
 
-export default async (e: EventsEnum) => {
+export default async (e: MiaoEvent) => {
   const event = createEvent({
     event: e,
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']

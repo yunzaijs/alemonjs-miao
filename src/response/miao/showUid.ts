@@ -1,11 +1,11 @@
-/**
- */
-import UidCard, { type UidAvatar, type UidCardData, type UidExploration, type UidStats } from '@src/img/views/UidCard';
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import { cardAvatars } from '@src/model/miao/cardData';
+import UidCard, { type UidCardData, type UidExploration, type UidStats } from '@src/img/views/UidCard';
+import type { MiaoEvent } from '../mw.js';
+import { createEvent, Format, useMessage } from 'alemonjs';
 import { getUserCookie, getUserMainUid, queryMihoyoApi } from 'alemonjs-mhy';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 
-export default async (e: EventsEnum) => {
+export default async (e: MiaoEvent) => {
   const event = createEvent({
     event: e,
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']
@@ -45,10 +45,13 @@ export default async (e: EventsEnum) => {
   const rawStats = indexData.stats ?? {};
 
   const stats: UidStats = {
-    activeDay: rawStats.active_day_number ?? rawStats.activeDay,
-    achievement: rawStats.achievement_number ?? rawStats.achievement,
+    chestCount: game === 'sr' ? rawStats.chest_num : undefined,
+    challengeProgress: game === 'sr' ? rawStats.abyss_process : undefined,
+    buddies: game === 'zzz' ? rawStats.buddy_num : undefined,
+    activeDay: rawStats.active_day_number ?? rawStats.active_days ?? rawStats.activeDay,
+    achievement: rawStats.achievement_number ?? rawStats.achievement_num ?? rawStats.achievement_count ?? rawStats.achievement,
     wayPoint: rawStats.way_point_number ?? rawStats.wayPoint,
-    avatar: rawStats.avatar_number ?? rawStats.avatar,
+    avatar: rawStats.avatar_number ?? rawStats.avatar_num ?? rawStats.avatar,
     commonChest: rawStats.common_chest_number ?? rawStats.commonChest,
     exquisiteChest: rawStats.exquisite_chest_number ?? rawStats.exquisiteChest,
     preciousChest: rawStats.precious_chest_number ?? rawStats.preciousChest,
@@ -56,42 +59,29 @@ export default async (e: EventsEnum) => {
     magicChest: rawStats.magic_chest_number ?? rawStats.magicChest
   };
 
-  // 五星角色数和金卡总数从角色列表计算
-  const rawAvatars: Array<Record<string, unknown>> = (charRes.data?.avatars ?? []) as Array<Record<string, unknown>>;
-  let avatar5 = 0;
-  let goldCount = 0;
+  const roster = cardAvatars(game, charRes.data);
+  const avatars = (roster.length ? roster : cardAvatars(game, indexData)).map(a => ({ ...a, cons: a.actived_constellation_num }));
 
-  const avatars: UidAvatar[] = rawAvatars.map(a => {
-    const rarity = (a.rarity as number) ?? 4;
-    const cons = (a.actived_constellation_num as number) ?? 0;
+  if (!indexRes.success && !avatars.length) {
+    const format = Format.create();
+    const md = Format.createMarkdown();
 
-    if (rarity === 5) {
-      avatar5++;
-      goldCount += cons + 1;
-    }
+    md.addText(indexRes.message ?? '未获取到账号数据，请检查绑定和公开设置');
+    format.addMarkdown(md);
+    await message.send({ format });
 
-    // 计入五星武器精炼
-    const weapon = a.weapon as Record<string, unknown> | undefined;
-
-    if (weapon && (weapon.rarity as number) === 5) {
-      goldCount += (weapon.affix_level as number) ?? 0;
-    }
-
-    return {
-      id: a.id as number,
-      name: a.name as string,
-      element: a.element as string,
-      level: a.level as number,
-      rarity,
-      cons,
-      fetter: (a.fetter as number) ?? 0,
-      icon: a.icon as string
-    };
-  });
-
-  stats.avatar = Math.max(stats.avatar ?? 0, avatars.length);
-  stats.avatar5 = avatar5;
-  stats.goldCount = goldCount;
+    return;
+  }
+  if (avatars.length) {
+    stats.avatar = Math.max(stats.avatar ?? 0, avatars.length);
+  }
+  if (game === 'gs' && roster.length && roster.length === stats.avatar) {
+    stats.avatar5 = roster.filter(a => a.rarity === 5).length;
+    stats.goldCount = roster.reduce(
+      (sum, a) => sum + (a.rarity === 5 ? 1 + a.actived_constellation_num : 0) + (a.weapon?.rarity === 5 ? Number(a.weapon.affix_level ?? 0) : 0),
+      0
+    );
+  }
 
   // ── 探索度 ──
   const exploration: UidExploration[] = [];
@@ -115,6 +105,7 @@ export default async (e: EventsEnum) => {
   const cardData: UidCardData = {
     uid: indexRes.uid ?? uid,
     game,
+    playerIcon: [indexData.role?.avatar_url, indexData.role?.avatar].find(v => typeof v === 'string' && /^https?:\/\//.test(v)),
     nickname: (indexData.role?.nickname as string) ?? '',
     level: (indexData.role?.level as number) ?? 0,
     isSelfCk: hasCk,

@@ -78,9 +78,10 @@ export default async (e: EventsEnum) => {
   const weaponInfo = WEAPON_DB[weaponName];
 
   const cardData: WeaponWikiData = {
+    game: /星铁|光锥/.test(text) ? 'sr' : 'gs',
     name: weaponName,
-    rarity: weaponInfo?.rarity ?? 4,
-    weaponType: weaponInfo?.weaponType ?? '未知'
+    rarity: weaponInfo?.rarity,
+    weaponType: weaponInfo?.weaponType ?? (/星铁|光锥/.test(text) ? '光锥' : '未知')
   };
 
   const img = await renderComponentIsHtmlToBuffer(WeaponWikiCard, { data: cardData });

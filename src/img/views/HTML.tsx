@@ -1,12 +1,11 @@
 import URL_SCSS from '@src/assets/css/input.scss';
 import URL_HYWH from '@src/assets/font/HYWH-65W.ttf';
-import URL_NZBZ from '@src/assets/font/NZBZ.ttf';
 import URL_TTT from '@src/assets/font/tttgbnumber.ttf';
 import classNames from 'classnames';
 import React from 'react';
 
-const HTML = (props: React.DetailedHTMLProps<React.HTMLAttributes<HTMLBodyElement>, HTMLBodyElement> & {}) => {
-  const { children, className, ...reSet } = props;
+const HTML = (props: React.DetailedHTMLProps<React.HTMLAttributes<HTMLBodyElement>, HTMLBodyElement> & { game?: string }) => {
+  const { children, className, game = 'gs', ...reSet } = props;
 
   return (
     <html className='p-0 m-0'>
@@ -23,12 +22,6 @@ const HTML = (props: React.DetailedHTMLProps<React.HTMLAttributes<HTMLBodyElemen
                 font-style: normal; 
               }
               @font-face {
-                font-family: 'NZBZ';
-                src: url('${URL_NZBZ}');
-                font-weight: normal;
-                font-style: normal;
-              }
-              @font-face {
                 font-family: 'HYWH';
                 src: url('${URL_HYWH}');
                 font-weight: normal;
@@ -42,7 +35,7 @@ const HTML = (props: React.DetailedHTMLProps<React.HTMLAttributes<HTMLBodyElemen
           }}
         />
       </head>
-      <body className={classNames('p-0 m-0 w-full text-center', className)} {...reSet}>
+      <body data-game={game} className={classNames('p-0 m-0 w-full text-center', className)} {...reSet}>
         {children}
       </body>
     </html>
