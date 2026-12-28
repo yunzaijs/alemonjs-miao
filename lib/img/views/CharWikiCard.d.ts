@@ -8,6 +8,6 @@ export interface CharWikiData {
     faceImg?: string;
     mode: 'wiki' | 'talent' | 'cons';
 }
-export default function CharWikiCard({ data }: {
+export default function CharWikiCard({ data: d }: {
     data: CharWikiData;
 }): React.JSX.Element;

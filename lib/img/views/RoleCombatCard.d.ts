@@ -68,6 +68,6 @@ export interface RoleCombatData {
         schedule: CombatSchedule;
     }>;
 }
-export default function RoleCombatCard({ data }: {
+export default function RoleCombatCard({ data: d }: {
     data: RoleCombatData;
 }): React.JSX.Element;

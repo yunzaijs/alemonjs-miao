@@ -32,6 +32,6 @@ export interface BannerAllData {
     }[];
 }
 export type BannerCardData = BannerSingleData | BannerAllData;
-export default function BannerCard({ data }: {
+export default function BannerCard({ data: d }: {
     data: BannerCardData;
 }): React.JSX.Element;

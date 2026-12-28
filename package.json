@@ -1,6 +1,6 @@
 {
   "name": "alemonjs-miao",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "description": "mhy-miao",
   "author": "ningmengchongshui",
   "type": "module",
@@ -9,8 +9,19 @@
     ".": "./lib/index.js",
     "./package": "./package.json"
   },
+  "scripts": {
+    "app": "node index.js",
+    "dev": "npx lvy app.ts",
+    "view": "npx lvy app.ts --jsxp",
+    "lint": "eslint src --ext .ts,.tsx,.js --max-warnings=0",
+    "lint:fix": "eslint src --ext .ts,.tsx,.js --fix --max-warnings=0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "precommit": "lint-staged"
+  },
   "dependencies": {
     "classnames": "^2.5.1",
+    "isomorphic-git": "^1.37.4",
     "dayjs": "^1.11.13",
     "jsxp": "^1.3.0"
   },
@@ -23,5 +34,5 @@
       "prettier --write"
     ]
   },
-  "packageManager": "yarn@1.22.22"
+  "gitHead": "8a47151694c0a4af2be3a2adb2f4d95730c65622"
 }

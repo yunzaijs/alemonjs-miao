@@ -1,5 +1,5 @@
-import type { ProfileAvatar } from '@src/model/miao/enka.js';
 import React from 'react';
+import type { ProfileAvatar } from '@src/model/miao/enka.js';
 export interface TrainingStatData {
     game: string;
     uid: string;

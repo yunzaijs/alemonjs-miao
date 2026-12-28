@@ -1,6 +1,9 @@
 import React from 'react';
 export interface UidStats {
     activeDay?: number;
+    chestCount?: number;
+    buddies?: number;
+    challengeProgress?: string;
     achievement?: number;
     wayPoint?: number;
     avatar?: number;
@@ -29,6 +32,7 @@ export interface UidAvatar {
 export interface UidCardData {
     uid: string;
     game: string;
+    playerIcon?: string;
     nickname: string;
     level: number;
     isSelfCk: boolean;

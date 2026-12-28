@@ -1,3 +1,3 @@
-import { EventsEnum } from 'alemonjs';
-declare const _default: (e: EventsEnum) => Promise<void>;
+import type { MiaoEvent } from '../mw.js';
+declare const _default: (e: MiaoEvent) => Promise<void>;
 export default _default;

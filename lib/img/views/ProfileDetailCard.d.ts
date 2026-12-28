@@ -1,5 +1,5 @@
-import type { ProfileAvatar } from '@src/model/miao/enka.js';
 import React from 'react';
+import type { ProfileAvatar } from '@src/model/miao/enka.js';
 export interface ProfileDetailData {
     game: string;
     uid: string;
@@ -8,5 +8,5 @@ export interface ProfileDetailData {
 interface Props {
     data: ProfileDetailData;
 }
-export default function ProfileDetailCard({ data }: Props): React.JSX.Element;
+export default function ProfileDetailCard({ data: { avatar: a, game, uid } }: Props): React.JSX.Element;
 export {};

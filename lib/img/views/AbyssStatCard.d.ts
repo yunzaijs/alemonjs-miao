@@ -5,7 +5,7 @@ export interface AbyssStatItem {
     rarity: number;
     faceImg?: string;
     holdRate: number;
-    avgCons: number;
+    avgCons?: number;
     cons: number[];
 }
 export interface AbyssStatCardData {
@@ -14,6 +14,6 @@ export interface AbyssStatCardData {
     update: string;
     list: AbyssStatItem[];
 }
-export default function AbyssStatCard({ data }: {
+export default function AbyssStatCard({ data: d }: {
     data: AbyssStatCardData;
 }): React.JSX.Element;

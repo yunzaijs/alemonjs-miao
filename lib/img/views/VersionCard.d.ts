@@ -5,6 +5,6 @@ export interface VersionCardData {
     author: string;
     description: string;
 }
-export default function VersionCard({ data }: {
+export default function VersionCard({ data: d }: {
     data: VersionCardData;
 }): React.JSX.Element;

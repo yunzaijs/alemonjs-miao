@@ -7,6 +7,6 @@ export interface CharMaterialData {
     weaponType: string;
     faceImg?: string;
 }
-export default function CharMaterialCard({ data }: {
+export default function CharMaterialCard({ data: d }: {
     data: CharMaterialData;
 }): React.JSX.Element;

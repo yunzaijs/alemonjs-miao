@@ -1,3 +1,3 @@
-import { EventsEnum } from 'alemonjs';
-declare const _default: (e: EventsEnum) => void;
+import type { MiaoEvent } from '../mw.js';
+declare const _default: (e: MiaoEvent) => void;
 export default _default;

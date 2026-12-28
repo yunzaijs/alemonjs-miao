@@ -1,5 +1,5 @@
-import type { RankEntry } from '@src/model/miao/profileRank.js';
 import React from 'react';
+import type { RankEntry } from '@src/model/miao/profileRank.js';
 export interface RankListData {
     game: string;
     charName: string;
@@ -10,5 +10,5 @@ export interface RankListData {
 interface Props {
     data: RankListData;
 }
-export default function RankListCard({ data }: Props): React.JSX.Element;
+export default function RankListCard({ data: d }: Props): React.JSX.Element;
 export {};

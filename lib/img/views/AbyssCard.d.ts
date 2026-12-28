@@ -7,6 +7,7 @@ interface AbyssAvatar {
     value: number;
 }
 interface AbyssBattleAvatar {
+    name?: string;
     id: number;
     icon: string;
     rarity: number;
@@ -24,6 +25,8 @@ interface AbyssLevel {
     battles: AbyssBattle[];
 }
 interface AbyssFloor {
+    name?: string;
+    rounds?: number;
     index: number;
     icon: string;
     is_unlock: boolean;

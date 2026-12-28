@@ -29,6 +29,6 @@ export interface AvatarCardData {
     avatar?: AvatarInfo;
     avatars?: AvatarInfo[];
 }
-export default function AvatarCard({ data }: {
+export default function AvatarCard({ data: d }: {
     data: AvatarCardData;
 }): React.JSX.Element;

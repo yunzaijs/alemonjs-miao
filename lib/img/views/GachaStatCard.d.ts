@@ -1,5 +1,5 @@
-import type { GachaAnalysis } from '@src/model/miao/gachaLog.js';
 import React from 'react';
+import type { GachaAnalysis } from '@src/model/miao/gachaLog.js';
 export interface GachaStatCardData {
     uid: string;
     game: string;
@@ -8,6 +8,6 @@ export interface GachaStatCardData {
     totalFive: number;
     totalFour: number;
 }
-export default function GachaStatCard({ data }: {
+export default function GachaStatCard({ data: d }: {
     data: GachaStatCardData;
 }): React.JSX.Element;

@@ -1,4 +1,5 @@
 export declare const miaoRouteRules: {
+    readonly installMaterials: RegExp;
     readonly help: RegExp;
     readonly calendar: RegExp;
     readonly profileList: RegExp;
@@ -10,6 +11,7 @@ export declare const miaoRouteRules: {
     readonly rankAdmin: RegExp;
     readonly roleCombat: RegExp;
     readonly hardChallenge: RegExp;
+    readonly srGuide: RegExp;
     readonly charWiki: RegExp;
     readonly strategy: RegExp;
     readonly banner: RegExp;
