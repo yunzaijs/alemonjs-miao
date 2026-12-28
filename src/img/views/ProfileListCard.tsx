@@ -37,7 +37,9 @@ export default function ProfileListCard({ data: d }: Props) {
           </div>
         ))}
       </Section>
-      {!!d.avatars.length && <p className='note'>发送 /{d.avatars[0].name}面板 查看角色详情</p>}
+      <p className='note'>
+        发送 /{d.game === 'sr' ? '星铁' : '原神'}角色名面板 {d.uid} 查看对应展示柜
+      </p>
     </Page>
   );
 }

@@ -1,11 +1,12 @@
 import React from 'react';
 import type { RankEntry } from '@src/model/miao/profileRank.js';
-import { getGrade } from '@src/model/miao/artisMark.js';
+
 import { Page, Section, Face, Empty } from './CardKit.js';
 
 export interface RankListData {
   game: string;
   charName: string;
+  faceImg?: string;
   charElement?: string;
   type: string; // 'mark' | 'crit'
   entries: RankEntry[];
@@ -20,13 +21,14 @@ export default function RankListCard({ data: d }: Props) {
   return (
     <Page
       title={d.charName}
-      hero={<Face name={d.charName} game={d.game} />}
+      hero={<Face src={d.faceImg} name={d.charName} game={d.game} />}
       tag='群内排行榜'
       kind='league'
+      footer={'/' + (d.game === 'sr' ? '星铁' : '原神') + d.charName + '提交排名　公开 UID 和分数 · 退出排名可撤回'}
       game={d.game}
       meta={[d.charElement, mark ? (d.game === 'sr' ? '遗器评分' : '圣遗物评分') : '双暴'].filter(Boolean).join(' · ')}
     >
-      <Section title='群内排名' extra={d.entries.length + ' 人参与'}>
+      <Section title={mark ? '加权词条合计' : '暴击率与暴击伤害之和'} extra={'展示 ' + d.entries.length + ' 人'}>
         {d.entries.length ? (
           <div className='paper'>
             {d.entries.map(r => (
@@ -35,9 +37,10 @@ export default function RankListCard({ data: d }: Props) {
                   {r.rank}
                 </strong>
                 <span>UID {r.uid}</span>
-                {mark && <em>{getGrade(r.score / 5).grade}</em>}
+
                 <b>
-                  {r.score} {mark ? '分' : '%'}
+                  {r.score.toFixed(1)}
+                  {mark ? ' 分' : '%'}
                 </b>
               </div>
             ))}

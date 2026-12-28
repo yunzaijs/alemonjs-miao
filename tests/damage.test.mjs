@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { damage } from '../lib/model/miao/damage.js';
+import { tables } from '../lib/model/miao/damageTables.js';
+import { fetchProfile } from '../lib/model/miao/enka.js';
+test('希儿同面板回归，基础加装备，按暴击率算期望', async t => {
+  const attributes = [
+    { field: 'atk', value: 1200 },
+    { field: 'crit_rate', value: 0.05 },
+    { field: 'crit_dmg', value: 0.5 }
+  ];
+  const additions = [
+    { field: 'atk', value: 800 },
+    { field: 'crit_rate', value: 0.45 },
+    { field: 'crit_dmg', value: 0.5 },
+    { field: 'quantum_dmg', value: 0.2 }
+  ];
+  const ch = { id: '1102', level: 80, name: '希儿', attributes, additions, skills: [{ level: 1 }, { level: 1 }, { level: 1 }] };
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ player: {}, characters: [ch] }));
+  const a = (await fetchProfile('100000001', 'sr')).avatars[0];
+  assert.equal(a.stats.find(x => x.key === 'atk').value, '2000');
+  const report = damage('sr', a);
+  assert.deepEqual(
+    report.rows.map(x => [x.normal, x.critical, x.expected]),
+    [
+      [600, 1200, 900],
+      [1320, 2640, 1980],
+      [3060, 6120, 4590]
+    ]
+  );
+  a.combat.crit_rate = 2;
+  assert.equal(damage('sr', a).rows[0].expected, 1200);
+});
+test('原神选择真实元素增伤，物理分开计算，神里绫华按技能 ID 取等级', async t => {
+  const sample = { propMap: { 4001: { val: '90' } }, fightPropMap: { 2001: 2000, 20: 0.5, 22: 1, 30: 0.1, 40: 0.2, 46: 0.8 } };
+  const data = [
+    { ...sample, avatarId: 10000046, skillLevelMap: { 10461: 1, 10462: 1, 10463: 1 } },
+    { ...sample, avatarId: 10000002, skillLevelMap: { 10024: 9, 10018: 4, 10019: 6 } }
+  ];
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ playerInfo: {}, avatarInfoList: data }));
+  const [a, b] = (await fetchProfile('100000001', 'gs')).avatars;
+  assert.deepEqual(b.talent, { a: 9, e: 4, q: 6 });
+  const r = damage('gs', a);
+  assert.equal(r.rows[0].normal, 464);
+  assert.equal(r.rows[0].expected, 696);
+  assert.equal(r.rows[2].bonus, 0.2);
+  assert.equal(damage('gs', { ...a, id: 9999 }).includes('倍率'), true);
+  assert.equal(typeof damage('gs', { ...a, combat: { atk: 1 } }), 'string');
+});
+test('已收录角色在相同装备属性下按每条倍率独立回归', () => {
+  for (const [id, spec] of Object.entries(tables)) {
+    const gs = spec.ids.length > 0;
+    const a = { id: +id, level: gs ? 90 : 80, talent: { a: 1, e: 1, q: 1 }, combat: { atk: 2000, cpct: 0.4, cdmg: 1.5, crit_rate: 0.4, crit_dmg: 1.5 } };
+    const r = damage(gs ? 'gs' : 'sr', a);
+    assert.equal(r.rows.length, spec.skills.length, id);
+    for (const [i, x] of r.rows.entries()) {
+      const expected = spec.skills[i].rates[0] * (gs ? 9 : 10) * 1.6;
+      assert.ok(Math.abs(expected - x.expected) <= 0.501, id);
+    }
+  }
+});
+test('胡桃开E按基础攻击力封顶，低血仅追加护摩低血项与已解锁被动', () => {
+  const a = {
+    id: 10000046,
+    level: 90,
+    promoted: true,
+    combat: { atk: 1500, hp: 30000, atkBase: 700, cpct: 0.5, cdmg: 1, pyroDmg: 0.466 },
+    talent: { a: 9, e: 10, q: 9 },
+    weapon: { name: '护摩之杖', affix: 1 }
+  };
+  const e = damage('gs', a, '开E'),
+    low = damage('gs', a, '低血');
+  assert.equal(e.atk, 3378);
+  assert.equal(low.atk, 3678);
+  assert.ok(Math.abs(low.rows[0].bonus - 0.796) < 1e-9);
+  assert.equal(low.rows.filter(x => x.slot === 'q').length, 1);
+  assert.ok(low.rows.at(-1).title.includes('低血量'));
+  assert.equal(e.rows.at(-1).title, '技能伤害');
+  assert.equal(damage('gs', a).atk, 1500);
+  a.combat.hp = 80000;
+  a.promoted = false;
+  assert.equal(damage('gs', a, '开E').atk, 4300);
+  assert.equal(damage('gs', a, '低血').rows[0].bonus, 0.466);
+  assert.equal(typeof damage('gs', a, '再现'), 'string');
+});
+test('再现区分加速前后，光锥层数限制为0至6，终结技只增加暴伤', () => {
+  const a = {
+    id: 1102,
+    level: 80,
+    combat: { atk: 2000, crit_rate: 0.5, crit_dmg: 1, spd: 138, spdBase: 115 },
+    talent: { a: 1, e: 1, q: 1 },
+    passiveLevel: 10,
+    quantumTrace: true,
+    weapon: { name: '于夜色中', affix: 1 }
+  };
+  const base = damage('sr', a, '再现'),
+    fast = damage('sr', a, '再现加速');
+  assert.equal(base.resist, -0.2);
+  assert.ok(Math.abs(base.rows[0].bonus - 0.98) < 1e-8);
+  assert.ok(Math.abs(fast.rows[0].bonus - 1.16) < 1e-8);
+  assert.equal(fast.rows[2].bonus, 0.8);
+  assert.equal(fast.rows[2].critical, Math.round(2000 * 2.55 * 1.8 * 0.5 * 1.2 * 2.72));
+  a.combat.spd = 98;
+  a.quantumTrace = false;
+  assert.equal(damage('sr', a, '再现').rows[0].bonus, 0.8);
+  assert.equal(damage('sr', a, '再现').resist, 0);
+  delete a.passiveLevel;
+  assert.equal(typeof damage('sr', a, '再现'), 'string');
+});
+test('增幅反应按实际伤害元素和精通计算，保留同状态未反应期望', () => {
+  const a = {
+    id: 10000046,
+    level: 90,
+    promoted: true,
+    combat: { atk: 1500, hp: 30000, atkBase: 700, cpct: 0.5, cdmg: 1, pyroDmg: 0.466, mastery: 200 },
+    talent: { a: 9, e: 10, q: 9 }
+  };
+  const ordinary = damage('gs', a, '低血');
+  const vapor = damage('gs', a, '低血蒸发');
+  assert.equal(vapor.atk, ordinary.atk);
+  assert.equal(vapor.multiplier, 1.5 * (1 + ((25 / 9) * 200) / 1600));
+  assert.deepEqual(
+    vapor.rows.map(x => x.baseline),
+    ordinary.rows.map(x => x.expected)
+  );
+  assert.ok(vapor.rows.every(x => Math.abs(x.expected - x.baseline * vapor.multiplier) < 2));
+  assert.equal(damage('gs', a, '融化').multiplier, 2 * (1 + ((25 / 9) * 200) / 1600));
+  const cryo = { ...a, id: 10000002, combat: { ...a.combat, mastery: 0 } };
+  const melt = damage('gs', cryo, '融化');
+  assert.equal(melt.multiplier, 1.5);
+  assert.equal(melt.atk, 1500);
+  assert.ok(melt.rows.length > 0 && melt.rows.every(x => x.slot !== 'a'));
+  assert.match(damage('gs', cryo, '蒸发'), /不支持/);
+  delete a.combat.mastery;
+  assert.match(damage('gs', a, '蒸发'), /精通/);
+  assert.ok(damage('gs', a, '低血').rows.length);
+});
+test('真实装备字段识别魔女四件与匣里灭辰，检查精炼、附着和重复部位', async t => {
+  const sample = {
+    avatarId: 10000046,
+    propMap: { 4001: { val: '90' } },
+    skillLevelMap: { 10461: 10, 10462: 10, 10463: 9 },
+    fightPropMap: { 2000: 30000, 4: 700, 2001: 1500, 20: 0.5, 22: 1, 28: 200, 40: 0.616 },
+    equipList: [
+      { itemId: 13401, flat: { itemType: 'ITEM_WEAPON' }, weapon: { affixMap: { 1: 4 } } },
+      ...['BRACER', 'NECKLACE', 'SHOES', 'RING'].map(slot => ({
+        flat: { itemType: 'ITEM_RELIQUARY', equipType: 'EQUIP_' + slot, setNameTextMapHash: 1524173875 }
+      }))
+    ]
+  };
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ playerInfo: {}, avatarInfoList: [sample] }));
+  const [a] = (await fetchProfile('100000002', 'gs')).avatars;
+  const vapor = damage('gs', a, '蒸发'),
+    melt = damage('gs', a, '融化');
+  assert.equal(a.weapon.name, '匣里灭辰');
+  assert.equal(vapor.multiplier, 1.5 * (1 + ((25 / 9) * 200) / 1600 + 0.15));
+  assert.ok(Math.abs(vapor.rows[0].bonus - (0.616 + 0.075 + 0.36)) < 1e-8);
+  assert.equal(melt.rows[0].bonus, 0.616 + 0.075);
+  assert.equal(damage('gs', a, '开E').rows[0].bonus, 0.616 + 0.075);
+  assert.equal(damage('gs', a).rows[2].bonus, 0.616);
+  a.artifacts[3].pos = 1;
+  a.weapon.affix = 1;
+  const broken = damage('gs', a, '蒸发');
+  assert.equal(broken.multiplier, 1.5 * (1 + ((25 / 9) * 200) / 1600));
+  assert.equal(broken.rows[0].bonus, 0.616 + 0.2);
+});

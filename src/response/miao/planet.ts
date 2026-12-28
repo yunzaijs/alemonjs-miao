@@ -1,11 +1,12 @@
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import { createEvent, EventsEnum } from 'alemonjs';
 import * as mhy from 'alemonjs-mhy';
 import { getIoRedis } from '@alemonjs/db';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 import { planetRule } from '@src/constants/mihoyo';
 import { compare, ranking, snapshot, stamp, type Snapshot, type PlanetQuery } from '@src/model/miao/planet';
 import { getRankConfig } from '@src/model/miao/profileRank';
-import PlanetReport from '@src/img/views/PlanetReport';
+import { libraryReply } from './libraryReply';
+import PlanetReport, { planetGuide } from '@src/img/views/PlanetReport';
 
 export default async (e: EventsEnum) => {
   const cmd = planetRule.exec(e.MessageText ?? '')?.[1] ?? '';
@@ -14,35 +15,32 @@ export default async (e: EventsEnum) => {
     return;
   }
   const event = createEvent({ event: e, selects: ['message.create', 'private.message.create'] });
-  const [message] = useMessage(event);
 
-  async function reply(...lines: string[]) {
-    const format = Format.create();
-    const img = await renderComponentIsHtmlToBuffer(PlanetReport, { data: { title: cmd, lines } }).catch(() => false);
+  function reply(...lines: string[]) {
+    const Frame = Reflect.get(mhy, 'MihoyoRecordFrame');
+    const image = renderComponentIsHtmlToBuffer(PlanetReport, { data: { title: cmd, lines, Frame } }).catch(() => false);
+    const buttons: [string, string][] = cmd.includes('排')
+      ? [
+          ['房屋排名', '/星布房屋排名'],
+          ['收藏排名', '/星布收藏排名'],
+          ['排行说明', '/星布喵喵帮助']
+        ]
+      : [
+          ['成长记录', '/星布成长记录'],
+          ['成长对比', '/星布成长对比'],
+          ['周报', '/星布周报']
+        ];
 
-    if (Buffer.isBuffer(img) && img.length) {
-      format.addImage(img);
-    } else {
-      const md = Format.createMarkdown();
-
-      md.addText([cmd, ...lines].join('\n'));
-      format.addMarkdown(md);
+    if (cmd === '喵喵帮助') {
+      buttons.push(['星布名片', '/星布名片']);
+    } else if (!cmd.includes('排')) {
+      buttons.push(['成长帮助', '/星布喵喵帮助']);
     }
 
-    return message.send({ format });
+    return libraryReply(event, image, buttons, [cmd, ...lines].join('\n'));
   }
   if (cmd === '喵喵帮助') {
-    return reply(
-      '/星布保存快照　/星布成长记录',
-      '/星布成长对比　/星布周报',
-      '手动记录，最多保留 60 次，90 天无更新过期。',
-      '/星布提交排名　向本群公开游戏昵称和六项指标',
-      '/星布退出排名　移除本群记录',
-      '/星布房屋排名　/星布露卡树排名',
-      '/星布居邻排名　/星布收藏排名',
-      '/星布图鉴排名　/星布入住排名',
-      '收藏按完成率，图鉴按收集数量。'
-    );
+    return reply(...planetGuide.flatMap(g => [g.title, g.note, ...g.items.map(([command, desc]) => command + '　' + desc)]));
   }
   const redis = getIoRedis();
 

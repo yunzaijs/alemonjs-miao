@@ -1,9 +1,4 @@
-/**
- * 圣遗物评分系统 — ArtisMark
- *
- * 评分公式: 每条副词条 = 权重 × 副词条数值 × 系数
- * 总分归一化到 66 分满分制，再映射为等级
- */
+/** 加权词条数用于展示和群排行。单件按自身评级，整套按已装备部位的平均值评级。 */
 import type { ArtifactData, ArtifactSubstat, ProfileAvatar } from './enka';
 
 // ─── 等级定义 ────────────────────────────────────────
@@ -27,7 +22,10 @@ const GRADE_THRESHOLDS: [number, ArtisGrade, string][] = [
   [0, 'D', '#9e9e9e']
 ];
 
-export function getGrade(mark: number): ArtisGradeInfo {
+// 旧等级表采用双暴分的量纲。满权重的 3.9% 暴击率或 7.8% 暴击伤害均为一个标准词条。
+export function getGrade(weightedRolls: number): ArtisGradeInfo {
+  const mark = weightedRolls * SUB_STAT_UNIT.暴击伤害;
+
   for (const [threshold, grade, color] of GRADE_THRESHOLDS) {
     if (mark >= threshold) {
       return { grade, color };
@@ -39,7 +37,7 @@ export function getGrade(mark: number): ArtisGradeInfo {
 
 // ─── 副词条权重（每次强化的标准值） ───────────────────
 
-/** 每条副词条单次强化的期望值 */
+/** 插件既有评分使用的标准值，两款游戏共用，保留群榜分数口径 */
 const SUB_STAT_UNIT: Record<string, number> = {
   暴击率: 3.9,
   暴击伤害: 7.8,
@@ -87,7 +85,7 @@ const HP_DPS_WEIGHTS: CharWeights = {
   元素充能效率: 30
 };
 
-/** 防御系 DPS (如荒�的) */
+/** 防御系 DPS（如荒泷一斗） */
 const DEF_DPS_WEIGHTS: CharWeights = {
   暴击率: 100,
   暴击伤害: 100,
@@ -209,7 +207,7 @@ function parseSubValue(sub: ArtifactSubstat): number {
 // ─── 单圣遗物评分 ───────────────────────────────────
 
 export interface ArtifactScore {
-  mark: number; // 评分 (0-66)
+  mark: number; // 加权词条数
   grade: ArtisGradeInfo;
   subScores: { name: string; score: number }[];
 }
@@ -259,12 +257,12 @@ export function scoreArtifact(art: ArtifactData, charName: string): ArtifactScor
     totalMark += score;
   }
 
-  // 归一化：5条副词条 × 满roll(~1.0) × 满权重(100/100) ≈ 5，但实际最高 ~66
-  const normalizedMark = Math.round(totalMark * 10) / 10;
+  // 先把每件装备的加权词条数保留一位小数，再汇总。
+  const weightedRolls = Math.round(totalMark * 10) / 10;
 
   return {
-    mark: normalizedMark,
-    grade: getGrade(normalizedMark),
+    mark: weightedRolls,
+    grade: getGrade(weightedRolls),
     subScores
   };
 }
@@ -297,12 +295,12 @@ export function scoreCharacterArtifacts(avatar: ProfileAvatar): CharacterArtisSc
     totalMark += score.mark;
   }
 
-  const count = artifacts.length || 1;
-  const avgMark = totalMark / count;
+  const tenths = Math.round(totalMark * 10);
+  const avgMark = artifacts.length ? Math.round(tenths / artifacts.length) / 10 : 0;
 
   return {
-    totalMark: Math.round(totalMark * 10) / 10,
-    avgMark: Math.round(avgMark * 10) / 10,
+    totalMark: tenths / 10,
+    avgMark,
     grade: getGrade(avgMark),
     artifacts
   };

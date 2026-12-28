@@ -19,6 +19,7 @@ export default defineConfig({
       include: ['src/**/*.ts', 'src/**/*.tsx'],
       // 输出目录
       outDir: 'lib',
+      allowImportingTsExtensions: false,
       removeComments: true,
       // 生成声明文件
       declaration: true

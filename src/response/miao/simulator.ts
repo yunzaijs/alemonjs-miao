@@ -25,7 +25,11 @@ export default async (e: EventsEnum) => {
   if (art.level < 20) {
     buttons.push(['强化 +4', '/喵喵强化圣遗物'], ['一键 +20', '/喵喵一键强化圣遗物']);
   }
-  buttons.push(['重刷同部位', '/喵喵刷圣遗物 ' + art.setName + ' ' + slot], ['随机重刷', '/喵喵刷圣遗物'], help);
+  buttons.push(
+    ['重刷同部位', '/喵喵刷圣遗物 ' + art.setName + ' ' + slot],
+    data.domain ? ['重刷副本', '/喵喵刷副本 ' + data.domain + ' ' + slot] : ['随机重刷', '/喵喵刷圣遗物'],
+    help
+  );
   const fallback = [
     '圣遗物模拟 · ' + art.setName + ' · ' + art.name + ' +' + art.level,
     art.mainName + ' ' + art.mainValue,

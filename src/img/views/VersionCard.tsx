@@ -18,7 +18,7 @@ const COMMAND_LIST = [
   { cmd: '/喵喵圣遗物列表', desc: '查看圣遗物总览' },
   { cmd: '/喵喵深渊使用率', desc: '查看社区样本统计' },
   { cmd: '/胡桃排名', desc: '查看角色排名' },
-  { cmd: '/喵喵设置', desc: '管理插件设置' }
+  { cmd: '/喵喵设置', desc: '查看插件设置' }
 ];
 
 export default function VersionCard({ data: d }: { data: VersionCardData }) {
@@ -32,7 +32,7 @@ export default function VersionCard({ data: d }: { data: VersionCardData }) {
         <div className='index'>
           {COMMAND_LIST.map(c => (
             <div key={c.cmd}>
-              <strong>{c.cmd.replace('xxx', '角色名')}</strong>
+              <strong>{c.cmd}</strong>
               <span>{c.desc}</span>
             </div>
           ))}

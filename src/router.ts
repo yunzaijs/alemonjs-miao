@@ -8,6 +8,9 @@ export default defineRouter([
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create'],
     handler: lazy(() => import('@src/response/mw')),
     children: [
+      { regular: miaoRouteRules.profileBackup, handler: lazy(() => import('@src/response/miao/profileBackup')) },
+      { regular: miaoRouteRules.quiz, handler: lazy(() => import('@src/response/miao/quiz')) },
+      { regular: miaoRouteRules.domains, handler: lazy(() => import('@src/response/miao/domains')) },
       { regular: miaoRouteRules.simulator, handler: lazy(() => import('@src/response/miao/simulator')) },
       { regular: miaoRouteRules.archive, handler: lazy(() => import('@src/response/miao/archive')) },
       { regular: miaoRouteRules.library, handler: lazy(() => import('@src/response/miao/library')) },
@@ -28,7 +31,7 @@ export default defineRouter([
       },
       {
         regular: miaoRouteRules.groupTop,
-        handler: lazy(() => import('@src/response/miao/groupTop'))
+        handler: lazy(() => import('@src/response/miao/rankList'))
       },
       {
         regular: miaoRouteRules.rankList,
@@ -37,7 +40,7 @@ export default defineRouter([
       // ─── 喵喵面板 ─────────────────────────────────
       {
         regular: miaoRouteRules.profileList,
-        handler: lazy(() => import('@src/response/miao/profileList'))
+        handler: lazy(() => import('@src/response/miao/profileDetail'))
       },
       {
         regular: miaoRouteRules.weaponWiki,
@@ -50,12 +53,12 @@ export default defineRouter([
       // ─── 圣遗物列表 ───────────────────────────────
       {
         regular: miaoRouteRules.artifactList,
-        handler: lazy(() => import('@src/response/miao/artifactList'))
+        handler: lazy(() => import('@src/response/miao/profileDetail'))
       },
       // ─── 社区样本统计 ────────────────────────────
       {
         regular: miaoRouteRules.abyssStat,
-        handler: lazy(() => import('@src/response/miao/abyssStat'))
+        handler: lazy(() => import('@src/response/miao/abyssUsage'))
       },
       {
         regular: miaoRouteRules.abyssUsage,
@@ -67,9 +70,10 @@ export default defineRouter([
       },
       {
         regular: miaoRouteRules.charWiki,
-        handler: lazy(() => import('@src/response/miao/charWiki'))
+        handler: lazy(() => import('@src/response/miao/atlas'))
       },
       // ─── 抽卡记录与复刻统计 ─────────────────────────────
+      { regular: miaoRouteRules.expectation, handler: lazy(() => import('@src/response/miao/expectation')) },
       { regular: miaoRouteRules.gachaLink, handler: lazy(() => import('@src/response/miao/gachaStat')) },
       {
         regular: miaoRouteRules.gachaDetail,
@@ -91,7 +95,7 @@ export default defineRouter([
       // ─── 角色素材 ─────────────────────────────────────
       {
         regular: miaoRouteRules.charMaterial,
-        handler: lazy(() => import('@src/response/miao/charMaterial'))
+        handler: lazy(() => import('@src/response/miao/atlas'))
       },
       // ─── 版本信息 ─────────────────────────────────────
       {

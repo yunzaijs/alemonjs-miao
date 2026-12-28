@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ProfileAvatar } from '@src/model/miao/enka.js';
-import { scoreArtifact, scoreCharacterArtifacts } from '@src/model/miao/artisMark.js';
+import { scoreCharacterArtifacts } from '@src/model/miao/artisMark.js';
 import { Page, Section, Face, Gear, Metrics } from './CardKit.js';
 
 export interface ProfileDetailData {
@@ -22,6 +22,7 @@ export default function ProfileDetailCard({ data: { avatar: a, game, uid } }: Pr
       uid={uid}
       game={game}
       kind='detail'
+      footer={score.artifacts.length ? '加权词条按角色权重计算 · 总评按已装备部位的平均值计算' : undefined}
       tag='角色面板'
       hero={<Face name={a.name} src={a.icon} game={game} star={a.rarity} />}
       meta={[a.element, 'Lv.' + a.level, a.cons + (sr ? '魂' : '命'), !sr && a.fetter ? '好感 ' + a.fetter : ''].filter(Boolean).join(' · ')}
@@ -55,15 +56,18 @@ export default function ProfileDetailCard({ data: { avatar: a, game, uid } }: Pr
         </Section>
       ) : null}
       {(!!a.weapon || !!a.artifacts?.length) && (
-        <Section title={sr ? '光锥与遗器' : '武器与圣遗物'} extra={a.artifacts?.length ? '评分 ' + score.totalMark + ' · ' + score.grade.grade : ''}>
+        <Section
+          title={sr ? '光锥与遗器' : '武器与圣遗物'}
+          extra={a.artifacts?.length ? '加权合计 ' + score.totalMark.toFixed(1) + ' · 均值 ' + score.avgMark.toFixed(1) + ' · ' + score.grade.grade : ''}
+        >
           <div className='paper'>
             <Gear avatar={a} game={game} />
           </div>
         </Section>
       )}
       <div className='relics'>
-        {a.artifacts?.map(r => {
-          const sub = scoreArtifact(r, a.name);
+        {a.artifacts?.map((r, index) => {
+          const sub = score.artifacts[index];
 
           return (
             <div key={r.pos} className='paper'>
@@ -85,7 +89,7 @@ export default function ProfileDetailCard({ data: { avatar: a, game, uid } }: Pr
               <div className='row'>
                 <small>{r.setName}</small>
                 <em>
-                  {sub.mark} · {sub.grade.grade}
+                  {sub.mark.toFixed(1)} · {sub.grade.grade}
                 </em>
               </div>
             </div>

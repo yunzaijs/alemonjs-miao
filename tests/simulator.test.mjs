@@ -58,3 +58,26 @@ test('双暴分只使用副词条显示值', () => {
   ];
   assert.equal(describe(state).cv.toFixed(1), '15.6');
 });
+
+test('副本对应两套掉落，副本别名不改变指定套装的旧指令', async () => {
+  const { domains, findDomain, domainList } = await import('../lib/model/miao/domains.js');
+  assert.equal(domains.length, 18);
+  const aliases = new Set();
+  for (const d of domains) {
+    assert.equal(new Set(d.sets).size, 2);
+    for (const a of [d.name, ...d.aliases, ...d.sets]) {
+      assert.ok(!aliases.has(a), a);
+      aliases.add(a);
+      assert.equal(findDomain(a, true), d);
+    }
+  }
+  assert.equal(findDomain('绝缘'), undefined);
+  assert.deepEqual(findDomain('绝缘', true).sets, ['绝缘之旗印', '追忆之注连']);
+  assert.equal(findDomain('火本').name, '无妄引咎密宫');
+  assert.equal(findDomain('绝缘之旗印'), undefined);
+  assert.equal(findDomain('无效副本', true), undefined);
+  assert.deepEqual(
+    [1, 2, 3].flatMap(i => domainList('第' + i + '页').items),
+    domains
+  );
+});

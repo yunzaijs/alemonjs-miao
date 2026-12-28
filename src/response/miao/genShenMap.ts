@@ -1,11 +1,13 @@
+import { libraryReply } from './libraryReply';
 /**
  * 地图资源查询 — 查询原神大地图资源位置
  * 命令: /喵喵甜甜花在哪里、/喵喵刷新甜甜花在哪里
  */
 import { miaoRouteRules } from '@src/constants/mihoyo';
-import MapGuideCard from '@src/img/views/MapGuideCard';
+import { reportArt } from '@src/model/miao/report';
+import MapGuideCard, { mapUsers } from '@src/img/views/MapGuideCard';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import { createEvent, EventsEnum } from 'alemonjs';
 
 /** 子地图别名映射 */
 const SUB_MAP_ALIAS: Record<string, string[]> = {
@@ -38,24 +40,19 @@ export default async (e: EventsEnum) => {
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']
   });
 
-  const [message] = useMessage(event);
   const text = e.MessageText;
 
   const query = parseMapQuery(text);
 
+  const urlMap = 'https://act.mihoyo.com/ys/app/interactive-map/index.html';
+  const buttons: [string, string][] = [
+    ['官方地图', urlMap],
+    ['资料帮助', '/喵喵资料帮助']
+  ];
+
   if (!query?.name) {
-    const md = Format.createMarkdown();
-
-    md.addText('请输入资源名称，如: /喵喵甜甜花在哪里');
-
-    const format = Format.create();
-
-    format.addMarkdown(md);
-    void message.send({ format });
-
-    return;
+    return libraryReply(event, false, buttons, '请输入资源名称，如 /喵喵甜甜花在哪里');
   }
-
   const { resource, mapParam } = resolveSubMap(query.name);
 
   logger.debug('[genShenMap] 地图资源查询', { resource, mapParam, refresh: query.refresh });
@@ -75,23 +72,14 @@ export default async (e: EventsEnum) => {
     if (!buffer.length) {
       throw new Error('地图图片为空');
     }
-    const format = Format.create();
 
-    format.addImage(buffer);
-    void message.send({ format });
-  } catch (err) {
-    logger.error('[genShenMap] 请求失败', err);
-
-    const format = Format.create();
-    const md = Format.createMarkdown();
-
-    const guide = await renderComponentIsHtmlToBuffer(MapGuideCard, { resource: resource.slice(0, 40) }).catch(() => null);
-
-    if (guide) {
-      format.addImage(guide);
-    }
-    md.addText('点位图暂不可用，请在原神官方地图中筛选资源 https://act.mihoyo.com/ys/app/interactive-map/index.html');
-    format.addMarkdown(md);
-    void message.send({ format });
+    return libraryReply(event, Promise.resolve(buffer), buttons, '在原神官方地图搜索「' + resource + '」 ' + urlMap);
+  } catch {
+    return libraryReply(
+      event,
+      renderComponentIsHtmlToBuffer(MapGuideCard, { resource: resource.slice(0, 40), users: await reportArt(mapUsers(resource)) }),
+      buttons,
+      '点位图暂不可用，请在原神官方地图中筛选资源 ' + urlMap
+    );
   }
 };

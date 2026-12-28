@@ -1,5 +1,8 @@
-import AdminSettingsCard, { type AdminSettingsData } from '@src/img/views/AdminSettingsCard';
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import { readRankConfig } from '@src/model/miao/profileRank';
+import { libraryReply } from './libraryReply';
+import { release } from '@src/model/miao/release';
+import AdminSettingsCard, { settingsGroups, type AdminSettingsData } from '@src/img/views/AdminSettingsCard';
+import { createEvent, EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 
 /** 映射设置类型关键词 */
@@ -7,7 +10,7 @@ function mapCfgType(raw: string): string {
   if (/面板|profile/.test(raw)) {
     return 'profile';
   }
-  if (/排行|rank/.test(raw)) {
+  if (/排行|排名|rank/.test(raw)) {
     return 'rank';
   }
   if (/系统|sys/.test(raw)) {
@@ -17,37 +20,62 @@ function mapCfgType(raw: string): string {
   return '';
 }
 
-const UPDATE_LOG = ['【Miao AlemonJS 更新日志】', '', 'v0.0.1 — 初始版本', '· 全部卡片适配 AlemonJS + jsxp 渲染'].join('\n');
-
 export default async (e: EventsEnum) => {
   const event = createEvent({
     event: e,
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']
   });
 
-  const [message] = useMessage(event);
-
   if (e.MessageText.endsWith('更新日志')) {
-    const format = Format.create();
-
-    format.addText(UPDATE_LOG);
-    await message.send({ format });
-
-    return;
+    return libraryReply(
+      event,
+      false,
+      [
+        ['版本信息', '/喵喵版本'],
+        ['喵喵帮助', '/喵喵帮助']
+      ],
+      [
+        release.name + ' · v' + release.version,
+        '· 增加原神与星铁抽卡期望估算',
+        '· 分开显示社区使用率、出场率和持有率',
+        '· 祈愿档案支持角色、武器分类与分页',
+        '· 设置页显示当前群排行开关和展示上限'
+      ].join('\n')
+    );
   }
-  const cfgType = mapCfgType(e.MessageText);
-  const cardData: AdminSettingsData = { type: cfgType };
-  const img = await renderComponentIsHtmlToBuffer(AdminSettingsCard, { data: cardData });
-  const format = Format.create();
+  const type = mapCfgType(e.MessageText);
+  const guild = e.name.startsWith('private.') ? undefined : (e as EventsEnum & { GuildId?: string }).GuildId;
+  const rank = guild && (!type || type === 'rank') ? await readRankConfig(guild).catch(() => undefined) : undefined;
+  const data: AdminSettingsData = { type, rank, inGroup: !!guild };
+  const text = settingsGroups(data)
+    .map(g => [g.title, ...g.items.map(([label, desc, value]) => label + ' · ' + value + '　' + desc)].join('\n'))
+    .join('\n');
 
-  if (typeof img === 'boolean') {
-    const md = Format.createMarkdown();
+  const links: [string, string][] =
+    type === 'sys'
+      ? [
+          ['账号中心', '/米游社帮助'],
+          ['游戏战绩', '/米哈游帮助'],
+          ['版本信息', '/喵喵版本']
+        ]
+      : type === 'profile'
+        ? [
+            ['原神面板', '/原神面板'],
+            ['星铁面板', '/星铁面板'],
+            ['面板帮助', '/喵喵面板帮助']
+          ]
+        : type === 'rank'
+          ? [['社区帮助', '/喵喵社区帮助']]
+          : [
+              ['面板来源', '/喵喵面板设置'],
+              ['排行状态', '/喵喵排行设置'],
+              ['关联服务', '/喵喵系统设置']
+            ];
 
-    md.addText('[设置] 图片渲染失败');
-    format.addMarkdown(md);
-  } else {
-    format.addImage(img);
+  if (type) {
+    links.push(['全部设置', '/喵喵设置']);
   }
+  links.push(['管理帮助', '/喵喵管理帮助']);
 
-  await message.send({ format });
+  return libraryReply(event, renderComponentIsHtmlToBuffer(AdminSettingsCard, { data }), links, text);
 };

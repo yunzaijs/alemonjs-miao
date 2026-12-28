@@ -6,7 +6,18 @@ import { GS_CHARACTERS } from './characters.js';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 
 type Game = 'gs' | 'sr';
-type Entry = { name: string; tags: string[]; star: number; materials: string[]; cv: string[]; birth: string; lines: string[]; stats: string[] };
+type Entry = {
+  name: string;
+  tags: string[];
+  star: number;
+  materials: string[];
+  cv: string[];
+  birth: string;
+  skills: string[];
+  constellations: string[];
+  lines: string[];
+  stats: string[];
+};
 const tables: Partial<Record<Game, Entry[]>> = {};
 const clean = (v: string) => v
     .replace(/<[^>]*>/g, '')
@@ -26,6 +37,8 @@ function row(game: Game, name: string): Entry | null {
       star: c.star,
       tags: [ELEM_CN[c.elem] || c.elem, WEAPON_CN[c.weapon] || c.weapon, c.allegiance],
       birth: c.birthday,
+      skills: c.talents.map(x => x.name),
+      constellations: c.constellations.map(x => x.name),
       cv: [c.cncv, c.jpcv],
       materials: Object.values(c.materials).filter(Boolean),
       lines: [c.desc, ...c.talents.flatMap(t => [t.name, ...t.desc])].map(clean),
@@ -43,13 +56,15 @@ function row(game: Game, name: string): Entry | null {
     star: c.rarity,
     tags: [c.element, c.path],
     birth: '',
+    skills: c.skills.map(x => x.name),
+    constellations: c.eidolons.map(x => x.name),
     cv: [c.cncv, c.jpcv],
     materials: c.materials.map(t => t.name).filter(Boolean),
     lines: [c.desc, ...c.skills.flatMap(t => [t.name, t.simple_desc])].map(clean),
     stats: ['hp', 'atk', 'def', 'speed'].map(k => String(c.baseAttr.find(t => t.key === k)?.num ?? '—'))
   };
 }
-function table(game: Game) {
+export function characterTable(game: Game) {
   return (tables[game] ??= Object.keys(game === 'gs' ? GS_CHARACTER_DATA : SR_CHARACTER_DATA)
     .map(name => row(game, name))
     .filter((v): v is Entry => !!v));
@@ -109,7 +124,7 @@ export function libraryQuery(text: string) {
   const pageNum = Number(raw.trim().match(/第(\d+)页$/)?.[1]) || 1;
   const base = '/' + (game === 'gs' ? '原神' : '星铁') + mode + (term ? ' ' + term : '');
   const compare = mode === '角色对比';
-  const all = table(game);
+  const all = characterTable(game);
   let hint = game === 'sr' && mode === '生日查询' ? '当前星铁角色库没有生日字段，请使用 /原神生日查询 7月' : '未找到匹配项，请检查名称或改用较短的关键词。';
   const entries: { role: Entry; detail: string }[] = [];
 

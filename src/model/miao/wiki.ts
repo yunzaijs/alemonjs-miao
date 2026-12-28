@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 export type Entry = { id: number; name: string; tags: string[]; effects?: string[]; icon: string };
-export type Channel = 6 | 68 | 252 | 31 | 218 | 5 | 19;
+export type Channel = 6 | 68 | 252 | 31 | 218 | 5 | 19 | 30;
 const root = () => process.env.MIAO_WIKI_DIR ?? join(process.cwd(), 'data', 'alemonjs-miao', 'wiki');
 const endpoint = 'https://api-takumi-static.mihoyo.com/common/blackboard/ys_obc/v1/';
 const pending = new Map<string, Promise<unknown>>();
@@ -42,8 +42,8 @@ export async function cached<T>(key: string, ttl: number, loader: () => Promise<
 
   return pending.get(file) as Promise<T>;
 }
-export async function request(channel: Channel, id?: number) {
-  const app = channel === 31 || channel === 19 ? 'sr_wiki' : 'ys_obc';
+export async function request(channel: Channel | 18, id?: number) {
+  const app = channel === 30 || channel === 31 || channel === 19 || channel === 18 ? 'sr_wiki' : 'ys_obc';
   const path = id ? 'content/info?app_sn=' + app + '&content_id=' + id : 'home/content/list?app_sn=' + app + '&channel_id=' + channel;
   const res = await fetch(endpoint + path, { signal: AbortSignal.timeout(9000), redirect: 'error' });
 
@@ -262,15 +262,15 @@ export async function syncBooks(channel: 31 | 68) {
 }
 
 export type Piece = { slot: string; name: string; icon: string };
-export function pieces(id: number) {
+export function pieces(id: number, sr = false) {
   if (!Number.isSafeInteger(id) || id <= 0) {
     throw Error('无效编号');
   }
 
-  return cached('pieces-' + id, 7 * 86400000, async () => {
+  return cached((sr ? 'sr-pieces-' : 'pieces-') + id, 7 * 86400000, async () => {
     const list: Piece[] = [];
 
-    if (id >= 500000) {
+    if (!sr && id >= 500000) {
       const page = await modernPage(id);
 
       for (const mod of page?.modules ?? []) {
@@ -284,15 +284,15 @@ export function pieces(id: number) {
         }
       }
     } else {
-      const { content } = await request(218, id);
+      const { content } = await request(sr ? 30 : 218, id);
 
       for (const tab of content.contents ?? []) {
         for (const match of tab.text.matchAll(/data-data="([^"]+)"/g)) {
           for (const b of JSON.parse(decodeURIComponent(match[1]))) {
-            if (b.partKey !== 'newMain' || !b.data.content?.[0]?.name) {
+            if (b.partKey !== (sr ? 'main' : 'newMain') || !b.data.content?.[0]?.name) {
               continue;
             }
-            list.push({ slot: b.data.content[0].name, name: b.data.title, icon: b.data.image });
+            list.push({ slot: b.data.content[0].name, name: sr ? b.data.content[0].value : b.data.title, icon: b.data.image });
           }
         }
       }

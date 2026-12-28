@@ -1,53 +1,72 @@
 import React from 'react';
-
 import { Page, Section } from './CardKit.js';
+import type { RankConfig } from '@src/model/miao/profileRank';
 
 export interface AdminSettingsData {
   type: string;
+  rank?: RankConfig;
+  inGroup?: boolean;
 }
-interface SettingItem {
-  key: string;
-  label: string;
-  desc: string;
+
+export function settingsGroups({ type, rank, inGroup }: AdminSettingsData) {
+  const state = inGroup ? '暂不可用' : '群内查看';
+  const groups = [
+    {
+      key: 'profile',
+      title: '角色面板',
+      note: '公开展示柜',
+      items: [
+        ['原神', 'Enka.Network · 需公开角色详情', '/原神面板'],
+        ['星穹铁道', 'Mihomo · 查看支援和展示角色', '/星铁面板'],
+        ['面板手册', '装备评分、伤害估算与抽卡', '/喵喵面板帮助']
+      ]
+    },
+    {
+      key: 'rank',
+      title: '群内排行',
+      note: rank ? '当前群聊' : state,
+      items: [
+        ['排行开关', '仅机器人主人可开启或关闭', rank ? (rank.status === 0 ? '已开启' : '已关闭') : state],
+        ['展示上限', '每个角色按评分或双暴分榜', rank ? '前 ' + rank.number + ' 名' : state],
+        ['排行管理', '重置将清空本群角色榜单', '/喵喵管理帮助']
+      ]
+    },
+    {
+      key: 'sys',
+      title: '系统与账号',
+      note: '插件服务',
+      items: [
+        ['插件版本', '查看喵喵版本与功能入口', '/喵喵版本'],
+        ['账号绑定', '登录与绑定由米游社账号中心管理', '/米游社帮助'],
+        ['个人战绩', '前往米哈游总入口选择游戏', '/米哈游帮助']
+      ]
+    }
+  ];
+
+  return groups.filter(g => !type || g.key === type);
 }
-const SETTING_GROUPS: Record<string, { title: string; items: SettingItem[] }> = {
-  profile: {
-    title: '面板设置',
-    items: [
-      { key: 'profileApi', label: '面板数据源', desc: '面板服务API来源 (enka/miao)' },
-      { key: 'profileCache', label: '面板缓存', desc: '缓存面板数据的时间 (分钟)' },
-      { key: 'profileDmg', label: '面板伤害', desc: '面板详情是否显示伤害模拟' }
-    ]
-  },
-  rank: {
-    title: '排行设置',
-    items: [
-      { key: 'rankEnable', label: '排行开关', desc: '是否启用群内排行功能' },
-      { key: 'rankLimit', label: '排行上限', desc: '排行榜展示上限条数' }
-    ]
-  },
-  sys: {
-    title: '系统设置',
-    items: [
-      { key: 'background', label: '背景模式', desc: '卡片背景显示模式 (0-4)' },
-      { key: 'updateCheck', label: '更新检测', desc: '是否自动检测插件更新' }
-    ]
-  }
-};
 
 export default function AdminSettingsCard({ data }: { data: AdminSettingsData }) {
-  const groups = data.type && SETTING_GROUPS[data.type] ? { [data.type]: SETTING_GROUPS[data.type] } : SETTING_GROUPS;
+  const groups = settingsGroups(data);
+  const section = groups.length === 1 ? groups[0] : undefined;
 
   return (
-    <Page kind='settings' title='喵喵设置' game='common' tag='管理手册' compact>
-      {Object.entries(groups).map(([k, g]) => (
-        <Section key={k} title={g.title} extra={g.items.length + ' 项'}>
+    <Page
+      kind='settings'
+      title={section ? '喵喵 · ' + section.title : '喵喵设置'}
+      game='common'
+      tag='只读概览'
+      meta={section?.note ?? '面板来源 · 群排行状态 · 关联服务'}
+      footer='/喵喵管理帮助　管理指令'
+    >
+      {groups.map(g => (
+        <Section key={g.key} title={g.title} extra={g.note}>
           <div className='paper'>
-            {g.items.map(x => (
-              <div key={x.key} className='line'>
-                <strong>{x.label}</strong>
-                <span>{x.desc}</span>
-                <em>{x.key}</em>
+            {g.items.map(([label, desc, value]) => (
+              <div key={label} className='line'>
+                <strong>{label}</strong>
+                <span>{desc}</span>
+                <em>{value}</em>
               </div>
             ))}
           </div>

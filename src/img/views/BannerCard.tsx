@@ -1,82 +1,64 @@
 import React from 'react';
+import { Page, Face, Section } from './CardKit.js';
+import type { BannerRecord } from '@src/model/miao/bannerData.js';
 
-import { Page, Face, Section, Gauge, Empty } from './CardKit.js';
-
-export interface BannerRecord {
-  version: string;
-  phase: number; // 上半/下半 (1/2)
+interface Entry {
   name: string;
-  element: string;
   rarity: number;
   faceImg?: string;
+  records: BannerRecord[];
 }
-export interface BannerSingleData {
-  mode: 'single';
-  charName: string;
-  element: string;
-  rarity: number;
-  faceImg?: string;
-  records: { version: string; phase: number; daysSince: number }[];
-}
-export interface BannerAllData {
-  mode: 'all';
-  list: {
-    name: string;
-    element: string;
-    rarity: number;
-    faceImg?: string;
-    upCount: number;
-    lastVersion: string;
-    daysSince: number;
-  }[];
-}
+export type BannerCardData = {
+  poster?: { src?: string; title?: string; version: string };
+  title: string;
+  source: string;
+  through: string;
+  page: string;
+  total: number;
+  single?: Entry;
+  list: Entry[];
+};
 
-export type BannerCardData = BannerSingleData | BannerAllData;
 export default function BannerCard({ data: d }: { data: BannerCardData }) {
-  if (d.mode === 'single') {
-    return (
-      <Page
-        title={d.charName}
-        kind='return-log'
-        tag='复刻记录'
-        hero={<Face name={d.charName} src={d.faceImg} star={d.rarity} />}
-        meta={d.element + ' · ' + d.rarity + ' 星'}
-      >
-        <Section title='历次祈愿' extra={d.records.length + ' 期'}>
-          <div className='paper history'>
-            {d.records.map((r, i) => (
-              <div key={i} className='line'>
-                <em>{r.version}</em>
-                <b>{r.phase === 1 ? '上半期' : '下半期'}</b>
-                <span>距今 {r.daysSince} 天</span>
-              </div>
-            ))}
-          </div>
-        </Section>
-      </Page>
-    );
-  }
-  const max = Math.max(1, ...d.list.map(x => x.daysSince));
+  const meta = '资料截至 ' + d.through + ' · ' + (d.single ? '含首期' : d.page);
 
   return (
-    <Page title='角色复刻统计' tag='祈愿档案' kind='rerun' compact>
-      <Section title='距上次登场' extra={d.list.length + ' 位角色'}>
-        <div className='paper'>
-          {d.list.map(c => (
-            <div key={c.name} className='line'>
-              <Face name={c.name} src={c.faceImg} star={c.rarity} />
-              <div>
-                <strong>{c.name}</strong>
-                <small>
-                  {c.lastVersion} · 累计 {c.upCount} 期
-                </small>
-              </div>
-              <Gauge value={c.daysSince} max={max} />
-              <b>{c.daysSince} 天</b>
-            </div>
-          ))}
+    <Page
+      title={d.title}
+      kind={d.single ? 'return-log' : 'rerun'}
+      tag='祈愿档案'
+      meta={meta}
+      footer={d.source}
+      compact={!d.single}
+      hero={d.single && <Face name={d.single.name} src={d.single.faceImg} star={d.single.rarity} />}
+    >
+      {d.poster && d.single && (
+        <Section title={d.poster.title ?? '活动祈愿'} extra={d.poster.version + ' 版本 · 祈愿公告'}>
+          <img src={d.poster.src} alt='祈愿公告' style={{ display: 'block', width: '100%', maxHeight: 370, objectFit: 'contain', borderRadius: 14 }} />
+        </Section>
+      )}
+      <Section title={d.single ? '已收录的 UP 记录' : '档案内最近一次 UP'} extra={d.total + (d.single ? ' 期' : ' 项 · 按日期升序')}>
+        <div className={d.single ? 'paper history' : 'paper'}>
+          {d.single
+            ? d.single.records.map(r => (
+                <div key={r.start} className='line'>
+                  <em>{r.version}</em>
+                  <b>角色活动祈愿</b>
+                  <span>{r.start}</span>
+                </div>
+              ))
+            : d.list.map(c => (
+                <div key={c.name} className='line'>
+                  <Face name={c.name} src={c.faceImg} star={c.rarity} />
+                  <div>
+                    <strong>{c.name}</strong>
+                    <small>收录 {c.records.length} 期</small>
+                  </div>
+                  <em>{c.records[0].version}</em>
+                  <b>{c.records[0].start}</b>
+                </div>
+              ))}
         </div>
-        {!d.list.length && <Empty>暂无复刻记录</Empty>}
       </Section>
     </Page>
   );

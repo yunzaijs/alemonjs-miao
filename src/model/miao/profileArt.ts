@@ -1,0 +1,99 @@
+import * as mhy from 'alemonjs-mhy';
+import { cached, catalog, pieces } from './wiki';
+import { reportArt } from './report';
+import type { ProfileAvatar } from './enka';
+
+const slots = { gs: ['生之花', '死之羽', '时之沙', '空之杯', '理之冠'], sr: ['头部', '手部', '躯干', '脚部', '位面球', '连结绳'] };
+
+// Enka 的装备中文名以文本编号传输。仅缓存中文映射，不向字典服务发送 UID。
+function labels() {
+  return cached<Record<string, string>>('enka-zh-cn', 7 * 86400000, async () => {
+    const response = await fetch('https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/loc.json', {
+      redirect: 'error',
+      signal: AbortSignal.timeout(3500)
+    });
+
+    if (!response.ok) {
+      throw Error('装备名称未加载');
+    }
+    const table = (await response.json())?.['zh-cn'];
+
+    if (!table || typeof table !== 'object' || !Object.keys(table).length) {
+      throw Error('装备名称表异常');
+    }
+
+    return Object.fromEntries(Object.entries(table).filter(([, name]) => typeof name === 'string' && name.length < 80)) as Record<string, string>;
+  });
+}
+export async function profileArt(rows: ProfileAvatar[], game: 'gs' | 'sr', gear = true) {
+  const sr = game === 'sr';
+  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const faces = reportArt(rows, game);
+  const arts = gear ? rows.flatMap(a => a.artifacts ?? []) : [];
+  const weapons = gear ? rows.flatMap(a => (a.weapon ? [a.weapon] : [])) : [];
+  const numeric = (s: string) => /^\d+$/.test(String(s));
+  const [dict, sets] = await Promise.all([
+    !sr && (arts.some(a => numeric(a.setName)) || weapons.some(w => numeric(w.name))) ? labels().catch(() => null) : null,
+    arts.length ? catalog(sr ? 30 : 218).catch(() => []) : []
+  ]);
+  const label = (s: string) => (numeric(s) ? (dict?.[s] ?? '') : s);
+  const images = weapons.map(w => ({ name: label(w.name), icon: '' }));
+  const load = async (items: { name: string; icon: string }[], kind?: string) => {
+    if (typeof prepare === 'function' && items.length) {
+      await prepare(items, kind).catch(() => undefined);
+    }
+  };
+  const weaponTask = load(
+    images.filter(i => i.name),
+    sr ? 'lightCone' : 'weapon'
+  );
+  const setNames = Array.from(new Set(arts.map(a => label(a.setName)).filter(Boolean))).slice(0, 12);
+  const parts = new Map<string, { name: string; icon: string }>();
+
+  await Promise.all(
+    setNames.map(async name => {
+      const entry = sets.find(x => x.name === name);
+
+      if (!entry) {
+        return;
+      }
+      const partsList = await pieces(entry.id, sr).catch(() => null);
+
+      for (const item of partsList ?? []) {
+        if (item.icon?.startsWith('https://')) {
+          parts.set(name + '|' + item.slot, { ...item });
+        }
+      }
+    })
+  );
+  const partsByItem = arts.map(a => {
+    const slot = slots[game][Number(a.pos) - 1] ?? '装备';
+    const setName = label(a.setName);
+    const part = parts.get(setName + '|' + slot);
+
+    return { slot, setName, part };
+  });
+
+  await Promise.all([weaponTask, load([...new Set(partsByItem.flatMap(p => (p.part ? [p.part] : [])))])]);
+  const local = (src?: string) => (src?.startsWith('data:image/') ? src : '');
+  let i = 0,
+    j = 0;
+
+  return (await faces).map(a => {
+    if (!gear) {
+      return { ...a, icon: a.faceImg ?? '' };
+    }
+    const weapon = a.weapon ? images[i++] : undefined;
+
+    return {
+      ...a,
+      icon: a.faceImg ?? '',
+      weapon: weapon && a.weapon ? { ...a.weapon, name: weapon.name || '武器', icon: local(weapon.icon) } : undefined,
+      artifacts: a.artifacts?.map(art => {
+        const { part, setName, slot } = partsByItem[j++];
+
+        return { ...art, name: part?.name ?? (label(art.name) || slot), setName, icon: local(part?.icon) };
+      })
+    };
+  });
+}

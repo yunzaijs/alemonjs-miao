@@ -6,7 +6,7 @@ import { growAttrName, ELEM_CN, WEAPON_CN } from '@src/model/miao/gsData.js';
 export interface AtlasCardData {
   name: string;
   game: 'gs' | 'sr';
-  gameLabel: string;
+  materialIcons?: Record<string, string>;
   section?: '星魂' | '行迹' | '培养材料';
   element?: string;
   rarity?: number;
@@ -20,8 +20,6 @@ export interface AtlasCardData {
   elementIcon?: string;
   /** SR 命途图标 */
   pathIcon?: string;
-  /** SR 星星图标 */
-  starIcon?: string;
 }
 export default function AtlasCard({ data: d }: { data: AtlasCardData }) {
   const g = d.gsData,
@@ -83,7 +81,7 @@ export default function AtlasCard({ data: d }: { data: AtlasCardData }) {
         </Section>
       )}
       {(!d.section || d.section === '培养材料') && (!!g || !!s) && (
-        <Section title='培养材料'>
+        <Section title={s ? '角色晋阶材料' : '培养材料'} extra={s ? '各阶段合计' : undefined}>
           <div className='paper resources'>
             {s?.materials.map(m => (
               <div key={m.id}>
@@ -97,7 +95,7 @@ export default function AtlasCard({ data: d }: { data: AtlasCardData }) {
                 .filter(Boolean)
                 .map((m, i) => (
                   <div key={i}>
-                    <b>◇</b>
+                    {d.materialIcons?.[m] ? <img src={d.materialIcons[m]} /> : <b>◇</b>}
                     {m}
                   </div>
                 ))}
@@ -114,7 +112,10 @@ export default function AtlasCard({ data: d }: { data: AtlasCardData }) {
       {s && (
         <>
           {(!d.section || d.section === '行迹') && (
-            <Lore title='行迹' items={s.skills.map(x => ({ name: x.name, icon: x.icon, desc: [x.simple_desc], label: x.type_text + ' Lv.' + x.max_level }))} />
+            <Lore
+              title='行迹'
+              items={s.skills.map(x => ({ name: x.name, icon: x.icon, desc: x.simple_desc ? [x.simple_desc] : [], label: x.type_text + ' Lv.' + x.max_level }))}
+            />
           )}
           {(!d.section || d.section === '星魂') && <Lore title='星魂' items={s.eidolons.map(x => ({ name: x.name, icon: x.icon, desc: [x.effect] }))} />}
         </>

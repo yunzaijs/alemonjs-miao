@@ -26,14 +26,22 @@ export default function ArtifactListCard({ data }: Props) {
     slots = sr ? ['头部', '手部', '躯干', '脚部', '位面球', '连结绳'] : ['生之花', '死之羽', '时之沙', '空之杯', '理之冠'];
 
   return (
-    <Page game={game} tag='装备评分' title={sr ? '遗器总览' : '圣遗物总览'} uid={uid} kind='artifacts' compact>
+    <Page
+      game={game}
+      tag='装备评分'
+      title={sr ? '遗器总览' : '圣遗物总览'}
+      uid={uid}
+      kind='artifacts'
+      footer='加权词条按部位求和 · 总评按已装备部位的平均词条数计算'
+      compact
+    >
       <Section title='部位评分' extra={'按总分排序 · ' + scored.length + ' 位'}>
         <div className='paper matrix' style={{ gridTemplateColumns: '145px repeat(' + slots.length + ', 1fr) 78px' }}>
           <strong>角色</strong>
           {slots.map(s => (
             <strong key={s}>{s}</strong>
           ))}
-          <strong>总分</strong>
+          <strong>合计</strong>
           {scored.map(({ av, score }) => (
             <React.Fragment key={av.id}>
               <div className='pair'>
@@ -53,7 +61,7 @@ export default function ArtifactListCard({ data }: Props) {
                       <>
                         <Face game='item' src={art.icon} name={s} star={art.rarity} />
                         <small>
-                          {mark?.mark} {mark?.grade.grade}
+                          {mark?.mark.toFixed(1)} {mark?.grade.grade}
                         </small>
                       </>
                     ) : (
@@ -63,7 +71,7 @@ export default function ArtifactListCard({ data }: Props) {
                 );
               })}
               <div>
-                <b>{score.totalMark}</b>
+                <b>{score.totalMark.toFixed(1)}</b>
                 <small>{score.grade.grade}</small>
               </div>
             </React.Fragment>

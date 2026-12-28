@@ -37,20 +37,27 @@ const DEFAULT_CFG: RankConfig = {
   number: 15
 };
 
-export async function getRankConfig(guildId: string): Promise<RankConfig> {
+export async function readRankConfig(guildId: string): Promise<RankConfig | undefined> {
   const redis = getIoRedis();
 
   if (!redis) {
-    return DEFAULT_CFG;
+    return;
   }
-
   const raw = await redis.get(cfgKey(guildId));
 
-  if (!raw) {
+  if (raw === null) {
     return DEFAULT_CFG;
   }
+  const cfg = JSON.parse(raw) as RankConfig;
 
-  return JSON.parse(raw) as RankConfig;
+  if ((cfg?.status !== 0 && cfg?.status !== 1) || !Number.isInteger(cfg.number) || cfg.number < 5 || cfg.number > 30) {
+    throw new Error('群排行配置异常');
+  }
+
+  return cfg;
+}
+export async function getRankConfig(guildId: string): Promise<RankConfig> {
+  return (await readRankConfig(guildId)) ?? DEFAULT_CFG;
 }
 
 export async function setRankConfig(guildId: string, cfg: Partial<RankConfig>): Promise<void> {
@@ -70,33 +77,29 @@ export async function setRankConfig(guildId: string, cfg: Partial<RankConfig>): 
 
 export interface RankValue {
   mark: number; // 圣遗物总分
-  crit: number; // 双爆合计
+  crit?: number; // 缺少任一属性时不更新双暴榜
 }
 
 /** 计算角色的排名值 */
-export function calcRankValues(avatar: ProfileAvatar): RankValue {
-  const artScore = scoreCharacterArtifacts(avatar);
+export function criticalStats(avatar: ProfileAvatar) {
+  const read = (keys: string[], name: string) => {
+    const stat = avatar.stats?.find(s => keys.includes(s.key) || s.name === name);
 
-  // 双爆：从属性面板取暴击率+暴击伤害
-  let critRate = 0;
-  let critDmg = 0;
-
-  if (avatar.stats) {
-    for (const stat of avatar.stats) {
-      if (stat.key === 'critRate' || stat.name === '暴击率') {
-        critRate = parseFloat(stat.value.replace('%', '')) || 0;
-      }
-
-      if (stat.key === 'critDmg' || stat.name === '暴击伤害') {
-        critDmg = parseFloat(stat.value.replace('%', '')) || 0;
-      }
+    if (!stat || !/^[-+]?\d+(?:\.\d+)?%?$/.test(stat.value.trim())) {
+      return;
     }
-  }
+    const value = Number.parseFloat(stat.value);
 
-  return {
-    mark: artScore.totalMark,
-    crit: Math.round((critRate + critDmg) * 10) / 10
+    return Number.isFinite(value) ? value : undefined;
   };
+  const critRate = read(['critRate', 'cpct', 'crit_rate'], '暴击率');
+  const critDmg = read(['critDmg', 'cdmg', 'crit_dmg'], '暴击伤害');
+  const crit = critRate === undefined || critDmg === undefined ? undefined : Math.round((critRate + critDmg) * 10) / 10;
+
+  return { critRate, critDmg, crit };
+}
+export function calcRankValues(avatar: ProfileAvatar): RankValue {
+  return { mark: scoreCharacterArtifacts(avatar).totalMark, crit: criticalStats(avatar).crit };
 }
 
 // ─── 排名数据操作 ────────────────────────────────────
@@ -107,41 +110,63 @@ export interface RankEntry {
   rank: number; // 1-based
 }
 
-/**
- * 提交角色排名数据
- */
-export async function submitRank(guildId: string, uid: string, avatar: ProfileAvatar): Promise<void> {
+// 一个提交者在本群每个角色只保留一个 UID。撤回按提交者查找，不依赖当前绑定。
+const editBoard = `
+local owner = 'user:' .. ARGV[1]
+local prev = redis.call('HGET', KEYS[3], owner)
+local uid = ARGV[2]
+if uid ~= '' then
+  local cfg = redis.call('GET',KEYS[4])
+  if cfg and cjson.decode(cfg).status ~= 0 then return 'closed' end
+  local other = redis.call('HGET', KEYS[3], 'uid:' .. uid)
+  if other and other ~= owner then return 'occupied' end
+end
+if prev then
+  redis.call('ZREM', KEYS[1], prev)
+  redis.call('ZREM', KEYS[2], prev)
+  redis.call('HDEL', KEYS[3], owner, 'uid:' .. prev)
+end
+if uid == '' then
+  if prev then return 'removed' end
+  return 'absent'
+end
+redis.call('ZADD', KEYS[1], ARGV[3], uid)
+redis.call('ZADD', KEYS[2], ARGV[4], uid)
+redis.call('HSET', KEYS[3], owner, uid, 'uid:' .. uid, owner)
+for i=1,3 do redis.call('EXPIRE', KEYS[i], ARGV[5]) end
+return 'saved'
+`;
+
+export async function editRank(guildId: string, user: string, charId: number, submission?: { uid: string; avatar: ProfileAvatar }) {
   const redis = getIoRedis();
 
-  if (!redis) {
-    return;
+  if (!redis || !user || !guildId || !Number.isSafeInteger(charId) || charId <= 0) {
+    return 'unavailable';
+  }
+  if (submission && (!/^\d{9,10}$/.test(submission.uid) || submission.avatar.id !== charId || !submission.avatar.artifacts?.length)) {
+    return 'invalid';
+  }
+  const scores = submission ? calcRankValues(submission.avatar) : undefined;
+
+  if (scores && (!Number.isFinite(scores.mark) || !Number.isFinite(scores.crit))) {
+    return 'invalid';
   }
 
-  const values = calcRankValues(avatar);
-  const charId = avatar.id;
-
-  // mark 排名
-  const mkKey = rankKey(guildId, 'mark', charId);
-
-  await redis.zadd(mkKey, values.mark, uid);
-  await redis.expire(mkKey, RANK_TTL);
-
-  // crit 排名
-  const crKey = rankKey(guildId, 'crit', charId);
-
-  await redis.zadd(crKey, values.crit, uid);
-  await redis.expire(crKey, RANK_TTL);
-}
-
-/**
- * 批量提交一个用户的所有角色排名
- */
-export async function submitAllRanks(guildId: string, uid: string, avatars: ProfileAvatar[]): Promise<void> {
-  for (const avatar of avatars) {
-    if (avatar.artifacts && avatar.artifacts.length > 0) {
-      await submitRank(guildId, uid, avatar);
-    }
-  }
+  return String(
+    await redis.eval(
+      editBoard,
+      4,
+      rankKey(guildId, 'mark', charId),
+      rankKey(guildId, 'crit', charId),
+      rankKey(guildId, 'owner', charId),
+      cfgKey(guildId),
+      user,
+      submission?.uid ?? '',
+      scores?.mark ?? 0,
+      scores?.crit ?? 0,
+      RANK_TTL
+    )
+  );
 }
 
 /**
@@ -174,41 +199,6 @@ export async function getRankList(guildId: string, type: string, charId: number,
 }
 
 /**
- * 查询某个角色的最强用户 (排名第一)
- */
-export async function getGroupTop(guildId: string, type: string, charId: number): Promise<RankEntry | null> {
-  const list = await getRankList(guildId, type, charId, 1);
-
-  return list[0] ?? null;
-}
-
-/**
- * 查询指定用户在某角色的排名
- */
-export async function getUserRank(guildId: string, type: string, charId: number, uid: string): Promise<RankEntry | null> {
-  const redis = getIoRedis();
-
-  if (!redis) {
-    return null;
-  }
-
-  const key = rankKey(guildId, type, charId);
-  const rank = await redis.zrevrank(key, uid);
-
-  if (rank === null) {
-    return null;
-  }
-
-  const score = await redis.zscore(key, uid);
-
-  return {
-    uid,
-    score: parseFloat(score ?? '0'),
-    rank: rank + 1
-  };
-}
-
-/**
  * 重置某角色或全部排名
  * @param charId 传 null 时重置全部
  */
@@ -220,7 +210,7 @@ export async function resetRank(guildId: string, charId: number | null): Promise
   }
 
   if (charId !== null) {
-    const keys = [rankKey(guildId, 'mark', charId), rankKey(guildId, 'crit', charId)];
+    const keys = ['mark', 'crit', 'owner'].map(type => rankKey(guildId, type, charId));
 
     let count = 0;
 
@@ -231,8 +221,8 @@ export async function resetRank(guildId: string, charId: number | null): Promise
     return count;
   }
 
-  // 只清理本群评分和双爆榜，保留同前缀下的 cfg。
-  const boards = ['mark', 'crit'].map(type => `${RANK_PREFIX}:${guildId}:${type}:`);
+  // 清理本群评分、双暴榜和提交者索引，保留同前缀下的 cfg。
+  const boards = ['mark', 'crit', 'owner'].map(type => `${RANK_PREFIX}:${guildId}:${type}:`);
   const pattern = `${RANK_PREFIX}:${guildId}:*`;
   let cursor = '0';
   let totalDeleted = await redis.del('data:alemonjs-miao:planet:rank:' + guildId);

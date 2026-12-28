@@ -1,84 +1,60 @@
-/**
- * 深渊出场率/使用率统计
- * 命令: /喵喵深渊出场率、/喵喵深渊使用统计
- */
-import { getCharacterFace } from '@src/assets/character/index.js';
-import AbyssUsageCard, { type AbyssUsageCardData, type AbyssUsageItem } from '@src/img/views/AbyssUsageCard';
-import { GS_CHARACTERS } from '@src/model/miao/characters.js';
+import AbyssUsageCard from '@src/img/views/AbyssUsageCard';
+import AbyssStatCard from '@src/img/views/AbyssStatCard';
 import { getAbyssRank } from '@src/model/miao/lelaerApi.js';
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
-
-/** 根据名称查找角色元数据 */
-function findCharMeta(name: string) {
-  for (const [, meta] of Object.entries(GS_CHARACTERS)) {
-    if (meta.name === name || meta.abbr === name) {
-      return meta;
-    }
-  }
-
-  return null;
-}
+import { characterMeta, reportArt, reportPage } from '@src/model/miao/report.js';
+import { createEvent, EventsEnum } from 'alemonjs';
+import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
+import { libraryReply } from './libraryReply.js';
 
 export default async (e: EventsEnum) => {
-  const event = createEvent({
-    event: e,
-    selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']
-  });
+  const event = createEvent({ event: e, selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create'] });
+  const text = e.MessageText ?? '';
+  const hard = /幽境|危战/.test(text);
+  const subject = hard ? '幽境危战' : '深渊';
+  const metric = /命座|命之座/.test(text) ? 'constellation' : text.includes('持有') ? 'ownership' : text.includes('出场') ? 'appearance' : 'usage';
+  const average = metric === 'constellation';
+  const ownership = average || metric === 'ownership';
+  const title = ownership ? (average ? '角色平均命座' : '角色持有率') : subject + (metric === 'appearance' ? '出场率' : '使用率');
+  const result = await getAbyssRank(hard ? 'hard' : 'abyss', metric);
 
-  const [message] = useMessage(event);
-  const text = e.MessageText;
-
-  const mode = /幽境|危战/.test(text) ? ('hard' as const) : ('abyss' as const);
-
-  logger.debug('[abyssUsage] 进入', { mode });
-
-  const result = await getAbyssRank(mode);
-
-  if (!result?.data || result.data.length === 0) {
-    const format = Format.create();
-    const md = Format.createMarkdown();
-
-    md.addText('[深渊使用率] 数据获取失败，请稍后重试');
-    format.addMarkdown(md);
-    void message.send({ format });
-
-    return;
+  if (!result?.data.length) {
+    return libraryReply(event, false, [['社区帮助', '/喵喵社区帮助']], title + '暂无有效社区样本，请稍后重试。');
   }
-
-  const list: AbyssUsageItem[] = result.data.map(item => {
-    const meta = findCharMeta(item.name);
+  const { items, buttons, label } = reportPage(text, result.data, ownership ? 16 : 30);
+  const rows = await reportArt(items);
+  const list = rows.map(x => {
+    const meta = characterMeta(x.name);
 
     return {
-      name: item.name,
+      name: x.name,
+      rarity: [4, 5].includes(x.star) ? x.star : (meta?.rarity ?? 0),
       element: meta?.element ?? '',
-      rarity: item.star ?? meta?.rarity ?? 5,
-      faceImg: getCharacterFace('gs', item.name),
-      useRate: item.use_rate,
-      rankClass: item.rank_class
+      faceImg: x.faceImg,
+      rankClass: metric === 'usage' ? x.rank_class : 'other',
+      useRate: x.rate,
+      holdRate: x.own_rate,
+      avgCons: x.collection
     };
   });
+  const caption = [result.sample && '有效样本 ' + result.sample.toLocaleString('zh-CN'), label].filter(Boolean).join(' · ');
+  const scope = ownership ? '深渊样本' : metric === 'appearance' ? '出场数 ÷ 有效样本数' : '按来源使用率分级';
+  const data = { title, version: result.version, caption, update: [result.update, result.difficulty, scope].filter(Boolean).join(' · '), list, average };
 
-  const title = mode === 'hard' ? '幽境危战使用率' : '深渊使用率';
-
-  const cardData: AbyssUsageCardData = {
-    title,
-    version: result.version ?? '',
-    update: result.update ?? '',
-    list
-  };
-
-  const img = await renderComponentIsHtmlToBuffer(AbyssUsageCard, { data: cardData });
-  const format = Format.create();
-
-  if (typeof img === 'boolean') {
-    const md = Format.createMarkdown();
-
-    md.addText(`[${title}] 图片渲染失败`);
-    format.addMarkdown(md);
+  if (ownership) {
+    buttons.push(average ? ['持有率', '/喵喵角色持有率'] : ['平均命座', '/喵喵角色命座统计'], ['深渊使用率', '/喵喵深渊使用率']);
   } else {
-    format.addImage(img);
-  }
+    const toggle = metric === 'usage' ? '出场率' : '使用率';
 
-  void message.send({ format });
+    buttons.push([toggle, '/喵喵' + subject + toggle], hard ? ['深渊', '/喵喵深渊使用率'] : ['幽境危战', '/喵喵幽境危战使用率']);
+  }
+  buttons.push(['社区帮助', '/喵喵社区帮助']);
+  const fallback = [title, caption, ...rows.map(x => x.name + ' ' + x.rate.toFixed(1) + (average ? ' 命' : '%')), data.update].join('\n');
+  const image = ownership ? render(AbyssStatCard, { data }) : render(AbyssUsageCard, { data });
+
+  return libraryReply(
+    event,
+    image.catch(() => false),
+    buttons,
+    fallback
+  );
 };

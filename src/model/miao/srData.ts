@@ -3,7 +3,7 @@
  */
 import { SR_CHARACTER_DATA } from '@src/assets/sr/character/index.js';
 import { resolveIcon } from './materials.js';
-import { ELEMENT_ICONS, PATH_ICONS, STAR_ICON } from '@src/assets/sr/img/index.js';
+import { ELEMENT_ICONS, PATH_ICONS } from '@src/assets/sr/img/index.js';
 import ITEMS_DATA from '@src/assets/sr/items/index.js';
 
 // ─── 数据类型 ────────────────────────────────────────
@@ -105,11 +105,15 @@ export function loadSrCharacter(name: string): SrCharacterData | null {
     for (const [, val] of Object.entries(raw.skillsData)) {
       const sd = val as Record<string, any>;
 
+      // 客户端内部连携占位项没有可培养的行迹。
+      if (sd.type_text === 'dev_连携') {
+        continue;
+      }
       skills.push({
         id: sd.id,
         name: sd.name,
         type_text: sd.type_text ?? '',
-        simple_desc: sd.simple_desc ?? '',
+        simple_desc: typeof sd.simple_desc === 'string' && sd.simple_desc.trim() ? sd.simple_desc : (sd.desc ?? ''),
         max_level: sd.max_level ?? 1,
         icon: resolveIcon(sd.icon ?? '')
       });
@@ -195,9 +199,4 @@ export function srElementIcon(element: string): string {
 /** 获取命途图标 URL */
 export function srPathIcon(pathName: string): string {
   return PATH_ICONS[pathName] ?? '';
-}
-
-/** 获取星星图标 URL */
-export function srStarIcon(): string {
-  return STAR_ICON;
 }

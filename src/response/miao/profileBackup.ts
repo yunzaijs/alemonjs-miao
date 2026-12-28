@@ -1,0 +1,69 @@
+import { createEvent, EventsEnum } from 'alemonjs';
+import { getUserMainUid } from 'alemonjs-mhy';
+import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { backup } from '@src/model/miao/profileBackup';
+import { reportArt } from '@src/model/miao/report';
+import { miaoRouteRules } from '@src/constants/mihoyo';
+import BackupCard from '@src/img/views/BackupCard';
+import { sendRows } from './libraryReply';
+export default async (e: EventsEnum) => {
+  const event = createEvent({ event: e, selects: ['message.create', 'private.message.create', 'interaction.create', 'private.interaction.create'] });
+
+  if (!event.name.startsWith('private.')) {
+    return sendRows(event, false, [[['面板帮助', '/喵喵面板帮助']]], '请私聊管理你的面板备份。');
+  }
+  const [, prefix, action, view, page] = miaoRouteRules.profileBackup.exec(e.MessageText.trim()) ?? [];
+  const game = prefix === '星铁' ? 'sr' : 'gs',
+    base = game === 'sr' ? '/星铁' : '/原神';
+  const op = action || view;
+  const menu: [string, string][][] = [
+    [
+      ['保存备份', base + '备份面板'],
+      ['查看备份', base + '面板备份'],
+      ['查看变化', base + '面板变化']
+    ],
+    [
+      ['恢复上一版', base + '恢复面板'],
+      ['删除备份', base + '删除面板备份'],
+      ['面板帮助', '/喵喵面板帮助']
+    ]
+  ];
+  const d = await backup(event, game, op, () => getUserMainUid(event.UserId, game), Number(page ?? 1)).catch(() => '备份或展示柜暂不可用，请稍后重试。');
+
+  if (typeof d === 'string') {
+    return sendRows(event, false, menu, d);
+  }
+  if ('confirmation' in d) {
+    return sendRows(
+      event,
+      false,
+      [
+        [
+          ['确认删除', base + '确认删除面板备份 ' + d.confirmation],
+          ['取消', base + '面板备份']
+        ]
+      ],
+      '将删除 UID ' + d.uid + ' 的两版面板摘要。确认后无法恢复。'
+    );
+  }
+  const rows = await reportArt(d.rows, game).catch(() => d.rows);
+  const next = base + (op === '面板变化' ? op : '面板备份') + ' 第';
+  const nav: [string, string][] = [];
+
+  if (d.page > 1) {
+    nav.push(['上一页', next + (d.page - 1) + '页']);
+  }
+  if (d.page < d.pages) {
+    nav.push(['下一页', next + (d.page + 1) + '页']);
+  }
+  if (nav.length) {
+    menu.unshift(nav);
+  }
+
+  return sendRows(
+    event,
+    renderComponentIsHtmlToBuffer(BackupCard, { data: { ...d, rows } }),
+    menu,
+    [op, d.at, ...d.rows.map(a => a.name + ' ' + a.status + ' ' + a.changes.map(c => c.join(' ')).join('，'))].join('\n')
+  );
+};

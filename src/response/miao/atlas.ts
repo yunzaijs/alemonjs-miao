@@ -1,115 +1,48 @@
-/**
- * 图鉴查询 — 角色、武器、食物、怪物、圣遗物、道具等信息图鉴
- * 统一入口：通过角色名自动判断所属游戏（原神 / 星穹铁道）
- * 命令: /胡桃图鉴、!希儿图鉴
- */
-import { miaoRouteRules } from '@src/constants/mihoyo';
-import { getCharacterFace, GS_FACE, SR_FACE } from '@src/assets/character/index.js';
-import AtlasCard, { type AtlasCardData } from '@src/img/views/AtlasCard';
-import { GS_CHARACTERS } from '@src/model/miao/characters.js';
-import { loadGsCharacter } from '@src/model/miao/gsData.js';
-import { loadSrCharacter, srElementIcon, srPathIcon, srStarIcon } from '@src/model/miao/srData.js';
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import * as mhy from 'alemonjs-mhy';
+import { createEvent, EventsEnum } from 'alemonjs';
+import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
+import AtlasCard from '@src/img/views/AtlasCard';
+import CharMaterialCard from '@src/img/views/CharMaterialCard';
+import CharWikiCard from '@src/img/views/CharWikiCard';
+import { guideRequest, characterGuide } from '@src/model/miao/characterGuide';
+import { libraryReply } from './libraryReply';
 
-/** 根据名称在原神/星铁角色库中查找，返回所属游戏 */
-function detectGame(name: string): 'gs' | 'sr' | null {
-  if (GS_FACE.has(name)) {
-    return 'gs';
+export default async (e: EventsEnum) => {
+  const event = createEvent({ event: e, selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create'] });
+  const request = guideRequest(e.MessageText ?? '');
+
+  if (!request) {
+    return libraryReply(event, false, [['资料帮助', '/喵喵资料帮助']], '请核对角色所属游戏，例如 /原神胡桃图鉴 或 /星铁希儿图鉴。');
   }
+  const { gs, tab, name, buttons } = request;
+  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const lookup = Reflect.get(mhy, 'mihoyoCharacterEntry');
+  const data = await characterGuide(
+    request,
+    typeof prepare === 'function' ? (items, kind) => prepare(items, kind) : undefined,
+    typeof lookup === 'function' ? (game, name) => lookup(game, name) : undefined
+  );
+  const gsDetails = gs && { ...gs, gsData: data.gsData, faceImg: data.faceImg, materialIcons: data.materialIcons };
+  const section = tab === '素材' ? '培养材料' : tab === '行迹' || tab === '星魂' ? tab : undefined;
+  const image =
+    gsDetails && tab !== '图鉴'
+      ? tab === '素材'
+        ? render(CharMaterialCard, { data: gsDetails })
+        : render(CharWikiCard, { data: { ...gsDetails, mode: tab === '命座' ? 'cons' : tab === '天赋' ? 'talent' : 'wiki' } })
+      : render(AtlasCard, { data: { ...data, section } });
+  const materials = data.gsData ? Object.values(data.gsData.materials).filter(Boolean) : data.srData?.materials.map(m => m.name + ' ×' + m.num);
+  const fallback = [
+    name + ' · ' + tab,
+    [data.element, data.weaponType ?? data.srData?.path].filter(Boolean).join(' · '),
+    tab === '素材' ? materials?.join('、') : '图片暂时无法加载，请稍后重试。'
+  ]
+    .filter(Boolean)
+    .join('\n');
 
-  if (SR_FACE.has(name)) {
-    return 'sr';
-  }
-
-  return null;
-}
-
-/** 从 GS_CHARACTERS 中按名称或简称查找角色元数据 */
-function findGsCharMeta(name: string) {
-  for (const [, meta] of Object.entries(GS_CHARACTERS)) {
-    if (meta.name === name || meta.abbr === name) {
-      return meta;
-    }
-  }
-
-  return null;
-}
-
-export default async (e: EventsEnum, next: () => void) => {
-  const event = createEvent({
-    event: e,
-    selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']
-  });
-
-  const [message] = useMessage(event);
-  const text = e.MessageText;
-
-  const sr = miaoRouteRules.srGuide.exec(text)?.groups;
-  const input = sr?.character ?? miaoRouteRules.atlas.exec(text)?.groups?.character;
-  const name = input && (findGsCharMeta(input)?.name ?? input);
-  const section = sr?.section ?? '图鉴';
-
-  if (!name) {
-    next();
-
-    return;
-  }
-
-  const game = sr || /^.星铁/.test(text) ? (SR_FACE.has(name) ? 'sr' : null) : /^.原神/.test(text) ? (GS_FACE.has(name) ? 'gs' : null) : detectGame(name);
-
-  if (!game) {
-    if (sr) {
-      const format = Format.create();
-      const md = Format.createMarkdown();
-
-      md.addText('星铁图鉴暂未收录「' + name + '」');
-      format.addMarkdown(md);
-      await message.send({ format });
-
-      return;
-    }
-    // 未找到角色，放行给后续路由
-    next();
-
-    return;
-  }
-
-  const gameLabel = game === 'sr' ? '星穹铁道' : '原神';
-  const faceImg = getCharacterFace(game, name);
-  const gsMeta = game === 'gs' ? findGsCharMeta(name) : null;
-  const gsData = game === 'gs' ? loadGsCharacter(name) : null;
-  const srData = game === 'sr' ? loadSrCharacter(name) : null;
-
-  logger.debug('[atlas] 图鉴查询', { name, game });
-
-  const cardData: AtlasCardData = {
-    name,
-    game,
-    gameLabel,
-    section: /命|星魂/.test(section) ? '星魂' : /技能|天赋|行迹/.test(section) ? '行迹' : /材料|素材/.test(section) ? '培养材料' : undefined,
-    element: gsMeta?.element ?? srData?.element,
-    rarity: gsMeta?.rarity ?? srData?.rarity,
-    weaponType: gsMeta?.weaponType,
-    faceImg,
-    gsData: gsData ?? undefined,
-    srData: srData ?? undefined,
-    elementIcon: srData ? srElementIcon(srData.element) : undefined,
-    pathIcon: srData ? srPathIcon(srData.path) : undefined,
-    starIcon: srData ? srStarIcon() : undefined
-  };
-
-  const img = await renderComponentIsHtmlToBuffer(AtlasCard, { data: cardData });
-  const format = Format.create();
-
-  if (typeof img === 'boolean') {
-    const md = Format.createMarkdown();
-
-    md.addText(`[${gameLabel}图鉴] 图片渲染失败`);
-    format.addMarkdown(md);
-  } else {
-    format.addImage(img);
-  }
-
-  void message.send({ format });
+  return libraryReply(
+    event,
+    image.catch(() => false),
+    buttons,
+    fallback
+  );
 };

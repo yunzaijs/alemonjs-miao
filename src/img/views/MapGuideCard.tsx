@@ -3,9 +3,18 @@ import { Page, Section, Face } from './CardKit.js';
 import mapCode from '@src/assets/common/official-map.png';
 import { GS_CHARACTER_DATA } from '@src/assets/gs/character/index.js';
 
-export default function MapGuideCard({ resource }: { resource: string }) {
-  const users = Object.values(GS_CHARACTER_DATA).filter(c => c.materials?.specialty === resource);
-
+export function mapUsers(resource: string) {
+  return Object.values(GS_CHARACTER_DATA)
+    .filter(c => c.materials?.specialty === resource)
+    .map(c => ({ name: String(c.name), star: Number(c.star), id: Number(c.id) }));
+}
+export default function MapGuideCard({
+  resource,
+  users = mapUsers(resource)
+}: {
+  resource: string;
+  users?: (ReturnType<typeof mapUsers>[number] & { faceImg?: string })[];
+}) {
   return (
     <Page kind='map-guide' title={resource} tag='采集指南' meta='提瓦特大地图'>
       <Section title='官方地图' extra='点位图片暂时不可用'>
@@ -23,7 +32,7 @@ export default function MapGuideCard({ resource }: { resource: string }) {
           <div className='roster'>
             {users.map(c => (
               <div key={c.id}>
-                <Face name={c.name} star={c.star} />
+                <Face name={c.name} src={c.faceImg} star={c.star} />
                 <b>{c.name}</b>
               </div>
             ))}

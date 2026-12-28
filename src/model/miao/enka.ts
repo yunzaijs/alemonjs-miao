@@ -3,6 +3,7 @@
  * 原神: https://enka.network/api/uid/{uid}
  * 星铁: https://api.mihomo.me/sr_info/{uid}
  */
+import { tables } from './damageTables';
 import { getCharacterFace } from '@src/assets/character/index.js';
 import { FIGHT_PROP_MAP, getCharacterMeta } from './characters';
 
@@ -67,6 +68,10 @@ export interface ProfileAvatar {
   };
   talent?: TalentData;
   stats?: StatEntry[];
+  combat?: Record<string, number>;
+  passiveLevel?: number;
+  quantumTrace?: boolean;
+  promoted?: boolean;
   artifacts?: ArtifactData[];
 }
 
@@ -143,15 +148,19 @@ function extractStats(fightProps: Record<string, number>): StatEntry[] {
       continue;
     }
 
-    const total = fightProps[totalKey] ?? 0;
+    const total = fightProps[totalKey];
+
+    if (!Number.isFinite(total)) {
+      continue;
+    }
     const entry: StatEntry = {
       name: prop.name,
       key: prop.key,
       value: prop.isPercent ? `${(total * 100).toFixed(1)}%` : Math.floor(total).toString()
     };
 
-    if (baseKey) {
-      const base = fightProps[baseKey] ?? 0;
+    if (baseKey && Number.isFinite(fightProps[baseKey])) {
+      const base = fightProps[baseKey];
       const plus = total - base;
 
       entry.base = Math.floor(base).toString();
@@ -222,17 +231,32 @@ export async function fetchEnkaGS(uid: string): Promise<ProfileData | null> {
       let talent: TalentData | undefined;
 
       if (av.skillLevelMap) {
-        const skillKeys = Object.keys(av.skillLevelMap);
+        const skillKeys = tables[avatarId]?.ids ?? Object.keys(av.skillLevelMap);
+        const read = (index: number) => {
+          const id = skillKeys[index];
+          const base = Number(av.skillLevelMap[id] ?? 0);
 
-        // Enka 按 skillDepotId 排序: 普攻(a), 战技(e), 爆发(q)
+          return base;
+        };
+
+        // 已收录的角色按技能 ID 匹配，避免数字键排序改变顺序。
         talent = {
-          a: av.skillLevelMap[skillKeys[0]] ?? 0,
-          e: av.skillLevelMap[skillKeys[1]] ?? 0,
-          q: av.skillLevelMap[skillKeys[2]] ?? 0
+          a: read(0),
+          e: read(1),
+          q: read(2)
         };
       }
 
       // 属性面板
+      const combat: Record<string, number> = {};
+
+      for (const [id, prop] of Object.entries(FIGHT_PROP_MAP)) {
+        const raw = av.fightPropMap?.[id];
+
+        if (typeof raw === 'number') {
+          combat[prop.key] = raw;
+        }
+      }
       const stats = av.fightPropMap ? extractStats(av.fightPropMap) : undefined;
 
       // 装备解析: 武器 + 圣遗物
@@ -246,7 +270,7 @@ export async function fetchEnkaGS(uid: string): Promise<ProfileData | null> {
             const affixLevel = Object.values(affixMap)[0] as number | undefined;
 
             weapon = {
-              name: equip.flat.nameTextMapHash ?? '',
+              name: Number(equip.itemId) === 13501 ? '护摩之杖' : Number(equip.itemId) === 13401 ? '匣里灭辰' : String(equip.flat.nameTextMapHash ?? ''),
               icon: `https://enka.network/ui/${equip.flat.icon}.png`,
               level: equip.weapon?.level ?? 1,
               rarity: equip.flat.rankLevel ?? 4,
@@ -271,8 +295,8 @@ export async function fetchEnkaGS(uid: string): Promise<ProfileData | null> {
 
             artifacts.push({
               pos,
-              name: equip.flat.nameTextMapHash ?? '',
-              setName: equip.flat.setNameTextMapHash ?? '',
+              name: String(equip.flat.nameTextMapHash ?? ''),
+              setName: String(equip.flat.setNameTextMapHash) === '1524173875' ? '炽烈的炎之魔女' : String(equip.flat.setNameTextMapHash ?? ''),
               icon: `https://enka.network/ui/${equip.flat.icon}.png`,
               rarity: equip.flat.rankLevel ?? 5,
               level: (equip.reliquary?.level ?? 1) - 1,
@@ -287,6 +311,7 @@ export async function fetchEnkaGS(uid: string): Promise<ProfileData | null> {
 
       avatars.push({
         id: avatarId,
+        promoted: level > 70 || Number(av.propMap?.['1002']?.val) >= 4,
         name: meta.name,
         abbr: meta.abbr,
         element: meta.element,
@@ -298,6 +323,7 @@ export async function fetchEnkaGS(uid: string): Promise<ProfileData | null> {
         sideIcon: getCharacterFace('gs', meta.name) ?? '',
         weapon,
         talent,
+        combat,
         stats,
         artifacts: artifacts.length > 0 ? artifacts : undefined
       });
@@ -379,32 +405,27 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
       // 属性
       const stats: StatEntry[] = [];
 
-      if (ch.attributes) {
-        for (const attr of ch.attributes) {
-          const name = SR_STAT_MAP[attr.field] ?? attr.name ?? attr.field;
+      const combat: Record<string, number> = {};
+      const baseSpeed = ch.attributes?.find((x: { field: string }) => x.field === 'spd')?.value;
 
-          stats.push({
-            name,
-            key: attr.field ?? '',
-            value: attr.display ?? String(attr.value ?? 0)
-          });
-        }
+      if (Number.isFinite(baseSpeed)) {
+        combat.spdBase = baseSpeed;
       }
+      const fields = new Map<string, { name: string; percent: boolean }>();
 
-      if (ch.additions) {
-        for (const add of ch.additions) {
-          const existing = stats.find(s => s.key === add.field);
+      for (const attr of [...(ch.attributes ?? []), ...(ch.additions ?? [])]) {
+        const key = attr.field;
 
-          if (existing) {
-            existing.value = add.display ?? String(add.value ?? 0);
-          } else {
-            stats.push({
-              name: SR_STAT_MAP[add.field] ?? add.name ?? add.field,
-              key: add.field ?? '',
-              value: add.display ?? String(add.value ?? 0)
-            });
-          }
+        if (typeof key !== 'string' || !key || !Number.isFinite(attr.value)) {
+          continue;
         }
+        combat[key] = (combat[key] ?? 0) + attr.value;
+        fields.set(key, { name: SR_STAT_MAP[key] ?? attr.name ?? key, percent: !!attr.percent || String(attr.display).endsWith('%') });
+      }
+      for (const [key, { name, percent }] of fields) {
+        const value = combat[key];
+
+        stats.push({ key, name, value: percent ? (value * 100).toFixed(1) + '%' : String(Math.floor(value)) });
       }
 
       // 遗器
@@ -443,6 +464,8 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
 
       avatars.push({
         id: Number(ch.id),
+        passiveLevel: ch.skills?.find((x: { type: string }) => x.type === 'Talent')?.level ?? ch.skills?.[3]?.level,
+        quantumTrace: ch.skill_trees?.some((x: { name: string; level: number }) => x.name === '割裂' && x.level > 0),
         name: chName,
         abbr: chName,
         element: ch.element?.name ?? '',
@@ -454,6 +477,7 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
         sideIcon: getCharacterFace('sr', chName) ?? ch.icon ?? '',
         weapon,
         talent,
+        combat,
         stats: stats.length > 0 ? stats : undefined,
         artifacts: artifacts.length > 0 ? artifacts : undefined
       });

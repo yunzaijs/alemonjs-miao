@@ -2,6 +2,7 @@ import AbyssStatCard from '@src/img/views/AbyssStatCard';
 import AbyssUsageCard from '@src/img/views/AbyssUsageCard';
 import AdminSettingsCard from '@src/img/views/AdminSettingsCard';
 import ArtifactListCard from '@src/img/views/ArtifactListCard';
+import { loadGsCharacter } from '@src/model/miao/gsData.js';
 import AtlasCard from '@src/img/views/AtlasCard';
 import AvatarCard from '@src/img/views/AvatarCard';
 import BannerCard from '@src/img/views/BannerCard';
@@ -14,6 +15,7 @@ import MiaoHelp from '@src/img/views/MiaoHelp';
 import ProfileDetailCard from '@src/img/views/ProfileDetailCard';
 import ProfileListCard from '@src/img/views/ProfileListCard';
 import RankListCard from '@src/img/views/RankListCard';
+import { release } from '@src/model/miao/release';
 import VersionCard from '@src/img/views/VersionCard';
 import WeaponWikiCard from '@src/img/views/WeaponWikiCard';
 import { defineConfig } from 'jsxp';
@@ -139,8 +141,8 @@ export default defineConfig({
             version: '5.4',
             update: '2026-03-15',
             list: [
-              { name: '纳西妲', element: '草', rarity: 5, holdRate: 72.5, avgCons: 0.8, cons: [45, 20, 10, 8, 7, 5, 5] },
-              { name: '行秋', element: '水', rarity: 4, holdRate: 90.2, avgCons: 5.1, cons: [5, 3, 2, 5, 5, 10, 70] }
+              { name: '纳西妲', element: '草', rarity: 5, holdRate: 72.5, avgCons: 0.8 },
+              { name: '行秋', element: '水', rarity: 4, holdRate: 90.2, avgCons: 5.1 }
             ]
           }}
         />
@@ -234,14 +236,8 @@ export default defineConfig({
       component: (
         <BannerCard
           data={{
-            mode: 'single',
-            charName: '胡桃',
-            element: '火',
-            rarity: 5,
-            records: [
-              { version: '4.3', phase: 2, daysSince: 180 },
-              { version: '3.4', phase: 1, daysSince: 540 }
-            ]
+            title: '胡桃', through: '2024-10-30', page: '第 1 / 1 页', source: '示例档案', list: [], total: 2,
+            single: { name: '胡桃', rarity: 5, records: [{ version: '5.1', start: '2024-10-29' }, { version: '4.1', start: '2023-09-27' }] }
           }}
         />
       )
@@ -250,6 +246,7 @@ export default defineConfig({
       component: (
         <CharMaterialCard
           data={{
+            gsData: loadGsCharacter('神里绫华') ?? undefined,
             name: '神里绫华',
             abbr: '绫华',
             element: '冰',
@@ -263,6 +260,7 @@ export default defineConfig({
       component: (
         <CharWikiCard
           data={{
+            gsData: loadGsCharacter('神里绫华') ?? undefined,
             name: '神里绫华',
             abbr: '绫华',
             element: '冰',
@@ -366,14 +364,7 @@ export default defineConfig({
     },
     '/version': {
       component: (
-        <VersionCard
-          data={{
-            name: 'Miao',
-            version: '1.0.0',
-            author: 'Miao',
-            description: 'AlemonJS Edition'
-          }}
-        />
+        <VersionCard data={release} />
       )
     },
     '/weapon-wiki': {
@@ -385,7 +376,7 @@ export default defineConfig({
           data={{
             name: '胡桃',
             game: 'gs',
-            gameLabel: '原神',
+            gsData: loadGsCharacter('胡桃') ?? undefined,
             element: '火',
             rarity: 5,
             weaponType: '长柄武器'

@@ -908,14 +908,12 @@ body.folio {
     background: var(--gold);
     border: 2px solid white;
   }
-  .rerun .line .gauge {
-    flex: 1;
-  }
   &.rerun .line > div:first-of-type {
-    width: 170px;
+    width: 250px;
   }
   &.rerun .line b {
-    width: 98px;
+    min-width: 150px;
+    white-space: nowrap;
     text-align: right;
   }
 }
@@ -993,6 +991,7 @@ body.folio {
     object-fit: contain;
   }
   .lore p {
+    overflow-wrap: anywhere;
     margin-top: 5px;
   }
   .lore small {
@@ -1078,21 +1077,43 @@ body.folio {
     padding: 13px 6px;
     border-bottom: 1px solid var(--line);
   }
+  .commands .with-icon {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    align-content: center;
+    column-gap: 12px;
+    min-height: 108px;
+  }
+  .commands .with-icon img {
+    grid-row: 1 / 3;
+    align-self: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    object-fit: contain;
+  }
   .commands strong {
-    font-size: 18px;
+    display: block;
+    color: var(--accent);
+    font-size: 21px;
+    overflow-wrap: anywhere;
   }
   .commands small {
+    display: block;
+    font-size: 18px;
+    line-height: 1.5;
     margin-top: 5px;
   }
-  .settings .line {
+  &.settings .line {
     display: grid;
     grid-template-columns: 135px 1fr auto;
   }
-  .settings .line span {
+  &.settings .line span {
     font-size: 17px;
   }
-  .settings em {
-    font: 15px monospace;
+  &.settings em {
+    font-size: 19px;
+    white-space: nowrap;
   }
   .release {
     display: flex;
@@ -1123,7 +1144,6 @@ body.folio {
 
 // Feature-specific covers
 body.folio {
-  &.settings,
   &.rerun,
   &.artifacts,
   &.ownership,
@@ -1205,6 +1225,7 @@ body.folio {
   &.wiki .cover {
     padding-right: 55px;
   }
+  &.settings .cover,
   &.version .cover,
   &.guide .cover {
     background:

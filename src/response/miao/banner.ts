@@ -1,106 +1,64 @@
-/**
- * 复刻卡池统计 — 查看角色/武器复刻历史
- * 命令: /喵喵角色复刻统计、/喵喵卡池统计、/胡桃卡池
- */
 import { miaoRouteRules } from '@src/constants/mihoyo';
-import { getCharacterFace } from '@src/assets/character/index.js';
-import BannerCard, { type BannerAllData, type BannerCardData, type BannerSingleData } from '@src/img/views/BannerCard';
-import { getAllBannerStats, getCharBannerRecords, hasCharInPool } from '@src/model/miao/bannerData.js';
-import { GS_CHARACTERS } from '@src/model/miao/characters.js';
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import BannerCard from '@src/img/views/BannerCard';
+import { getBannerHistory } from '@src/model/miao/bannerData.js';
+import { characterMeta, reportArt, reportPage, reportBanner } from '@src/model/miao/report.js';
+import { createEvent, EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
-
-/** 根据名称或简称查找角色 */
-function findCharMeta(name: string) {
-  for (const [, meta] of Object.entries(GS_CHARACTERS)) {
-    if (meta.name === name || meta.abbr === name) {
-      return meta;
-    }
-  }
-
-  for (const [, meta] of Object.entries(GS_CHARACTERS)) {
-    if (meta.name.includes(name) || name.includes(meta.name)) {
-      return meta;
-    }
-  }
-
-  return null;
-}
+import { libraryReply } from './libraryReply.js';
 
 export default async (e: EventsEnum) => {
-  const event = createEvent({
-    event: e,
-    selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']
-  });
+  const event = createEvent({ event: e, selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create'] });
+  const text = e.MessageText ?? '';
+  const input = miaoRouteRules.banner.exec(text)?.groups?.character;
+  const name = input ? (characterMeta(input)?.name ?? input) : undefined;
+  const weapon = !name && text.includes('武器');
+  const star = text.includes('四星') ? 4 : 5;
+  const kind = weapon ? '武器' : '角色';
+  const history = await getBannerHistory(weapon).catch(() => null);
+  const help: [string, string] = ['面板帮助', '/喵喵面板帮助'];
 
-  const [message] = useMessage(event);
-  const text = e.MessageText;
-
-  const charName = miaoRouteRules.banner.exec(text)?.groups?.character;
-
-  logger.debug('[banner] 进入', { charName });
-
-  let cardData: BannerCardData;
-
-  if (charName) {
-    // 单角色查询
-    const meta = findCharMeta(charName);
-
-    if (!meta || !hasCharInPool(meta.name)) {
-      const format = Format.create();
-      const md = Format.createMarkdown();
-
-      md.addText(`未找到角色「${charName}」的卡池记录`);
-      format.addMarkdown(md);
-      void message.send({ format });
-
-      return;
-    }
-
-    const records = getCharBannerRecords(meta.name);
-
-    cardData = {
-      mode: 'single',
-      charName: meta.name,
-      element: meta.element,
-      rarity: meta.rarity,
-      faceImg: getCharacterFace('gs', meta.name),
-      records
-    } satisfies BannerSingleData;
-  } else {
-    // 全角色复刻排行
-    const stats = getAllBannerStats();
-    const list = stats.map(s => {
-      const meta = findCharMeta(s.name);
-
-      return {
-        name: s.name,
-        element: meta?.element ?? '',
-        rarity: meta?.rarity ?? 5,
-        faceImg: getCharacterFace('gs', s.name),
-        upCount: s.upCount,
-        lastVersion: s.lastVersion,
-        daysSince: s.daysSince
-      };
-    });
-
-    cardData = {
-      mode: 'all',
-      list
-    } satisfies BannerAllData;
+  if (!history) {
+    return libraryReply(event, false, [help], '社区祈愿档案暂不可用，请稍后重试。');
   }
+  const filtered = history.list.filter(x => (name ? x.name === name : x.rarity === star));
 
-  const img = await renderComponentIsHtmlToBuffer(BannerCard, { data: cardData });
-  const format = Format.create();
-
-  if (typeof img === 'boolean') {
-    const md = Format.createMarkdown();
-
-    md.addText('[卡池统计] 图片渲染失败');
-    format.addMarkdown(md);
-  } else {
-    format.addImage(img);
+  if (!filtered.length) {
+    return libraryReply(event, false, [['角色档案', '/喵喵复刻统计'], help], '未收录' + (name ?? kind) + '的活动祈愿。' + history.source);
   }
+  const page = reportPage(text, filtered, 12);
+  const list = await reportArt(page.items, weapon ? 'weapon' : 'gs');
+  const single = name ? list[0] : undefined;
+  const { buttons } = page;
 
-  void message.send({ format });
+  if (single) {
+    buttons.push(['角色图鉴', '/原神' + single.name + '图鉴'], ['角色档案', '/喵喵' + (single.rarity === 4 ? '四' : '五') + '星角色复刻统计']);
+  } else {
+    const other = star === 5 ? '四星' : '五星';
+    const swap = weapon ? '角色' : '武器';
+
+    buttons.push([other + kind, '/喵喵' + other + kind + '复刻统计'], [swap + '档案', '/喵喵' + (star === 4 ? '四星' : '五星') + swap + '复刻统计']);
+  }
+  buttons.push(help);
+  const title = name ?? (star === 4 ? '四星' : '五星') + kind + '复刻统计';
+  const poster = await reportBanner(single?.records ?? []);
+  const data = {
+    poster,
+    title,
+    list,
+    single,
+    page: page.label,
+    total: single?.records.length ?? filtered.length,
+    source: history.source,
+    through: history.through
+  };
+  const lines = single
+    ? single.records.map(x => x.version + ' · ' + x.start)
+    : list.map(x => x.name + ' · ' + x.records[0].start + ' · 收录 ' + x.records.length + ' 期');
+
+  return libraryReply(
+    event,
+    renderComponentIsHtmlToBuffer(BannerCard, { data }).catch(() => false),
+    buttons,
+    [title, history.source, ...lines].join('\n')
+  );
 };

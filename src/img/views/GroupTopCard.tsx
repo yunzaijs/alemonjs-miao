@@ -1,3 +1,4 @@
+import { criticalStats } from '@src/model/miao/profileRank.js';
 import React from 'react';
 import { scoreCharacterArtifacts } from '@src/model/miao/artisMark.js';
 import type { ProfileAvatar } from '@src/model/miao/enka.js';
@@ -8,6 +9,7 @@ export interface GroupTopData {
   uid: string;
   avatar: ProfileAvatar;
   rank: number;
+  submitted?: number;
   type: string;
 }
 interface Props {
@@ -15,7 +17,7 @@ interface Props {
 }
 const TYPE_LABELS: Record<string, string> = {
   mark: '圣遗物评分',
-  crit: '双爆'
+  crit: '双暴'
 };
 
 export default function GroupTopCard({ data }: Props) {
@@ -25,21 +27,7 @@ export default function GroupTopCard({ data }: Props) {
   const typeLabel = TYPE_LABELS[type] ?? type;
   const consLabel = game === 'sr' ? '星魂' : '命座';
 
-  // 双爆值
-  let critRate = 0;
-  let critDmg = 0;
-
-  if (avatar.stats) {
-    for (const stat of avatar.stats) {
-      if (stat.key === 'critRate' || stat.name === '暴击率') {
-        critRate = parseFloat(stat.value.replace('%', '')) || 0;
-      }
-
-      if (stat.key === 'critDmg' || stat.name === '暴击伤害') {
-        critDmg = parseFloat(stat.value.replace('%', '')) || 0;
-      }
-    }
-  }
+  const { critRate, critDmg, crit } = criticalStats(avatar);
 
   return (
     <Page
@@ -47,6 +35,7 @@ export default function GroupTopCard({ data }: Props) {
       game={game}
       uid={uid}
       kind='champion'
+      footer='榜首按提交时的分数确定 · 配装来自当前展示柜'
       tag={'群内最强 · ' + (game === 'sr' && type === 'mark' ? '遗器评分' : typeLabel)}
       meta={'Lv.' + avatar.level + ' · ' + avatar.element + ' · ' + consLabel + ' ' + avatar.cons}
     >
@@ -56,11 +45,12 @@ export default function GroupTopCard({ data }: Props) {
       </div>
       <Metrics
         items={[
-          ['装备评分', artScore.totalMark + ' · ' + artScore.grade.grade],
-          ['双暴', Math.round((critRate + critDmg) * 10) / 10 + '%']
+          ['提交时分数', data.submitted === undefined ? '—' : data.submitted.toFixed(1) + (type === 'crit' ? '%' : '')],
+          ['当前加权合计', artScore.artifacts.length ? artScore.totalMark.toFixed(1) + ' · ' + artScore.grade.grade : '—'],
+          ['当前双暴合计', crit === undefined ? '—' : crit.toFixed(1) + '%']
         ]}
       />
-      <Section title='配装记录' extra={'暴击率 ' + critRate + '% · 暴击伤害 ' + critDmg + '%'}>
+      <Section title='当前配装' extra={crit === undefined ? '双暴数据不完整' : '暴击率 ' + critRate + '% · 暴击伤害 ' + critDmg + '%'}>
         <div className='paper'>
           <Gear avatar={avatar} game={game} />
         </div>

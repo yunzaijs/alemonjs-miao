@@ -1,3 +1,4 @@
+import { findDomain, domains } from './domains';
 import { selectEquipment } from './equipment';
 import { randomUUID } from 'node:crypto';
 import { getIoRedis } from '@alemonjs/db';
@@ -44,7 +45,7 @@ const tiers: Record<string, number[]> = {
 
 type Random = () => number;
 type Roll = { key: string; amount: number };
-export type Simulation = { id: string; set: string; piece: Piece; key: string; initial: number; rolls: Roll[] };
+export type Simulation = { domain?: string; id: string; set: string; piece: Piece; key: string; initial: number; rolls: Roll[] };
 function pick<T>(values: T[], random: Random) {
   return values[Math.floor(random() * values.length)];
 }
@@ -104,12 +105,14 @@ export function describe(s: Simulation) {
   const cv = subStats.reduce((value, x) => value + (x.key === '暴击率%' ? 2 : x.key === '暴击伤害%' ? 1 : 0) * Number.parseFloat(x.value), 0);
   const history = s.rolls.slice(s.initial).map((r, i) => ({ level: (i + 1) * 4, name: r.key.replace('%', ''), value: display(r.key, r.amount / 100) }));
 
-  return { art, weighted, cv, history, slot: s.piece.slot, initial: s.initial };
+  return { domain: s.domain, art, weighted, cv, history, slot: s.piece.slot, initial: s.initial };
 }
 export async function simulate(text: string, user: string) {
   const [, mode, raw = ''] = miaoRouteRules.simulator.exec(text) ?? [];
 
-  if (!mode || (mode !== '刷圣遗物' && raw.trim())) {
+  const rollDomain = mode === '刷副本';
+
+  if (!mode || (!rollDomain && mode !== '刷圣遗物' && raw.trim())) {
     return '强化每次提升 4 级，发送 /喵喵一键强化圣遗物 可直达 +20。';
   }
   const db = getIoRedis();
@@ -117,10 +120,17 @@ export async function simulate(text: string, user: string) {
   const before = await db.get(key);
   let state: Simulation;
 
-  if (mode === '刷圣遗物') {
+  if (mode === '刷圣遗物' || rollDomain) {
     const target = raw.trim();
     const part = slots.find(slot => target.endsWith(slot));
-    const keyword = part ? target.slice(0, -part.length).trim() : target;
+    const term = part ? target.slice(0, -part.length).trim() : target;
+    const random = !term || term === '随机';
+    const domain = random && rollDomain ? pick(domains, Math.random) : findDomain(term, rollDomain);
+
+    if (rollDomain && !domain) {
+      return '没有匹配的副本，请发送 /喵喵查看副本别名。';
+    }
+    const keyword = domain ? pick(domain.sets, Math.random) : random ? '' : term;
     const sets = selectEquipment(
       (await catalog(218)).filter(x => x.tags.includes('五星')),
       keyword
@@ -141,6 +151,9 @@ export async function simulate(text: string, user: string) {
     const piece = list?.find(x => x.slot === slot) ?? { slot, name: slot, icon: set.icon };
 
     state = createSimulation(set.name, piece);
+    if (domain) {
+      state.domain = domain.name;
+    }
   } else {
     if (!before) {
       return '还没有模拟记录，发送 /喵喵刷圣遗物 开始。';

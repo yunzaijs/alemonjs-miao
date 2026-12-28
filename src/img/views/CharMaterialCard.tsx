@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { Page, Section, Face } from './CardKit.js';
-import { loadGsCharacter } from '@src/model/miao/gsData.js';
+import type { GsCharacterData } from '@src/model/miao/gsData.js';
 import Emblem from './Emblem.js';
 export interface CharMaterialData {
   name: string;
@@ -10,10 +10,12 @@ export interface CharMaterialData {
   rarity: number;
   weaponType: string;
   faceImg?: string;
+  materialIcons?: Record<string, string>;
+  gsData?: GsCharacterData;
 }
 
 export default function CharMaterialCard({ data: d }: { data: CharMaterialData }) {
-  const m = loadGsCharacter(d.name)?.materials;
+  const m = d.gsData?.materials;
   const categories = [
     {
       title: '角色突破',
@@ -42,7 +44,11 @@ export default function CharMaterialCard({ data: d }: { data: CharMaterialData }
             {c.items.map(([label, x], i) => (
               <div key={i}>
                 <i>
-                  <Emblem name='素材' />
+                  {x && d.materialIcons?.[x] ? (
+                    <img style={{ width: '100%', height: '100%', objectFit: 'contain' }} src={d.materialIcons[x]} />
+                  ) : (
+                    <Emblem name='素材' />
+                  )}
                 </i>
                 <div>
                   <small>{label}</small>
@@ -53,13 +59,6 @@ export default function CharMaterialCard({ data: d }: { data: CharMaterialData }
           </div>
         </Section>
       ))}
-      <Section title='武器突破' extra={d.weaponType}>
-        <div className='paper tags'>
-          {['突破材料', '精英怪物掉落', '普通怪物掉落'].map(t => (
-            <em key={t}>{t}</em>
-          ))}
-        </div>
-      </Section>
     </Page>
   );
 }

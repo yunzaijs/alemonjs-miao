@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { Page, Section, Face, clean, Empty } from './CardKit.js';
-import { loadGsCharacter } from '@src/model/miao/gsData.js';
+import type { GsCharacterData } from '@src/model/miao/gsData.js';
 import { Lore } from './AtlasCard.js';
 export interface CharWikiData {
   name: string;
@@ -10,12 +10,13 @@ export interface CharWikiData {
   rarity: number;
   weaponType: string;
   faceImg?: string;
+  gsData?: GsCharacterData;
   /** wiki / talent / cons */
   mode: 'wiki' | 'talent' | 'cons';
 }
 
 export default function CharWikiCard({ data: d }: { data: CharWikiData }) {
-  const g = loadGsCharacter(d.name);
+  const g = d.gsData;
   const title = { wiki: '角色资料', talent: '天赋详解', cons: '命之座' }[d.mode];
 
   return (

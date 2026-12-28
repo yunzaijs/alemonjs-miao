@@ -187,3 +187,32 @@ test('帮助和版本卡片中的指令都能唯一匹配路由', async () => {
     for (const cmd of commands) assert.equal(router.current[0].children.filter(r => r.regular.test(cmd)).length, 1, cmd);
   }
 });
+
+test('分类手册覆盖完整帮助，实际示例和快捷按钮均可用', async () => {
+  const { guideContent } = await import('../lib/img/views/MiaoHelp.js');
+  const { planetGuide } = await import('../lib/img/views/PlanetReport.js');
+  const categories = ['面板', '资料', '社区', '管理'];
+  const full = guideContent('完整').groups;
+  assert.deepEqual(
+    categories
+      .flatMap(k => guideContent(k).groups)
+      .map(g => g.group)
+      .sort(),
+    full.map(g => g.group).sort()
+  );
+  const route = cmd => assert.equal(router.current[0].children.filter(r => r.regular.test(cmd)).length, 1, cmd);
+  for (const key of ['', ...categories, '完整']) {
+    route('/喵喵' + key + '帮助');
+    const page = guideContent(key);
+    assert.ok(page.groups.length > 0);
+    for (const g of page.groups) for (const item of g.list) if (item.title.startsWith('/')) route(item.title);
+    for (const row of page.buttons) {
+      assert.ok(row.length >= 1 && row.length <= 5);
+      for (const [, cmd] of row) {
+        assert.doesNotMatch(cmd, /排名重置|提交排名|强化圣遗物|成就标记|安装素材/);
+        if (cmd !== '/米哈游帮助') route(cmd);
+      }
+    }
+  }
+  for (const group of planetGuide) for (const [cmd] of group.items) route(cmd);
+});

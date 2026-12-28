@@ -15,16 +15,17 @@ export interface AbyssUsageCardData {
   version: string;
   update: string;
   list: AbyssUsageItem[];
+  caption?: string;
 }
 const RANK_LABELS: Record<string, string> = {
   s1: 'S+',
   s: 'S',
   a: 'A',
   b: 'B',
-  f: 'C'
+  f: 'F'
 };
 
-const RANK_ORDER = ['s1', 's', 'a', 'b', 'f'];
+const RANK_ORDER = ['s1', 's', 'a', 'b', 'f', 'other'];
 
 export default function AbyssUsageCard({ data }: { data: AbyssUsageCardData }) {
   const groups = new Map<string, AbyssUsageItem[]>();
@@ -39,7 +40,7 @@ export default function AbyssUsageCard({ data }: { data: AbyssUsageCardData }) {
     if (arr) {
       arr.push(item);
     } else {
-      groups.get('f')?.push(item);
+      groups.get('other')?.push(item);
     }
   }
 
@@ -48,13 +49,20 @@ export default function AbyssUsageCard({ data }: { data: AbyssUsageCardData }) {
   }
 
   return (
-    <Page title={data.title || '角色使用率'} tag='出场统计' kind='usage' meta={data.version} footer={data.update} compact>
+    <Page
+      title={data.title || '角色使用率'}
+      tag='社区样本'
+      kind='usage'
+      meta={[data.version, data.caption].filter(Boolean).join(' · ')}
+      footer={data.update}
+      compact
+    >
       {RANK_ORDER.map(rank => {
         const group = groups.get(rank) ?? [];
 
         return group.length ? (
           <div className='paper tier' key={rank} data-tier={rank}>
-            <strong>{RANK_LABELS[rank]}</strong>
+            {rank !== 'other' && <strong>{RANK_LABELS[rank]}</strong>}
             <div>
               {group.map(c => (
                 <div key={c.name}>

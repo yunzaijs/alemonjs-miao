@@ -6,7 +6,7 @@ export default function SimulatorCard({ data }: { data: ReturnType<typeof descri
   const line = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 };
 
   return (
-    <Page game='gs' kind='simulator' title='圣遗物模拟' tag='喵喵工坊' meta={a.setName + '　·　' + slot}>
+    <Page game='gs' kind='simulator' title='圣遗物模拟' tag='喵喵工坊' meta={[data.domain, a.setName, slot].filter(Boolean).join(' · ')}>
       <Section title={a.name} extra={a.level === 20 ? '强化完成' : '初始 ' + initial + ' 词条'}>
         <div style={{ background: '#f7f2e9', border: '5px double #ddcdb4', padding: 24, borderRadius: 19, color: '#38445a' }}>
           <div style={{ ...line, justifyContent: 'flex-start', gap: 24 }}>
