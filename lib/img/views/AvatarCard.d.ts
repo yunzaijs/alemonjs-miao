@@ -25,9 +25,7 @@ export interface AvatarCardData {
     uid: string;
     game: string;
     title: string;
-    relation?: string;
-    avatar?: AvatarInfo;
-    avatars?: AvatarInfo[];
+    avatar: AvatarInfo;
 }
 export default function AvatarCard({ data: d }: {
     data: AvatarCardData;

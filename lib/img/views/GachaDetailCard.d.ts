@@ -2,9 +2,12 @@ import React from 'react';
 import type { GachaAnalysis } from '@src/model/miao/gachaLog.js';
 export interface GachaDetailCardData {
     uid: string;
+    notice?: string;
+    page?: number;
+    pages?: number;
     game: string;
     analysis: GachaAnalysis;
 }
-export default function GachaDetailCard({ data: { game, uid, analysis: a } }: {
+export default function GachaDetailCard({ data: { game, uid, notice, page, pages, analysis: a } }: {
     data: GachaDetailCardData;
 }): React.JSX.Element;

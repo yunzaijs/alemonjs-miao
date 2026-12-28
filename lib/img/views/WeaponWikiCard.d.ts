@@ -1,10 +1,5 @@
 import React from 'react';
-export interface WeaponWikiData {
-    game?: string;
-    name: string;
-    rarity?: number;
-    weaponType: string;
-}
+import type { Equipment } from '@src/model/miao/equipment';
 export default function WeaponWikiCard({ data: d }: {
-    data: WeaponWikiData;
+    data: Equipment;
 }): React.JSX.Element;

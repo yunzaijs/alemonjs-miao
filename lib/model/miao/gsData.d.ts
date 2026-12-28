@@ -52,3 +52,5 @@ export interface GsCharacterData {
 }
 export declare function loadGsCharacter(name: string): GsCharacterData | null;
 export declare function growAttrName(key: string): string;
+export declare const ELEM_CN: Record<string, string>;
+export declare const WEAPON_CN: Record<string, string>;

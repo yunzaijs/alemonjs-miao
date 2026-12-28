@@ -4,7 +4,6 @@ export type MiaoEvent = EventsEnum & {
     miao?: {
         game: ReturnType<typeof resolveGame>;
     };
-    MessageImages?: string[];
 };
 declare const _default: (e: EventsEnum) => boolean;
 export default _default;
