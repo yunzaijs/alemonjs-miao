@@ -5,6 +5,7 @@ export interface GroupTopData {
     uid: string;
     avatar: ProfileAvatar;
     rank: number;
+    submitted?: number;
     type: string;
 }
 interface Props {

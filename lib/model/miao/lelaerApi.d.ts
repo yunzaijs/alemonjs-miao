@@ -1,35 +1,57 @@
-export interface AbyssRankItem {
+type Mode = 'abyss' | 'hard';
+type Metric = 'usage' | 'appearance' | 'ownership' | 'constellation';
+interface Row {
     name: string;
     star?: number;
-    collection?: number | string;
-    use_rate: number;
-    own_rate?: number;
-    rank_class: string;
+    avatar?: string;
+    use_rate?: unknown;
+    own_rate?: unknown;
+    collection?: unknown;
+    use?: unknown;
+    rank_class?: string;
 }
-export interface AbyssRankResult {
-    title: string;
-    version: string;
-    update: string;
-    data: AbyssRankItem[];
-}
-export interface ConsStatItem {
-    name: string;
-    star?: number;
-    hold_rate: number;
-    cons: number[];
-    avg_cons?: number;
-}
-export interface ConsStatResult {
-    title: string;
-    version: string;
-    update: string;
-    data: ConsStatItem[];
-}
-interface RankResponse extends AbyssRankResult {
-    has_list?: AbyssRankItem[];
+interface ResponseData {
+    has_list?: Row[];
+    data?: Row[];
+    title?: string;
+    version?: string;
     last_update?: string;
+    update?: string;
+    tips?: string;
+    code?: number;
 }
-export declare function normalizeRank(raw: RankResponse | null): AbyssRankResult | null;
-export declare function getAbyssRank(mode?: 'abyss' | 'hard'): Promise<AbyssRankResult | null>;
-export declare function getConsStat(): Promise<ConsStatResult | null>;
+export declare function normalizeRank(raw: ResponseData | null, metric?: Metric): {
+    data: {
+        name: string;
+        star: number;
+        avatar: string;
+        use_rate: number | undefined;
+        own_rate: number | undefined;
+        collection: number | undefined;
+        rate: number;
+        rank_class: string;
+    }[];
+    update: string;
+    difficulty: string | undefined;
+    version: string;
+    title: string;
+    sample: number | undefined;
+} | null;
+export declare function getAbyssRank(mode: Mode, metric: Metric): Promise<{
+    data: {
+        name: string;
+        star: number;
+        avatar: string;
+        use_rate: number | undefined;
+        own_rate: number | undefined;
+        collection: number | undefined;
+        rate: number;
+        rank_class: string;
+    }[];
+    update: string;
+    difficulty: string | undefined;
+    version: string;
+    title: string;
+    sample: number | undefined;
+} | null>;
 export {};

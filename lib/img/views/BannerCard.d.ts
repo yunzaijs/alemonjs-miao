@@ -1,37 +1,26 @@
 import React from 'react';
-export interface BannerRecord {
-    version: string;
-    phase: number;
+import type { BannerRecord } from '@src/model/miao/bannerData.js';
+interface Entry {
     name: string;
-    element: string;
     rarity: number;
     faceImg?: string;
+    records: BannerRecord[];
 }
-export interface BannerSingleData {
-    mode: 'single';
-    charName: string;
-    element: string;
-    rarity: number;
-    faceImg?: string;
-    records: {
+export type BannerCardData = {
+    poster?: {
+        src?: string;
+        title?: string;
         version: string;
-        phase: number;
-        daysSince: number;
-    }[];
-}
-export interface BannerAllData {
-    mode: 'all';
-    list: {
-        name: string;
-        element: string;
-        rarity: number;
-        faceImg?: string;
-        upCount: number;
-        lastVersion: string;
-        daysSince: number;
-    }[];
-}
-export type BannerCardData = BannerSingleData | BannerAllData;
+    };
+    title: string;
+    source: string;
+    through: string;
+    page: string;
+    total: number;
+    single?: Entry;
+    list: Entry[];
+};
 export default function BannerCard({ data: d }: {
     data: BannerCardData;
 }): React.JSX.Element;
+export {};

@@ -4,7 +4,7 @@ export interface ArtisGradeInfo {
     grade: ArtisGrade;
     color: string;
 }
-export declare function getGrade(mark: number): ArtisGradeInfo;
+export declare function getGrade(weightedRolls: number): ArtisGradeInfo;
 export interface CharWeights {
     暴击率: number;
     暴击伤害: number;

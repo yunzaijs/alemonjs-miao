@@ -3,6 +3,7 @@ import type { RankEntry } from '@src/model/miao/profileRank.js';
 export interface RankListData {
     game: string;
     charName: string;
+    faceImg?: string;
     charElement?: string;
     type: string;
     entries: RankEntry[];

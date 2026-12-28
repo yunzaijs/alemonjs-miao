@@ -4,7 +4,7 @@ import type { SrCharacterData } from '@src/model/miao/srData.js';
 export interface AtlasCardData {
     name: string;
     game: 'gs' | 'sr';
-    gameLabel: string;
+    materialIcons?: Record<string, string>;
     section?: '星魂' | '行迹' | '培养材料';
     element?: string;
     rarity?: number;
@@ -14,7 +14,6 @@ export interface AtlasCardData {
     gsData?: GsCharacterData;
     elementIcon?: string;
     pathIcon?: string;
-    starIcon?: string;
 }
 export default function AtlasCard({ data: d }: {
     data: AtlasCardData;

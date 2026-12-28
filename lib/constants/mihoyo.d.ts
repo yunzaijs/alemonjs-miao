@@ -1,10 +1,13 @@
 export declare function isStarRailCharacterQuery(text: string): boolean;
 export declare const miaoRouteRules: {
+    readonly quiz: RegExp;
+    readonly domains: RegExp;
     readonly simulator: RegExp;
     readonly archive: RegExp;
     readonly library: RegExp;
     readonly installMaterials: RegExp;
     readonly help: RegExp;
+    readonly profileBackup: RegExp;
     readonly profileList: RegExp;
     readonly profileDetail: RegExp;
     readonly artifactList: RegExp;
@@ -14,6 +17,7 @@ export declare const miaoRouteRules: {
     readonly srGuide: RegExp;
     readonly charWiki: RegExp;
     readonly banner: RegExp;
+    readonly expectation: RegExp;
     readonly gachaLink: RegExp;
     readonly gachaDetail: RegExp;
     readonly gachaStat: RegExp;

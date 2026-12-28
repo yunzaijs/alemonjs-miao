@@ -6,6 +6,7 @@ type Roll = {
     amount: number;
 };
 export type Simulation = {
+    domain?: string;
     id: string;
     set: string;
     piece: Piece;
@@ -16,6 +17,7 @@ export type Simulation = {
 export declare function createSimulation(set: string, piece: Piece, random?: Random): Simulation;
 export declare function enhance(s: Simulation, all?: boolean, random?: Random): {
     rolls: Roll[];
+    domain?: string;
     id: string;
     set: string;
     piece: Piece;
@@ -23,6 +25,7 @@ export declare function enhance(s: Simulation, all?: boolean, random?: Random): 
     initial: number;
 };
 export declare function describe(s: Simulation): {
+    domain: string | undefined;
     art: {
         pos: number;
         name: string;
@@ -51,6 +54,7 @@ export declare function describe(s: Simulation): {
     initial: number;
 };
 export declare function simulate(text: string, user: string): Promise<string | {
+    domain: string | undefined;
     art: {
         pos: number;
         name: string;

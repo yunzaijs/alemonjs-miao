@@ -47,6 +47,10 @@ export interface ProfileAvatar {
     };
     talent?: TalentData;
     stats?: StatEntry[];
+    combat?: Record<string, number>;
+    passiveLevel?: number;
+    quantumTrace?: boolean;
+    promoted?: boolean;
     artifacts?: ArtifactData[];
 }
 export interface ProfileData {

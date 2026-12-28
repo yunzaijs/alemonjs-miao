@@ -12,6 +12,7 @@ export interface AbyssUsageCardData {
     version: string;
     update: string;
     list: AbyssUsageItem[];
+    caption?: string;
 }
 export default function AbyssUsageCard({ data }: {
     data: AbyssUsageCardData;

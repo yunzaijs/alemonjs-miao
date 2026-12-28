@@ -5,9 +5,9 @@ export type Entry = {
     effects?: string[];
     icon: string;
 };
-export type Channel = 6 | 68 | 252 | 31 | 218 | 5 | 19;
+export type Channel = 6 | 68 | 252 | 31 | 218 | 5 | 19 | 30;
 export declare function cached<T>(key: string, ttl: number, loader: () => Promise<T>, local?: boolean): Promise<T | null>;
-export declare function request(channel: Channel, id?: number): Promise<any>;
+export declare function request(channel: Channel | 18, id?: number): Promise<any>;
 export declare function catalog(channel: Channel): Promise<Entry[]>;
 export declare function plainText(html: string): string;
 export declare function modernPage(id: number): Promise<any>;
@@ -36,5 +36,5 @@ export type Piece = {
     name: string;
     icon: string;
 };
-export declare function pieces(id: number): Promise<Piece[] | null>;
+export declare function pieces(id: number, sr?: boolean): Promise<Piece[] | null>;
 export {};

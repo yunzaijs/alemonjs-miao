@@ -43,4 +43,3 @@ export interface SrCharacterData {
 export declare function loadSrCharacter(name: string): SrCharacterData | null;
 export declare function srElementIcon(element: string): string;
 export declare function srPathIcon(pathName: string): string;
-export declare function srStarIcon(): string;

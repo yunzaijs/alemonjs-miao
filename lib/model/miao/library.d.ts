@@ -6,9 +6,12 @@ type Entry = {
     materials: string[];
     cv: string[];
     birth: string;
+    skills: string[];
+    constellations: string[];
     lines: string[];
     stats: string[];
 };
+export declare function characterTable(game: Game): Entry[];
 export declare function libraryQuery(text: string): {
     game: Game;
     mode: string;
