@@ -4,6 +4,7 @@ import { Page, Metrics, Section, Face, Empty } from './CardKit.js';
 
 export interface GachaStatCardData {
   uid: string;
+  notice?: string;
   game: string;
   analyses: GachaAnalysis[];
   totalCount: number;
@@ -13,7 +14,14 @@ export interface GachaStatCardData {
 
 export default function GachaStatCard({ data: d }: { data: GachaStatCardData }) {
   return (
-    <Page game={d.game} title={d.game === 'sr' ? '跃迁统计' : '祈愿统计'} tag='抽卡分析' kind='pools' uid={d.uid}>
+    <Page
+      game={d.game}
+      title={d.game === 'sr' ? '跃迁统计' : '祈愿统计'}
+      tag='抽卡分析'
+      kind='pools'
+      uid={d.uid}
+      meta={d.analyses.length ? d.notice : undefined}
+    >
       <Metrics
         items={[
           ['累计抽数', d.totalCount],
@@ -22,7 +30,7 @@ export default function GachaStatCard({ data: d }: { data: GachaStatCardData }) 
         ]}
       />
       {d.analyses.map(a => (
-        <Section key={a.gachaType} title={a.gachaTypeName} extra={a.totalCount + ' 抽'}>
+        <Section key={a.gachaType} title={a.gachaTypeName} extra={(a.fiveStarCount > 12 ? '展示最近 12 个五星 · ' : '') + a.totalCount + ' 抽'}>
           <div className='paper'>
             <div className='pool-body'>
               <div
@@ -60,7 +68,7 @@ export default function GachaStatCard({ data: d }: { data: GachaStatCardData }) 
               </div>
             </div>
             <div className='pull-icons'>
-              {a.fiveStarList.map((x, i) => (
+              {a.fiveStarList.slice(0, 12).map((x, i) => (
                 <div key={i}>
                   <Face game={d.game} name={x.name} src={x.faceImg} star={5} mark={x.count} />
                   <small>{x.name}</small>
@@ -70,7 +78,7 @@ export default function GachaStatCard({ data: d }: { data: GachaStatCardData }) 
           </div>
         </Section>
       ))}
-      {!d.analyses.length && <Empty>暂无抽卡统计</Empty>}
+      {!d.analyses.length && <Empty>{d.notice ?? '暂无抽卡统计'}</Empty>}
     </Page>
   );
 }

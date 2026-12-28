@@ -4,15 +4,18 @@ import { Page, Metrics, Section, Face, Gauge, Empty } from './CardKit.js';
 
 export interface GachaDetailCardData {
   uid: string;
+  notice?: string;
+  page?: number;
+  pages?: number;
   game: string;
   analysis: GachaAnalysis;
 }
 
-export default function GachaDetailCard({ data: { game, uid, analysis: a } }: { data: GachaDetailCardData }) {
-  const max = game === 'gs' ? 90 : 80;
+export default function GachaDetailCard({ data: { game, uid, notice, page = 1, pages = 1, analysis: a } }: { data: GachaDetailCardData }) {
+  const max = [302, 12, 22].includes(a.gachaType) ? 80 : 90;
 
   return (
-    <Page game={game} title={a.gachaTypeName} tag={game === 'sr' ? '跃迁记录' : '祈愿记录'} kind='pulls' uid={uid}>
+    <Page game={game} title={a.gachaTypeName} tag={game === 'sr' ? '跃迁记录' : '祈愿记录'} kind='pulls' uid={uid} meta={notice}>
       <Metrics
         items={[
           ['总抽数', a.totalCount],
@@ -22,7 +25,7 @@ export default function GachaDetailCard({ data: { game, uid, analysis: a } }: { 
           ['平均出金', a.fiveStarAvg || '—']
         ]}
       />
-      <Section title='五星记录' extra='按时间倒序'>
+      <Section title='五星记录' extra={pages > 1 ? '第 ' + page + ' / ' + pages + ' 页' : '按时间倒序'}>
         {a.fiveStarList.length ? (
           <div className='paper track'>
             {a.fiveStarList.map((x, i) => (

@@ -187,3 +187,22 @@ export function loadGsCharacter(name: string): GsCharacterData | null {
 export function growAttrName(key: string): string {
   return GROW_ATTR_NAMES[key] ?? key;
 }
+
+export const ELEM_CN: Record<string, string> = {
+  pyro: '火',
+  hydro: '水',
+  anemo: '风',
+  electro: '雷',
+  dendro: '草',
+  cryo: '冰',
+  geo: '岩'
+};
+
+/** 武器类型中文映射 */
+export const WEAPON_CN: Record<string, string> = {
+  sword: '单手剑',
+  claymore: '双手剑',
+  polearm: '长柄武器',
+  bow: '弓',
+  catalyst: '法器'
+};

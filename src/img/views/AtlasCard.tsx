@@ -2,7 +2,7 @@ import React from 'react';
 import type { GsCharacterData } from '@src/model/miao/gsData.js';
 import type { SrCharacterData } from '@src/model/miao/srData.js';
 import { Page, Section, Face, clean } from './CardKit.js';
-import { growAttrName } from '@src/model/miao/gsData.js';
+import { growAttrName, ELEM_CN, WEAPON_CN } from '@src/model/miao/gsData.js';
 export interface AtlasCardData {
   name: string;
   game: 'gs' | 'sr';
@@ -23,25 +23,6 @@ export interface AtlasCardData {
   /** SR 星星图标 */
   starIcon?: string;
 }
-const ELEM_CN: Record<string, string> = {
-  pyro: '火',
-  hydro: '水',
-  anemo: '风',
-  electro: '雷',
-  dendro: '草',
-  cryo: '冰',
-  geo: '岩'
-};
-
-/** 武器类型中文映射 */
-const WEAPON_CN: Record<string, string> = {
-  sword: '单手剑',
-  claymore: '双手剑',
-  polearm: '长柄武器',
-  bow: '弓',
-  catalyst: '法器'
-};
-
 export default function AtlasCard({ data: d }: { data: AtlasCardData }) {
   const g = d.gsData,
     s = d.srData;

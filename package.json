@@ -17,7 +17,9 @@
   },
   "scripts": {
     "test": "yarn build && node --test tests/*.test.mjs",
+    "wiki:sync": "node scripts/sync-books.mjs",
     "app": "node index.js",
+    "app:local": "node --import ./scripts/local-mhy.mjs index.js",
     "dev": "npx lvy app.ts",
     "view": "npx lvy app.ts --jsxp",
     "build": "lvy build",

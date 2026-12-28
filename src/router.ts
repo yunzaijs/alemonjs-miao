@@ -1,4 +1,4 @@
-import { miaoRouteRules } from '@src/constants/mihoyo';
+import { planetRule, miaoRouteRules } from '@src/constants/mihoyo';
 import { defineRouter, lazy } from 'alemonjs';
 
 export default defineRouter([
@@ -8,6 +8,10 @@ export default defineRouter([
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create'],
     handler: lazy(() => import('@src/response/mw')),
     children: [
+      { regular: miaoRouteRules.simulator, handler: lazy(() => import('@src/response/miao/simulator')) },
+      { regular: miaoRouteRules.archive, handler: lazy(() => import('@src/response/miao/archive')) },
+      { regular: miaoRouteRules.library, handler: lazy(() => import('@src/response/miao/library')) },
+      { regular: planetRule, handler: lazy(() => import('@src/response/miao/planet')) },
       {
         regular: miaoRouteRules.installMaterials,
         handler: lazy(() => import('@src/response/miao/installMaterials'))
@@ -66,6 +70,7 @@ export default defineRouter([
         handler: lazy(() => import('@src/response/miao/charWiki'))
       },
       // ─── 抽卡记录与复刻统计 ─────────────────────────────
+      { regular: miaoRouteRules.gachaLink, handler: lazy(() => import('@src/response/miao/gachaStat')) },
       {
         regular: miaoRouteRules.gachaDetail,
         handler: lazy(() => import('@src/response/miao/gachaDetail'))

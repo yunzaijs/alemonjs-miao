@@ -377,7 +377,7 @@ export default defineConfig({
       )
     },
     '/weapon-wiki': {
-      component: <WeaponWikiCard data={{ name: '雾切之回光', rarity: 5, weaponType: '单手剑' }} />
+      component: <WeaponWikiCard data={{ game: 'gs', name: '雾切之回光', type: '武器', icon: '', tags: ['五星', '单手剑'], effects: [], parts: [], info: null }} />
     },
     '/atlas': {
       component: (

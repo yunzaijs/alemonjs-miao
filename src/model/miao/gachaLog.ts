@@ -4,18 +4,6 @@
 import { getIoRedis } from '@alemonjs/db';
 import { getCharacterFace } from '@src/assets/character/index.js';
 
-// ─── Redis Keys ──────────────────────────────────────
-
-const GACHA_KEY_PREFIX = 'data:miao:gacha';
-
-function gachaListKey(uid: string, game: string, gachaType: number) {
-  return `${GACHA_KEY_PREFIX}:${game}:${uid}:${gachaType}`;
-}
-
-function gachaAuthKeyKey(uid: string) {
-  return `${GACHA_KEY_PREFIX}:authkey:${uid}`;
-}
-
 // ─── 抽卡记录数据结构 ────────────────────────────────
 
 export interface GachaItem {
@@ -44,162 +32,177 @@ export const SR_GACHA_TYPES: Record<number, string> = {
   22: '联动光锥跃迁'
 };
 
-// ─── AuthKey 管理 ────────────────────────────────────
+type Game = 'gs' | 'sr';
+type Pools = Record<number, GachaItem[]>;
+const types = (game: Game) => Object.keys(game === 'sr' ? SR_GACHA_TYPES : GS_GACHA_TYPES).map(Number);
+const endpoints = {
+  hk4e_cn: 'https://public-operation-hk4e.mihoyo.com/gacha_info/api/getGachaLog',
+  hk4e_global: 'https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getGachaLog',
+  hkrpg_cn: 'https://public-operation-hkrpg.mihoyo.com/common/gacha_record/api/getGachaLog',
+  hkrpg_global: 'https://public-operation-hkrpg-sg.hoyoverse.com/common/gacha_record/api/getGachaLog'
+};
 
-/** 从用户发送的 URL 中提取 authkey */
-export function extractAuthKey(text: string): string | null {
-  const match = text.match(/authkey=([^&]+)/);
+type Access = { game: Game; biz: keyof typeof endpoints; key: string; region: string };
 
-  if (!match) {
+export function parseGachaLink(text: string): Access | null {
+  try {
+    const url = new URL(text.trim());
+
+    if (
+      url.protocol !== 'https:' ||
+      url.username ||
+      url.password ||
+      url.port ||
+      !/(^|\.)(mihoyo\.com|hoyoverse\.com)$/.test(url.hostname) ||
+      !/gacha|warp/i.test(url.pathname)
+    ) {
+      return null;
+    }
+    const biz = url.searchParams.get('game_biz');
+
+    if (biz !== 'hk4e_cn' && biz !== 'hk4e_global' && biz !== 'hkrpg_cn' && biz !== 'hkrpg_global') {
+      return null;
+    }
+    const keys = url.searchParams.getAll('authkey');
+
+    if (keys.length !== 1 || !keys[0] || /[\s\ufffd%]/.test(keys[0])) {
+      return null;
+    }
+
+    return { game: biz.startsWith('hk4e') ? 'gs' : 'sr', key: keys[0], biz, region: url.searchParams.get('region') ?? '' };
+  } catch {
     return null;
   }
-
-  return decodeURIComponent(match[1]);
 }
 
-/** 保存 authkey 到 Redis (有效期 24 小时) */
-export async function saveAuthKey(uid: string, authkey: string): Promise<void> {
+const expired = new Error('授权失效');
+const mismatch = new Error('角色不匹配');
+const invalid = new Error('记录不完整');
+
+async function fetchPool(access: Access, uid: string, type: number, signal: AbortSignal) {
+  const items = new Map<string, GachaItem>();
+  const cursors = new Set(['0']);
+  let cursor = '0';
+
+  for (let page = 1; page <= 101; page++) {
+    const params = new URLSearchParams({
+      authkey_ver: '1',
+      sign_type: '2',
+      auth_appid: 'webview_gacha',
+      gacha_type: String(type),
+      page: String(page),
+      size: '20',
+      end_id: cursor,
+      game_biz: access.biz,
+      lang: 'zh-cn',
+      authkey: access.key
+    });
+
+    if (access.region) {
+      params.set('region', access.region);
+    }
+    const res = await fetch(endpoints[access.biz] + '?' + params, { redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]) });
+
+    if (!res.ok) {
+      throw invalid;
+    }
+    const json = (await res.json()) as { retcode: number; data?: { list?: unknown } };
+
+    if (json.retcode === -101 || json.retcode === -100) {
+      throw expired;
+    }
+    const list = json.data?.list;
+
+    if (json.retcode !== 0 || !Array.isArray(list) || list.length > 20 || (page > 100 && list.length)) {
+      throw invalid;
+    }
+    for (const row of list) {
+      if (String(row?.uid) !== uid) {
+        throw mismatch;
+      }
+      if (
+        typeof row.id !== 'string' ||
+        !/^\d+$/.test(row.id) ||
+        !row.name ||
+        typeof row.name !== 'string' ||
+        typeof row.time !== 'string' ||
+        ![3, 4, 5].includes(Number(row.rank_type))
+      ) {
+        throw invalid;
+      }
+      const pool = Number(row.gacha_type);
+
+      if (pool !== type && !(type === 301 && pool === 400)) {
+        throw invalid;
+      }
+      items.set(row.id, { id: row.id, name: row.name, time: row.time, itemType: row.item_type, rankType: Number(row.rank_type), gachaType: pool });
+    }
+    if (list.length < 20) {
+      return [...items.values()];
+    }
+    cursor = list.at(-1).id;
+    if (cursors.has(cursor)) {
+      throw invalid;
+    }
+    cursors.add(cursor);
+    await new Promise(resolve => setTimeout(resolve, 300));
+  }
+  throw invalid;
+}
+
+// 旧键只有 UID，无法可靠推断授权人，禁止从共享键自动继承记录或凭据。
+const commit = `
+if (redis.call('GET',KEYS[1]) or '')~=ARGV[1] or (redis.call('GET',KEYS[2]) or '')~=ARGV[2] then return 0 end
+redis.call('SET',KEYS[1],ARGV[3])
+if ARGV[4]~='' then redis.call('SETEX',KEYS[2],86400,ARGV[4]) end
+return 1`;
+
+export async function queryGacha(userId: string, uid: string, game: Game, access?: Access, pool?: number) {
   const redis = getIoRedis();
+  const scope = 'data:miao:gacha:v2:' + encodeURIComponent(userId) + ':' + game + ':' + uid;
+  const auth = scope + ':auth';
+  const [raw, saved] = await redis.mget(scope, auth);
+  const pools: Pools = raw ? JSON.parse(raw) : {};
+  const credential: Access | undefined = access ?? (saved ? JSON.parse(saved) : undefined);
 
-  await redis.setex(gachaAuthKeyKey(uid), 86400, authkey);
-}
+  if (!credential) {
+    return { pools, notice: raw ? '已保存的记录 · 私聊发送新链接可更新' : '' };
+  }
+  if (credential.game !== game || !Object.hasOwn(endpoints, credential.biz)) {
+    return { pools, notice: '链接游戏不匹配' };
+  }
+  try {
+    const next = { ...pools };
+    const signal = AbortSignal.timeout(90000);
+    let count = 0;
 
-/** 读取 authkey */
-export function getAuthKey(uid: string): Promise<string | null> {
-  const redis = getIoRedis();
+    for (const type of pool && !access ? [pool] : types(game)) {
+      const incoming = await fetchPool(credential, uid, type, signal);
 
-  return redis.get(gachaAuthKeyKey(uid));
-}
+      count += incoming.length;
+      const merged = new Map((pools[type] ?? []).map(item => [item.id, item]));
 
-// ─── 抽卡记录 API ────────────────────────────────────
+      for (const item of incoming) {
+        merged.set(item.id, item);
+      }
+      next[type] = [...merged.values()].sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1));
+    }
+    if (!count) {
+      return { pools, notice: access ? '链接中没有可核对角色的记录，未导入' : '查询范围内暂无新记录' };
+    }
+    const ok = await redis.eval(commit, 2, scope, auth, raw ?? '', saved ?? '', JSON.stringify(next), access ? JSON.stringify(access) : '');
 
-const GS_GACHA_API = 'https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getGachaLog';
-const SR_GACHA_API = 'https://api-os-takumi.mihoyo.com/common/gacha_record/api/getGachaLog';
-
-interface GachaLogResponse {
-  retcode: number;
-  message: string;
-  data: {
-    page: string;
-    size: string;
-    list: {
-      uid: string;
-      gacha_type: string;
-      item_id: string;
-      count: string;
-      time: string;
-      name: string;
-      lang: string;
-      item_type: string;
-      rank_type: string;
-      id: string;
-    }[];
-    region: string;
-    region_time_zone: number;
-  } | null;
-}
-
-/** 从 API 拉取抽卡记录 (单页) */
-async function fetchGachaPage(authkey: string, gachaType: number, endId: string, game: string): Promise<GachaItem[]> {
-  const baseUrl = game === 'sr' ? SR_GACHA_API : GS_GACHA_API;
-  const gameBiz = game === 'sr' ? 'hkrpg_global' : 'hk4e_global';
-
-  const params = new URLSearchParams({
-    authkey_ver: '1',
-    sign_type: '2',
-    auth_appid: 'webview_gacha',
-    gacha_type: String(gachaType),
-    page: '1',
-    size: '20',
-    end_id: endId,
-    game_biz: gameBiz,
-    lang: 'zh-cn',
-    authkey
-  });
-
-  const url = `${baseUrl}?${params.toString()}`;
-
-  const resp = await fetch(url);
-  const json = (await resp.json()) as GachaLogResponse;
-
-  if (json.retcode !== 0 || !json.data) {
-    if (json.retcode === -101) {
-      throw new Error('authkey 已过期，请重新获取');
+    if (!ok) {
+      return { pools: JSON.parse((await redis.get(scope)) ?? '{}') as Pools, notice: '记录已变化，已读取最新存档' };
     }
 
-    throw new Error(json.message || `API 错误: ${json.retcode}`);
+    return { pools: next, notice: access ? '已导入当前角色的抽卡记录' : '' };
+  } catch (error) {
+    const reason = error === expired ? '授权已过期，请私聊发送新链接' : error === mismatch ? '链接角色与当前 UID 不一致' : '抽卡查询未完成，请稍后重试';
+
+    return { pools, notice: reason + (raw ? ' · 保留上次记录' : '') };
   }
-
-  return json.data.list.map(item => ({
-    id: item.id,
-    name: item.name,
-    itemType: item.item_type,
-    rankType: Number(item.rank_type),
-    gachaType: Number(item.gacha_type),
-    time: item.time
-  }));
 }
-
-/** 获取某个卡池的全部记录 (分页拉取) */
-export async function fetchAllGachaLogs(authkey: string, gachaType: number, game: string): Promise<GachaItem[]> {
-  const allItems: GachaItem[] = [];
-  let endId = '0';
-
-  for (let i = 0; i < 100; i++) {
-    const page = await fetchGachaPage(authkey, gachaType, endId, game);
-
-    if (page.length === 0) {
-      break;
-    }
-    allItems.push(...page);
-    endId = page[page.length - 1].id;
-
-    // 限速: 每页间隔 300ms
-    await new Promise(r => setTimeout(r, 300));
-  }
-
-  return allItems;
-}
-
-// ─── Redis 存储 ──────────────────────────────────────
-
-/** 保存抽卡记录到 Redis */
-export async function saveGachaLogs(uid: string, game: string, gachaType: number, items: GachaItem[]): Promise<void> {
-  const redis = getIoRedis();
-  const key = gachaListKey(uid, game, gachaType);
-
-  // 合并已有数据 (去重)
-  const existing = await loadGachaLogs(uid, game, gachaType);
-  const idSet = new Set(existing.map(e => e.id));
-  const merged = [...existing];
-
-  for (const item of items) {
-    if (!idSet.has(item.id)) {
-      merged.push(item);
-      idSet.add(item.id);
-    }
-  }
-
-  // 按 ID 降序排列 (新的在前)
-  merged.sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1));
-
-  // 存储，不设过期时间（永久保存）
-  await redis.set(key, JSON.stringify(merged));
-}
-
-/** 读取 Redis 中的抽卡记录 */
-export async function loadGachaLogs(uid: string, game: string, gachaType: number): Promise<GachaItem[]> {
-  const redis = getIoRedis();
-  const key = gachaListKey(uid, game, gachaType);
-  const raw = await redis.get(key);
-
-  if (!raw) {
-    return [];
-  }
-
-  return JSON.parse(raw) as GachaItem[];
-}
-
 // ─── 数据分析 ────────────────────────────────────────
 
 export interface GachaAnalysis {
@@ -218,6 +221,7 @@ export interface GachaAnalysis {
     name: string;
     count: number; // 本次花了多少抽
     time: string;
+    itemType?: string;
     faceImg?: string;
     rarity: number;
   }[];
@@ -250,6 +254,7 @@ export function analyzeGacha(items: GachaItem[], gachaType: number, game: string
         name: item.name,
         count: countSinceLast,
         time: item.time,
+        itemType: item.itemType,
         faceImg: getCharacterFace(game as 'gs' | 'sr', item.name),
         rarity: 5
       });
@@ -282,34 +287,40 @@ export function analyzeGacha(items: GachaItem[], gachaType: number, game: string
   };
 }
 
-/** 获取全部卡池的汇总统计 */
-export async function analyzeAllGacha(
-  uid: string,
-  game: string
-): Promise<{
-  analyses: GachaAnalysis[];
-  totalCount: number;
-  totalFive: number;
-  totalFour: number;
-}> {
-  const types = game === 'sr' ? [11, 12, 1] : [301, 302, 200, 500];
-  const analyses: GachaAnalysis[] = [];
-  let totalCount = 0;
-  let totalFive = 0;
-  let totalFour = 0;
+type Icon = { name: string; icon?: string };
+type Gallery = 'gs' | 'sr' | 'weapon' | 'lightCone';
+export async function prepareGachaArt(analyses: GachaAnalysis[], game: Game, prepare: (items: Icon[], kind: Gallery) => Promise<void>) {
+  const groups = new Map<Gallery, Map<string, Icon>>();
+  const targets = new Map<GachaAnalysis['fiveStarList'][number], Icon>();
 
-  for (const t of types) {
-    const items = await loadGachaLogs(uid, game, t);
+  for (const analysis of analyses) {
+    for (const item of analysis.fiveStarList.slice(0, 12)) {
+      if (item.faceImg) {
+        continue;
+      }
+      const kind = item.itemType === '武器' ? 'weapon' : item.itemType === '光锥' ? 'lightCone' : game;
+      const batch = groups.get(kind) ?? new Map<string, Icon>();
+      const icon = batch.get(item.name) ?? { name: item.name };
 
-    if (items.length > 0) {
-      const analysis = analyzeGacha(items, t, game);
-
-      analyses.push(analysis);
-      totalCount += analysis.totalCount;
-      totalFive += analysis.fiveStarCount;
-      totalFour += analysis.fourStarCount;
+      batch.set(item.name, icon);
+      groups.set(kind, batch);
+      targets.set(item, icon);
     }
   }
+  await Promise.allSettled([...groups].map(([kind, batch]) => prepare([...batch.values()], kind)));
+  for (const [item, entry] of targets) {
+    item.faceImg = entry.icon;
+  }
+}
 
-  return { analyses, totalCount, totalFive, totalFour };
+/** 获取全部卡池的汇总统计 */
+export function analyzeAllGacha(pools: Pools, game: Game, pool?: number) {
+  const analyses = (pool ? [pool] : types(game)).filter(t => pools[t]?.length).map(t => analyzeGacha(pools[t], t, game));
+
+  return {
+    analyses,
+    totalCount: analyses.reduce((sum, a) => sum + a.totalCount, 0),
+    totalFive: analyses.reduce((sum, a) => sum + a.fiveStarCount, 0),
+    totalFour: analyses.reduce((sum, a) => sum + a.fourStarCount, 0)
+  };
 }

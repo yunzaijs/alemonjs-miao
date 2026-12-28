@@ -235,7 +235,7 @@ export async function resetRank(guildId: string, charId: number | null): Promise
   const boards = ['mark', 'crit'].map(type => `${RANK_PREFIX}:${guildId}:${type}:`);
   const pattern = `${RANK_PREFIX}:${guildId}:*`;
   let cursor = '0';
-  let totalDeleted = 0;
+  let totalDeleted = await redis.del('data:alemonjs-miao:planet:rank:' + guildId);
 
   do {
     const [nextCursor, keys] = await redis.scan(cursor, 'MATCH', pattern, 'COUNT', 100);
