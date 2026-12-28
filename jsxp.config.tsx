@@ -1,4 +1,3 @@
-import AbyssCard from '@src/img/views/AbyssCard';
 import AbyssStatCard from '@src/img/views/AbyssStatCard';
 import AbyssUsageCard from '@src/img/views/AbyssUsageCard';
 import AdminSettingsCard from '@src/img/views/AdminSettingsCard';
@@ -6,23 +5,16 @@ import ArtifactListCard from '@src/img/views/ArtifactListCard';
 import AtlasCard from '@src/img/views/AtlasCard';
 import AvatarCard from '@src/img/views/AvatarCard';
 import BannerCard from '@src/img/views/BannerCard';
-import CalendarCard from '@src/img/views/CalendarCard';
 import CharMaterialCard from '@src/img/views/CharMaterialCard';
 import CharWikiCard from '@src/img/views/CharWikiCard';
 import GachaDetailCard from '@src/img/views/GachaDetailCard';
 import GachaStatCard from '@src/img/views/GachaStatCard';
 import GroupTopCard from '@src/img/views/GroupTopCard';
-import HardChallengeCard from '@src/img/views/HardChallengeCard';
-import MaterialCard from '@src/img/views/MaterialCard';
 import MiaoHelp from '@src/img/views/MiaoHelp';
 import ProfileDetailCard from '@src/img/views/ProfileDetailCard';
 import ProfileListCard from '@src/img/views/ProfileListCard';
 import RankListCard from '@src/img/views/RankListCard';
-import RoleCombatCard from '@src/img/views/RoleCombatCard';
-import TrainingStatCard from '@src/img/views/TrainingStatCard';
-import UidCard from '@src/img/views/UidCard';
 import VersionCard from '@src/img/views/VersionCard';
-import WeaponCard from '@src/img/views/WeaponCard';
 import WeaponWikiCard from '@src/img/views/WeaponWikiCard';
 import { defineConfig } from 'jsxp';
 import React from 'react';
@@ -31,125 +23,6 @@ export default defineConfig({
   routes: {
     '/miao-help': {
       component: <MiaoHelp />
-    },
-    '/calendar': {
-      component: (
-        <CalendarCard
-          data={{
-            game: 'gs',
-            gameName: '原神',
-            rows: [
-              [
-                {
-                  id: 1,
-                  title: '「杯装之诗」祈愿 · 角色活动祈愿',
-                  type: 'character',
-                  banner: '',
-                  icon: '',
-                  startTime: '2025-01-01 10:00',
-                  endTime: '2025-01-21 17:59',
-                  isActive: true,
-                  remaining: '剩余 10天',
-                  left: 10,
-                  width: 45,
-                  label: '01-21 17:59 (10天后结束)',
-                  sort: 1
-                }
-              ],
-              [
-                {
-                  id: 2,
-                  title: '「神铸赋形」祈愿 · 武器活动祈愿',
-                  type: 'weapon',
-                  banner: '',
-                  icon: '',
-                  startTime: '2025-01-01 10:00',
-                  endTime: '2025-01-21 17:59',
-                  isActive: true,
-                  remaining: '剩余 10天',
-                  left: 10,
-                  width: 45,
-                  label: '01-21 17:59 (10天后结束)',
-                  sort: 3
-                }
-              ],
-              [
-                {
-                  id: 3,
-                  title: '「迷城战线」限时活动',
-                  type: 'activity',
-                  banner: '',
-                  icon: '',
-                  startTime: '2025-01-05 10:00',
-                  endTime: '2025-01-15 03:59',
-                  isActive: true,
-                  remaining: '剩余 5天',
-                  left: 20,
-                  width: 30,
-                  label: '01-15 03:59 (5天后结束)',
-                  sort: 5
-                },
-                {
-                  id: 4,
-                  title: '「星辰归位」活动',
-                  type: 'activity',
-                  banner: '',
-                  icon: '',
-                  startTime: '2025-01-16 10:00',
-                  endTime: '2025-01-25 03:59',
-                  isActive: false,
-                  remaining: '6天后开始',
-                  left: 55,
-                  width: 25,
-                  label: '01-16 10:00 (6天后开始)',
-                  sort: 5
-                }
-              ]
-            ],
-            abyssRows: [
-              {
-                id: 0,
-                title: '「深境螺旋」· 1月',
-                type: 'abyss',
-                banner: '',
-                icon: '',
-                startTime: '2025-01-01 04:00',
-                endTime: '2025-01-16 03:59',
-                isActive: true,
-                remaining: '剩余 6天',
-                left: 5,
-                width: 40,
-                label: '01-16 03:59 (6天后结束)',
-                sort: 0
-              }
-            ],
-            dateList: [
-              {
-                month: 1,
-                dates: [
-                  { day: 3, weekday: '五' },
-                  { day: 4, weekday: '六' },
-                  { day: 5, weekday: '日' },
-                  { day: 6, weekday: '一' },
-                  { day: 7, weekday: '二' },
-                  { day: 8, weekday: '三' },
-                  { day: 9, weekday: '四' },
-                  { day: 10, weekday: '五' },
-                  { day: 11, weekday: '六' },
-                  { day: 12, weekday: '日' },
-                  { day: 13, weekday: '一' },
-                  { day: 14, weekday: '二' },
-                  { day: 15, weekday: '三' }
-                ]
-              }
-            ],
-            nowDate: 10,
-            nowLeft: 55,
-            nowTime: '2025-01-10 14:30',
-            now: '2025/1/10 14:30:00'
-          }}
-        />
-      )
     },
     '/profile-list': {
       component: (
@@ -258,32 +131,6 @@ export default defineConfig({
         />
       )
     },
-    '/abyss': {
-      component: (
-        <AbyssCard
-          data={{
-            uid: '100000001',
-            game: 'gs',
-            schedule_id: 1,
-            start_time: '2026-03-01',
-            end_time: '2026-03-15',
-            total_battle_times: 24,
-            total_win_times: 24,
-            max_floor: '12-3',
-            total_star: 36,
-            is_unlock: true,
-            reveal_rank: [{ id: 10000002, icon: '', rarity: 5, level: 90, value: 32 }],
-            damage_rank: [{ id: 10000046, icon: '', rarity: 5, level: 90, value: 286745 }],
-            take_damage_rank: [{ id: 10000030, icon: '', rarity: 5, level: 90, value: 18204 }],
-            defeat_rank: [{ id: 10000002, icon: '', rarity: 5, level: 90, value: 120 }],
-            energy_skill_rank: [{ id: 10000031, icon: '', rarity: 4, level: 80, value: 45 }],
-            normal_skill_rank: [{ id: 10000046, icon: '', rarity: 5, level: 90, value: 88 }],
-            floors: [],
-            period: '本期'
-          }}
-        />
-      )
-    },
     '/abyss-stat': {
       component: (
         <AbyssStatCard
@@ -366,9 +213,8 @@ export default defineConfig({
           data={{
             uid: '100000001',
             game: 'gs',
-            title: '角色卡片',
-            avatars: [
-              {
+            title: '戳一戳',
+            avatar: {
                 id: 10000002,
                 name: '神里绫华',
                 element: '冰',
@@ -380,7 +226,6 @@ export default defineConfig({
                 icon: '',
                 image: ''
               }
-            ]
           }}
         />
       )
@@ -503,33 +348,6 @@ export default defineConfig({
         />
       )
     },
-    '/hard-challenge': {
-      component: (
-        <HardChallengeCard
-          data={{
-            uid: '100000001',
-            has_data: true,
-            best: { difficulty: 4, second: 180, has_data: true },
-            challs: [
-              {
-                name: '幽境危战 第一关',
-                monster: { level: 100, icon: '', desc: ['遗迹守卫'] },
-                second: 60,
-                avatars: [
-                  { avatar_id: 10000002, name: '神里绫华', level: 90, rarity: 5, rank: 6 },
-                  { avatar_id: 10000046, name: '胡桃', level: 90, rarity: 5, rank: 1 }
-                ],
-                best_avatars: [{ avatar_id: 10000002, dps: 286745 }]
-              }
-            ],
-            schedule: { start_time: '2026-03-01', end_time: '2026-03-15' }
-          }}
-        />
-      )
-    },
-    '/material': {
-      component: <MaterialCard data={{ game: 'gs', weekday: 1, dayLabel: '周一' }} />
-    },
     '/rank-list': {
       component: (
         <RankListCard
@@ -546,129 +364,6 @@ export default defineConfig({
         />
       )
     },
-    '/role-combat': {
-      component: (
-        <RoleCombatCard
-          data={{
-            uid: '100000001',
-            has_data: true,
-            has_detail_data: true,
-            data: [
-              {
-                detail: {
-                  rounds_data: [
-                    {
-                      avatars: [
-                        { avatar_id: 10000002, avatar_type: 1, name: '神里绫华', element: '冰', level: 90, rarity: 5 }
-                      ],
-                      choice_cards: [{ name: '增幅', desc: '暴击伤害+40%' }],
-                      buffs: [{ name: '祝福', desc: '攻击力+20%' }],
-                      round_id: 1,
-                      is_get_medal: true
-                    }
-                  ],
-                  detail_stat: { difficulty_id: 1, max_round_id: 5, avatar_bonus_num: 2, rent_cnt: 0 },
-                  backup_avatars: [{ avatar_id: 10000046, name: '胡桃', level: 90, rarity: 5 }]
-                },
-                stat: { difficulty_id: 1, max_round_id: 5, heresy_count: 3, avatar_bonus_num: 2, rent_cnt: 0, coin_num: 1000 },
-                schedule: {
-                  start_time: 1711900800,
-                  end_time: 1713110400,
-                  schedule_type: 1,
-                  schedule_id: 1,
-                  start_date_time: { year: '2026', month: '03', day: '01' },
-                  end_date_time: { year: '2026', month: '03', day: '15' }
-                }
-              }
-            ]
-          }}
-        />
-      )
-    },
-    '/training-stat': {
-      component: (
-        <TrainingStatCard
-          data={{
-            game: 'gs',
-            uid: '100000001',
-            nickname: '旅行者',
-            avatars: [
-              {
-                id: 10000002,
-                name: '神里绫华',
-                abbr: '绫华',
-                element: '冰',
-                rarity: 5,
-                level: 90,
-                cons: 6,
-                fetter: 10,
-                icon: '',
-                sideIcon: '',
-                weapon: { name: '雾切之回光', icon: '', level: 90, rarity: 5, affix: 1 }
-              },
-              {
-                id: 10000031,
-                name: '菲谢尔',
-                abbr: '皇女',
-                element: '雷',
-                rarity: 4,
-                level: 80,
-                cons: 4,
-                fetter: 10,
-                icon: '',
-                sideIcon: ''
-              }
-            ]
-          }}
-        />
-      )
-    },
-    '/uid': {
-      component: (
-        <UidCard
-          data={{
-            uid: '100000001',
-            game: 'gs',
-            nickname: '旅行者',
-            level: 60,
-            isSelfCk: true,
-            stats: {
-              activeDay: 730,
-              achievement: 820,
-              wayPoint: 306,
-              avatar: 52,
-              avatar5: 18,
-              goldCount: 45,
-              commonChest: 2200,
-              exquisiteChest: 1100,
-              preciousChest: 500,
-              luxuriousChest: 200,
-              magicChest: 80
-            },
-            exploration: [
-              { name: '蒙德', pct: 100 },
-              { name: '龙脊雪山', pct: 98 },
-              { name: '璃月', pct: 100 },
-              { name: '层岩巨渊', pct: 88 },
-              { name: '稻妻', pct: 96 },
-              { name: '渊下宫', pct: 72 },
-              { name: '须弥', pct: 95 },
-              { name: '枫丹', pct: 85 }
-            ],
-            avatars: [
-              { id: 10000002, name: '神里绫华', element: '冰', level: 90, rarity: 5, cons: 2, fetter: 10, icon: '' },
-              { id: 10000003, name: '琴', element: '风', level: 90, rarity: 5, cons: 1, fetter: 10, icon: '' },
-              { id: 10000005, name: '旅行者', element: '风', level: 90, rarity: 5, cons: 6, fetter: 10, icon: '' },
-              { id: 10000042, name: '刻晴', element: '雷', level: 80, rarity: 5, cons: 0, fetter: 8, icon: '' },
-              { id: 10000041, name: '莫娜', element: '水', level: 80, rarity: 5, cons: 1, fetter: 7, icon: '' },
-              { id: 10000032, name: '班尼特', element: '火', level: 80, rarity: 4, cons: 5, fetter: 10, icon: '' },
-              { id: 10000031, name: '菲谢尔', element: '雷', level: 70, rarity: 4, cons: 6, fetter: 10, icon: '' },
-              { id: 10000014, name: '芭芭拉', element: '水', level: 70, rarity: 4, cons: 4, fetter: 6, icon: '' }
-            ]
-          }}
-        />
-      )
-    },
     '/version': {
       component: (
         <VersionCard
@@ -677,32 +372,6 @@ export default defineConfig({
             version: '1.0.0',
             author: 'Miao',
             description: 'AlemonJS Edition'
-          }}
-        />
-      )
-    },
-    '/weapon': {
-      component: (
-        <WeaponCard
-          data={{
-            uid: '100000001',
-            avatars: [
-              {
-                id: 10000002,
-                name: '神里绫华',
-                rarity: 5,
-                icon: '',
-                weapon: { id: 11505, name: '雾切之回光', type: 1, rarity: 5, level: 90, promote_level: 6, affix_level: 1, icon: '' }
-              },
-              {
-                id: 10000046,
-                name: '胡桃',
-                rarity: 5,
-                icon: '',
-                weapon: { id: 13501, name: '护摩之杖', type: 3, rarity: 5, level: 90, promote_level: 6, affix_level: 1, icon: '' }
-              }
-            ],
-            filterText: ''
           }}
         />
       )

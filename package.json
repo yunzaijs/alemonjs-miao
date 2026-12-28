@@ -4,12 +4,19 @@
   "description": "mhy-miao",
   "author": "ningmengchongshui",
   "type": "module",
+  "files": [
+    "lib",
+    "README.md",
+    "LICENSE",
+    ".puppeteerrc.cjs"
+  ],
   "main": "./lib/index.js",
   "exports": {
     ".": "./lib/index.js",
     "./package": "./package.json"
   },
   "scripts": {
+    "test": "yarn build && node --test tests/*.test.mjs",
     "app": "node index.js",
     "dev": "npx lvy app.ts",
     "view": "npx lvy app.ts --jsxp",
@@ -26,6 +33,9 @@
     "isomorphic-git": "^1.37.4",
     "dayjs": "^1.11.13",
     "jsxp": "^1.3.0"
+  },
+  "peerDependencies": {
+    "alemonjs-mhy": "^1.0.0-rc.2"
   },
   "devDependencies": {
     "alemonjs-mhy": "^1.0.0-rc.2",

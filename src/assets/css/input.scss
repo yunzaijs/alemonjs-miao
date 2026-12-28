@@ -146,7 +146,6 @@ body.folio {
   .identity,
   .pair,
   .line,
-  .party,
   .tags,
   .equip,
   .gear {
@@ -240,8 +239,7 @@ body.folio {
   .line > :last-child {
     margin-left: auto;
   }
-  .metrics,
-  .minis {
+  .metrics {
     display: flex;
     align-items: stretch;
     text-align: center;
@@ -253,8 +251,7 @@ body.folio {
     border-radius: var(--radius);
     font-size: 17px;
   }
-  .metrics > div,
-  .minis > div {
+  .metrics > div {
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -278,21 +275,7 @@ body.folio {
     background: linear-gradient(transparent 50px, var(--page) 50px);
     padding-top: 0;
   }
-  .minis {
-    gap: 10px;
-    margin-top: 14px;
-  }
-  .minis > div {
-    background: var(--paper);
-    border-radius: 8px;
-    padding: 10px 0;
-    font-size: 16px;
-  }
-  .minis b {
-    font-size: 24px;
-  }
   .face,
-  .sigil,
   .vacant {
     --d: 58px;
     display: inline-grid;
@@ -340,18 +323,12 @@ body.folio {
     border-radius: 8px;
     box-shadow: none;
   }
-  .identity .face,
-  .sigil {
+  .identity .face {
     --d: 92px;
     background: #dfc49c;
     box-shadow:
       0 0 0 3px #fff9,
       0 0 0 6px #b89267;
-  }
-  .sigil {
-    background: radial-gradient(ellipse at top, #638bae, #213552);
-    border: 4px double #eed4a7;
-    color: #ffe4b1;
   }
   .identity .face img {
     border: 2px solid white;
@@ -555,11 +532,6 @@ body.folio {
       border-radius: 4px;
       font-size: 18px;
     }
-    .areas > div {
-      color: white;
-      background: linear-gradient(125deg, #404040, #252525);
-      border: 4px solid #090909;
-    }
     .gauge {
       background: #111;
     }
@@ -572,38 +544,29 @@ body.folio {
 // Account and equipment
 .folio {
   .roster,
-  .collection-grid,
   .pull-icons,
-  .tier > div,
-  .heroes {
+  .tier > div {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
     gap: 20px 10px;
     text-align: center;
   }
   .roster .face,
-  .collection-grid .face,
   .tier .face,
   .pull-icons .face {
     --d: 74px;
     margin: 6px auto 10px;
   }
   .roster strong,
-  .roster b:not(.face b),
-  .collection-grid strong {
+  .roster b:not(.face b) {
     display: block;
     font-size: 17px;
   }
   .roster b:not(.face b) {
     color: var(--ink);
   }
-  .areas,
   .relics,
-  .arsenal,
   .ownership-grid,
-  .charts,
-  .acts,
-  .wishes,
   .stats,
   .commands,
   .index,
@@ -612,55 +575,19 @@ body.folio {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
-  :is(.arsenal, .ownership-grid, .acts, .relics, .charts) > * + * {
+  :is(.ownership-grid, .relics) > * + * {
     margin-top: 0;
   }
-  .areas > div {
-    background:
-      linear-gradient(100deg, #133955d9, #1677ab8a),
-      var(--scene) right/cover;
-    color: white;
-    padding: 24px 22px;
-    border-radius: 10px;
-    outline: 1px solid #fff4;
-    outline-offset: -7px;
-  }
-  .areas strong,
-  .areas b {
-    color: white;
-    font-size: 21px;
-  }
-  .areas .gauge {
-    background: #12263a77;
-    margin-top: 16px;
-  }
-  .areas .gauge > div {
-    background: #a7e4ff;
-  }
-  .areas > div:nth-child(even) {
-    background-position: left center;
-  }
-  &[data-game='sr'] .areas > div {
-    background:
-      linear-gradient(90deg, #211e2eee, #48311c80),
-      var(--scene) right/cover;
-  }
-  &[data-game='sr'] .areas .gauge > div {
-    background: #ffd89b;
-  }
-  &[data-game='zzz'] .areas {
-    grid-template-columns: 1fr;
-  }
-  &[data-game='zzz'] :is(.roster, .collection-grid) {
+  &[data-game='zzz'] .roster {
     grid-template-columns: repeat(5, 1fr);
   }
-  &[data-game='zzz'] :is(.roster, .collection-grid) > div {
+  &[data-game='zzz'] .roster > div {
     background: #0b0b0c;
     border: 3px solid #404040;
     border-radius: 14px;
     padding: 3px 3px 9px;
   }
-  &[data-game='zzz'] :is(.roster, .collection-grid) .face {
+  &[data-game='zzz'] .roster .face {
     --d: 116px;
     margin: 3px auto 8px;
   }
@@ -772,30 +699,6 @@ body.folio {
   .matrix .face {
     --d: 44px;
   }
-  .charts .paper {
-    display: grid;
-    align-content: space-evenly;
-    height: 298px;
-  }
-  .bar {
-    display: grid;
-    align-items: center;
-    grid-template-columns: 72px auto 30px;
-    font-size: 17px;
-  }
-  .bar b {
-    text-align: right;
-  }
-  .charts section + section .gauge > div {
-    background: linear-gradient(90deg, #475774, #899db7);
-  }
-  &.training .line {
-    display: grid;
-    grid-template-columns: 56px 1.2fr 68px 85px 1.4fr;
-  }
-  &.training .line small {
-    text-align: right;
-  }
   .portrait-stage {
     position: relative;
     display: grid;
@@ -825,166 +728,9 @@ body.folio {
     outline: 1px solid #f7e7ba;
     outline-offset: 12px;
   }
-  .collection-grid {
-    grid-template-columns: repeat(5, 1fr);
-  }
-  .collection-grid > div {
-    background: var(--paper);
-    border-radius: 9px;
-    padding: 0 0 10px;
-  }
-  .collection-grid .face {
-    --d: 100%;
-    aspect-ratio: 1;
-    height: auto;
-    display: grid;
-    margin: 0 0 10px;
-    font-size: 28px;
-    border-bottom-right-radius: 26px;
-  }
-  .collection-grid .face b {
-    right: 5px;
-    bottom: 5px;
-  }
-  .arsenal .paper {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-  }
-  .arsenal .square {
-    --d: 98px;
-  }
-  .arsenal .pair {
-    font-size: 15px;
-    margin-top: 8px;
-  }
-  .arsenal .pair .face {
-    --d: 28px;
-  }
-  .arsenal strong {
-    display: block;
-  }
-  .armory b {
-    display: block;
-  }
 }
 
-// Challenge reports
-body.folio.battle[data-game] {
-  --page: #1c1c34;
-  --ink: #fffbf0;
-  --soft: #d1ccda;
-  --paper: #ffffff0d;
-  --accent: #ffe0a0;
-  --line: #e8d6ba38;
-  --gold: #f4d594;
-  main {
-    background: radial-gradient(ellipse at 80% 0%, #522c6199, transparent 60%), linear-gradient(155deg, #203653, #1c1933);
-  }
-  .cover {
-    background:
-      linear-gradient(175deg, #17224255, #202037),
-      var(--scene) right/cover;
-  }
-  article {
-    background: transparent;
-    padding-top: 24px;
-  }
-  article:has(> .metrics:first-child) {
-    padding-top: 0;
-    background: none;
-  }
-  .metrics {
-    background: linear-gradient(120deg, #272239, #423554);
-    border: 1px solid var(--line);
-    box-shadow: 0 8px 30px #07041540;
-  }
-  .metrics b {
-    color: var(--accent);
-  }
-  .heroes {
-    grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
-  }
-  .heroes small {
-    margin-top: 8px;
-  }
-  .party {
-    justify-content: center;
-  }
-  .party .face {
-    --d: 51px;
-  }
-  .party + small {
-    margin-top: 12px;
-    text-align: center;
-  }
-  .floors .line {
-    justify-content: space-between;
-    gap: 8px;
-    padding: 19px 4px;
-  }
-  .floors .line > :last-child {
-    margin-left: 0;
-  }
-  .floors .line > div:first-child small {
-    color: var(--accent);
-  }
-  .empty {
-    background: radial-gradient(ellipse at bottom, #7e6d9f36, transparent 65%);
-    border: 1px solid var(--line);
-    min-height: 315px;
-    align-content: center;
-  }
-  &.danger main {
-    background: linear-gradient(150deg, #573450, #211634 54%, #282048);
-  }
-  .encounter {
-    display: grid;
-    grid-template-columns: 135px 1fr;
-    gap: 20px;
-    align-items: center;
-  }
-  .boss {
-    text-align: center;
-    font-size: 17px;
-    border-right: 1px solid var(--line);
-    padding-right: 18px;
-  }
-  .boss img {
-    max-height: 120px;
-    margin: auto;
-  }
-  .encounter .party {
-    justify-content: space-evenly;
-  }
-  .encounter .party > div {
-    text-align: center;
-    flex: 1;
-  }
-  .encounter small {
-    font-size: 15px;
-    margin: 10px 0;
-  }
-  .encounter .row {
-    border-top: 1px dashed var(--line);
-    padding-top: 8px;
-  }
-  &.theatre main {
-    background: radial-gradient(ellipse at top, #6c405a, transparent 65%), linear-gradient(145deg, #322638, #241b2f);
-  }
-  .playbill {
-    background: #ffffff0e;
-    border-block: 1px solid var(--line);
-    padding: 14px 20px;
-  }
-  .acts {
-    text-align: center;
-  }
-  .acts h3 {
-    margin-bottom: 20px;
-    color: var(--gold);
-  }
-}
+// Community reports
 .folio {
   .ownership-grid .paper {
     display: flex;
@@ -1077,7 +823,7 @@ body.folio.battle[data-game] {
   }
 }
 
-// Wishes, timeline and calendar
+// Wishes and reruns
 .folio {
   .pull-icons {
     margin-top: 12px;
@@ -1171,164 +917,6 @@ body.folio.battle[data-game] {
   &.rerun .line b {
     width: 98px;
     text-align: right;
-  }
-  .planner {
-    padding: 22px;
-  }
-  .wish,
-  .event {
-    background: var(--row);
-    padding: 16px;
-    border: 1px solid var(--line);
-    border-left: 5px solid var(--gold);
-  }
-  .wish b {
-    display: block;
-    font-size: 17px;
-    margin: 4px 0;
-  }
-  .wish img {
-    width: 100%;
-    height: 104px;
-    object-fit: cover;
-    object-position: center;
-    border-radius: 5px;
-    margin: 10px 0;
-  }
-  .wish .wish-icon {
-    width: 78px;
-    height: 78px;
-    object-fit: contain;
-  }
-  .event {
-    display: grid;
-    grid-template-columns: 1fr 165px;
-    gap: 8px;
-    align-items: center;
-  }
-  .event + .event {
-    margin-top: 8px;
-  }
-  .event img {
-    width: 62px;
-    height: 62px;
-    object-fit: contain;
-  }
-  .event b {
-    text-align: center;
-    border-left: 1px dashed var(--line);
-    font-size: 17px;
-  }
-  .event.later {
-    border-left-color: #aaa;
-  }
-  .event.later b {
-    color: var(--soft);
-  }
-  .dates {
-    padding: 12px 0;
-  }
-  .date-head {
-    display: flex;
-    margin-bottom: 10px;
-  }
-  .date-head span {
-    flex: 1;
-    text-align: center;
-  }
-  .date-head .today {
-    color: var(--accent);
-    font-weight: 700;
-  }
-  .time-lane {
-    position: relative;
-    height: 38px;
-  }
-  .time-lane div {
-    position: absolute;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 15px;
-    line-height: 31px;
-    background: var(--tint);
-    border-left: 3px solid var(--gold);
-    padding: 0 6px;
-  }
-  .time-lane .lane-character {
-    background: #c5975136;
-  }
-  .time-lane .lane-weapon {
-    background: #8864b630;
-  }
-  .dates i {
-    position: absolute;
-    top: 77px;
-    bottom: 12px;
-    width: 2px;
-    background: var(--accent);
-    opacity: 0.7;
-  }
-  &[data-game='sr'] .planner {
-    padding-top: 38px;
-    margin-top: 15px;
-  }
-  &[data-game='sr'] .planner.paper:before {
-    border: 0;
-    z-index: 1;
-    height: 38px;
-    top: -16px;
-    left: 0;
-    width: 100%;
-    clip-path: none;
-    background: radial-gradient(ellipse 9px 19px at center, #fff 55%, #898989 90%, transparent) center/104px 100%;
-  }
-  &[data-game='sr'] .wishes {
-    grid-template-columns: 1fr;
-    gap: 9px;
-  }
-  &[data-game='sr'] .wish {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 4px 12px;
-    align-items: center;
-  }
-  &[data-game='sr'] .wish img:not(.wish-icon) {
-    grid-column: 1/-1;
-    height: 140px;
-  }
-  &[data-game='sr'] .wish:has(.wish-icon) {
-    grid-template-columns: 76px 1fr auto;
-    .wish-icon {
-      grid-area: 1 / 1 / 3 / 2;
-      width: 68px;
-      height: 68px;
-      margin: 0;
-      object-fit: cover;
-    }
-    small {
-      grid-column: 2 / -1;
-    }
-  }
-  &[data-game='sr'] .planner section {
-    padding: 14px;
-    background: #faf8f5;
-    border: 1px solid var(--line);
-    clip-path: polygon(0 0, 97% 0, 100% 19px, 100% 100%, 3% 100%, 0 calc(100% - 19px));
-  }
-  &[data-game='zzz'] .planner {
-    border-top: 10px solid #555;
-    outline: 5px solid #101010;
-  }
-  &[data-game='zzz'] .planner h2 {
-    background: linear-gradient(110deg, #080808 0 58%, #202020 58%);
-    border-radius: 24px;
-    padding: 6px 18px;
-    font-size: 22px;
-  }
-  &[data-game='zzz'] .event,
-  &[data-game='zzz'] .wish {
-    border-radius: 10px;
   }
 }
 
@@ -1483,29 +1071,6 @@ body.folio.battle[data-game] {
     margin-top: 9px;
     border-bottom: 1px solid var(--line);
   }
-  .region {
-    display: grid;
-    grid-template-columns: 108px 1fr 1fr;
-    gap: 22px;
-    align-items: stretch;
-  }
-  .region > strong {
-    display: grid;
-    align-content: center;
-    text-align: center;
-    color: white;
-    text-shadow: 0 1px 6px #0006;
-    border-radius: 6px;
-    outline: 1px solid #fff7;
-    outline-offset: -5px;
-  }
-  .region > div {
-    padding: 7px 0;
-  }
-  .region > div + div {
-    border-left: 1px solid var(--line);
-    padding-left: 20px;
-  }
   .commands {
     gap: 0 18px;
   }
@@ -1556,57 +1121,13 @@ body.folio.battle[data-game] {
   }
 }
 
-// Separate visual treatments for the schedule, cabinet, log and challenge screens.
+// Feature-specific covers
 body.folio {
-  &.battle {
-    .floors .line > div:not(:first-child) {
-      padding: 0 8px;
-    }
-    .party {
-      padding: 0 6px;
-      gap: 11px;
-    }
-    .heroes {
-      margin-top: 16px;
-    }
-    &[data-game='sr'] .paper {
-      background: linear-gradient(110deg, #282640, #40394e);
-      border-color: #827787;
-      outline-color: #ffffff30;
-      box-shadow: 5px 5px #0c0b1733;
-    }
-    &[data-game='sr'] .paper:before {
-      background: #b59a73;
-    }
-    &[data-game='sr'] .paper:after {
-      opacity: 0.35;
-    }
-    &[data-game='sr'] .cover {
-      background:
-        linear-gradient(175deg, #17224266, #252040e6),
-        var(--scene) right/cover;
-    }
-    &[data-game='sr'] .metrics {
-      background: #131120;
-    }
-    &.danger .cover {
-      background:
-        linear-gradient(135deg, #201936b0, #462340c4),
-        var(--scene) right/cover;
-    }
-    &.theatre .cover {
-      background:
-        linear-gradient(145deg, #28162cb5, #633a50a6),
-        var(--scene) right/cover;
-    }
-  }
-  &.calendar:not([data-game='zzz']),
   &.settings,
   &.rerun,
   &.artifacts,
   &.ownership,
-  &.usage,
-  &.domains {
+  &.usage {
     .cover {
       min-height: 0;
       gap: 18px;
@@ -1652,37 +1173,6 @@ body.folio {
       padding-top: 14px;
     }
   }
-  &.calendar .clock {
-    display: inline-block;
-    vertical-align: -2px;
-  }
-  &.calendar[data-game='sr'] .planner section {
-    border-top: 3px solid #282726;
-  }
-  &.calendar[data-game='zzz'] .planner {
-    background:
-      radial-gradient(#272727 1px, transparent 1.5px) 0 0/5px 5px,
-      #333;
-  }
-  &.calendar[data-game='zzz'] .cover {
-    background-position: center bottom;
-    min-height: 0;
-    gap: 14px;
-  }
-  &.calendar[data-game='zzz'] .identity {
-    border: 0;
-    box-shadow: none;
-    background: none;
-    padding: 8px 0;
-  }
-  &.calendar .wish-icon {
-    border-radius: 6px;
-    background: linear-gradient(145deg, #906235, #ebb780);
-    margin: 8px 0;
-  }
-  &.calendar .wish b {
-    color: var(--accent);
-  }
   &.usage .tier > strong {
     flex: none;
   }
@@ -1726,32 +1216,8 @@ body.folio {
     min-height: 190px;
     gap: 15px;
   }
-  &.account .identity {
-    gap: 22px;
-  }
-  &.account[data-game='zzz'] .metrics {
-    border-width: 16px;
-    box-shadow:
-      0 9px 0 #c9ab00,
-      0 14px #111;
-  }
-  &.account[data-game='zzz'] .roster,
-  &.collection[data-game='zzz'] .collection-grid {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 15px;
-  }
-  &[data-game='zzz'] :is(.roster, .collection-grid) .face {
+  &[data-game='zzz'] .roster .face {
     --d: 150px;
-  }
-  &.account[data-game='zzz'] .areas > div {
-    border: 3px solid #111;
-    background: linear-gradient(133deg, #484848, #242424);
-  }
-  &.account[data-game='zzz'] .areas .gauge > div {
-    background: linear-gradient(90deg, #327bf0, #71e3fd);
-  }
-  &.account[data-game='zzz'] .areas .gauge {
-    height: 14px;
   }
   &.pulls[data-game='sr'] .track:after,
   &.pools[data-game='sr'] .paper:after {
@@ -1769,9 +1235,6 @@ body.folio {
   }
   &.champion .laurel {
     margin-top: 0;
-  }
-  &.profile-list .gear {
-    align-items: center;
   }
   &.blueprint .diagram {
     border: 4px double #dbc496;

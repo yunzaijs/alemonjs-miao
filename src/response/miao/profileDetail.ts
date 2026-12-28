@@ -64,7 +64,7 @@ export default async (e: MiaoEvent) => {
   if (!uid) {
     const md = Format.createMarkdown();
 
-    md.addText('请先绑定UID: #绑定uid XXXXXXXXX');
+    md.addText('请在 /米哈游帮助 选择对应游戏并绑定 UID。');
 
     const format = Format.create();
 
