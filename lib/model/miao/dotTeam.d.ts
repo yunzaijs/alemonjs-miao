@@ -8,7 +8,7 @@ type Amplification = {
 };
 export declare function hasTeamAmp(team: string): boolean;
 export declare function statusAmp(actor: ProfileAvatar, state: string): Amplification | string;
-export declare function teamDots(team: string, members: ProfileAvatar[], enemy: number, apply?: boolean, shred?: number): string | {
+export declare function teamDots(team: string, members: ProfileAvatar[], enemy: number, apply?: boolean, shred?: number, dotBonus?: number): string | {
     label: string;
     value: number;
     baseline: number;

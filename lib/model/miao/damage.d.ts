@@ -1,3 +1,4 @@
+import { type MemoryTable } from './memorySouls';
 import { type StudyTable } from './study';
 import { type DestructionTable } from './destruction';
 import { type DebuffTable } from './nihility';
@@ -48,6 +49,7 @@ export interface SkillTable {
     dragon?: DragonTable;
     hpOnly?: boolean;
     defOnly?: boolean;
+    memory?: MemoryTable;
     aid?: AidTable;
     trailAttack?: number[];
     huntBoost?: number[];
@@ -104,6 +106,9 @@ export interface SkillTable {
         hell?: boolean;
         trans?: boolean;
         additional?: boolean;
+        memoLabel?: string;
+        memoLevel?: number;
+        memoPet?: boolean;
         soulOnly?: boolean;
         combustionBasic?: boolean;
         tiles?: boolean;
@@ -154,12 +159,13 @@ export declare function weaponBonus(weapon: ProfileAvatar['weapon']): {
 export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?: string, team?: string, teammates?: ProfileAvatar[], enemy?: number, cipher?: {
     value: number;
     targets: number;
-}, comrade?: number): string | {
+}, comrade?: number, accumulated?: number): string | {
     game: "gs" | "sr";
     cipher: {
         value: number;
         targets: number;
     } | undefined;
+    accumulated: number | undefined;
     ice: {
         title: string;
         extra: string;
@@ -207,6 +213,19 @@ export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?
         value: string;
     }[] | undefined;
     destruction: {
+        title: string;
+        extra: string;
+        lines: {
+            label: string;
+            value: string;
+        }[];
+        notes: string[];
+        bonus: number;
+        attack: number;
+        lowBonus: number;
+        lowLabel: string | undefined;
+        penetration: number;
+    } | {
         title: string;
         extra: string;
         lines: {
@@ -422,6 +441,9 @@ export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?
         defExtra: number;
         defRatio: number;
         additional?: boolean;
+        memoLabel?: string;
+        memoLevel?: number;
+        memoPet?: boolean;
         soulOnly?: boolean;
         superBreak?: number;
         trueDamage?: number;

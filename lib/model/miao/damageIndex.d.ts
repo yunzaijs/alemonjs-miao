@@ -33,6 +33,9 @@ export declare function inspectDamage(actor: ProfileAvatar, report: DamageReport
         defExtra: number;
         defRatio: number;
         additional?: boolean;
+        memoLabel?: string;
+        memoLevel?: number;
+        memoPet?: boolean;
         soulOnly?: boolean;
         superBreak?: number;
         trueDamage?: number;

@@ -1,6 +1,20 @@
 import type { HealingCone } from './healingCone';
 import type { ProfileAvatar } from './enka';
 export declare function healing(a: ProfileAvatar, enhanced?: boolean, cone?: HealingCone, soul?: number, effectiveBreak?: number): {
+    abundance: {
+        title: string;
+        extra: string;
+        lines: {
+            label: string;
+            value: string;
+        }[];
+        notes: string[];
+        bonus: number;
+        attack: number;
+        lowBonus: number;
+        lowLabel: string | undefined;
+        penetration: number;
+    } | undefined;
     soul: number;
     heals: {
         value: number;

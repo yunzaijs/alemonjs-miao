@@ -74,6 +74,9 @@ export interface ProfileAvatar {
         arrival: boolean;
     };
     studyTraces?: string[];
+    memoSkill?: number;
+    memoTalent?: number;
+    stormTrace?: boolean;
     musicianSkill?: number;
     musicianTalent?: number;
     destructionTraces?: string[];
