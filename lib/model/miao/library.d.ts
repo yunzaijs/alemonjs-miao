@@ -1,3 +1,4 @@
+import { type MaterialUse } from './srTraining.js';
 import { publicTraits } from './libraryFilter.js';
 import { type Alias } from './roleAlias.js';
 type Game = 'gs' | 'sr';
@@ -27,10 +28,14 @@ export declare function libraryQuery(text: string, custom?: Alias[]): {
     hint: string;
     page: number;
     pages: number;
+    singleMaterial: string | undefined;
+    railMaterials: boolean;
     total: number;
     items: {
         role: Entry;
         detail: string;
+        guide?: string;
+        uses?: MaterialUse[];
     }[];
 };
 export type LibraryData = ReturnType<typeof libraryQuery>;

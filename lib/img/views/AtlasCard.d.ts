@@ -5,7 +5,14 @@ export interface AtlasCardData {
     name: string;
     game: 'gs' | 'sr';
     materialIcons?: Record<string, string>;
-    section?: '星魂' | '行迹' | '培养材料';
+    training?: {
+        id: string;
+        name: string;
+        num: number;
+        extra?: number;
+        icon?: string;
+    }[][];
+    section?: '全行迹材料' | '养成材料' | '星魂' | '行迹' | '培养材料';
     element?: string;
     rarity?: number;
     weaponType?: string;

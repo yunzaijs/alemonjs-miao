@@ -5,6 +5,7 @@ export interface ArtifactSubstat {
 }
 export interface ArtifactData {
     pos: number;
+    setId?: number;
     name: string;
     setName: string;
     icon: string;
@@ -51,6 +52,31 @@ export interface ProfileAvatar {
     stats?: StatEntry[];
     combat?: Record<string, number>;
     passiveLevel?: number;
+    elationLevel?: number;
+    alternateElationLevel?: number;
+    enhanced?: boolean;
+    thornsTrace?: boolean;
+    healingTrace?: boolean;
+    aventurine?: {
+        leverage: boolean;
+        bingo: boolean;
+        hot: boolean;
+    };
+    ghostLoad?: boolean;
+    loomTrace?: boolean;
+    bearingTrace?: boolean;
+    plumTrace?: boolean;
+    harmonyTraces?: {
+        solo: boolean;
+        toughness: boolean;
+    };
+    fireModules?: {
+        core: boolean;
+        armor: boolean;
+        shift: boolean;
+    };
+    feixiaoTrace?: boolean;
+    topazTrace?: boolean;
     tortureTrace?: boolean;
     quantumTrace?: boolean;
     promoted?: boolean;

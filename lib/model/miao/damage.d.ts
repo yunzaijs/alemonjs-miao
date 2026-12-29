@@ -1,7 +1,66 @@
 import type { ProfileAvatar, TalentData } from './enka';
+import { type WeaknessSpec } from './weakness';
 export declare const defaultEnemy = 90;
 export interface SkillTable {
     character?: string;
+    joy?: {
+        skillId?: number;
+        alternate?: {
+            title: string;
+            area: number[];
+            bounce: number[];
+            heat: number[];
+        };
+        title: string;
+        hits: number;
+        team?: number[][];
+        energy?: number;
+        area: number[];
+        bounce: number[];
+    };
+    enhanced?: SkillTable & {
+        proId: number;
+    };
+    burn?: number[];
+    burnSpeed?: number[];
+    yukong?: {
+        attack: number[];
+        rate: number[];
+        cd: number[];
+    };
+    sparkle?: {
+        cd: number[];
+        flat: number[];
+        layer: number[];
+        extra: number[];
+    };
+    hpOnly?: boolean;
+    defOnly?: boolean;
+    shield?: {
+        slot: 'e' | 'q';
+        title: string;
+        rates: number[];
+        fixed: number[];
+        stack: boolean;
+    };
+    hellscape?: number[];
+    transCrit?: number[];
+    transBoost?: number[];
+    lowHeal?: number[];
+    heals?: {
+        title: string;
+        delayed?: boolean;
+        stat?: 'hp' | 'atk' | 'def' | 'fixed' | 'max';
+        slot: 'e' | 't' | 'q';
+        rates: number[];
+        fixed: number[];
+    }[];
+    shred?: number[];
+    weakness?: WeaknessSpec;
+    dahlia?: number[];
+    fox?: number[];
+    breakBuff?: number[];
+    resDown?: number[];
     ids: number[];
     stateRates?: number[];
     vulnerability?: number[];
@@ -13,19 +72,30 @@ export interface SkillTable {
         bonus: string;
         dot?: boolean;
         layers?: number;
+        hpRates?: number[];
+        lost?: number[];
+        hell?: boolean;
+        trans?: boolean;
+        additional?: boolean;
+        soulOnly?: boolean;
+        toughness?: number;
+        breakUnits?: number;
+        cipher?: 'primary' | 'adjacent';
         naturalIgnore?: number;
         follow?: boolean;
+        highToughness?: boolean;
         selfBonus?: number[];
         debt?: number[];
         ultRate?: number[];
         ultCd?: number[];
         detonate?: {
-            slot: 'e' | 'q';
+            slot: 'e' | 'q' | 't';
             rates: number[];
         };
         rates: number[];
     }[];
 }
+export declare const hasEnhancedTable: (id: number) => boolean;
 export declare const hasDamageTable: (id: number) => boolean;
 export declare function stances(id: number, cons?: number): string[];
 export declare function weaponBonus(weapon: ProfileAvatar['weapon']): {
@@ -37,8 +107,147 @@ export declare function weaponBonus(weapon: ProfileAvatar['weapon']): {
     qCrit: number;
     description: string;
 };
-export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?: string, team?: string, teammates?: ProfileAvatar[], enemy?: number): string | {
+export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?: string, team?: string, teammates?: ProfileAvatar[], enemy?: number, cipher?: {
+    value: number;
+    targets: number;
+}): string | {
     game: "gs" | "sr";
+    cipher: {
+        value: number;
+        targets: number;
+    } | undefined;
+    yukong: {
+        attack: number;
+        rate: number;
+        cd: number;
+    } | undefined;
+    joyBase: number;
+    elation: {
+        label: string;
+        value: string;
+    }[] | undefined;
+    harmony: {
+        label: string;
+        value: string;
+    }[] | undefined;
+    support: {
+        stacks: number;
+        turns: number;
+        points: number | undefined;
+        label: string;
+        crit: number | undefined;
+        normal: number | undefined;
+        ult: number | undefined;
+    } | undefined;
+    weakness: {
+        targets: number[];
+        rows: {
+            label: string;
+            amounts: number[];
+        }[];
+        sets: {
+            cavalry: boolean;
+            planar: number | undefined;
+            planarName: string | undefined;
+        } | undefined;
+        ignore: number;
+        extra: number;
+        base: number;
+        critScale: number;
+        planar: number;
+        total: number;
+        measured: number | undefined;
+    } | undefined;
+    weakBase: {
+        targets: number[];
+        rows: {
+            label: string;
+            amounts: number[];
+        }[];
+        sets: {
+            cavalry: boolean;
+            planar: number | undefined;
+            planarName: string | undefined;
+        } | undefined;
+        ignore: number;
+        extra: number;
+        base: number;
+        critScale: number;
+        planar: number;
+        total: number;
+        measured: number | undefined;
+    } | undefined;
+    weakTotals: number[] | undefined;
+    dance: {
+        title: string;
+        sets: {
+            cavalry: boolean;
+            planar: number | undefined;
+            planarName: string | undefined;
+        } | undefined;
+        effect: number;
+        bonus: number;
+        scale: number | undefined;
+        previousIgnore: number;
+        planar: number;
+        total: number;
+        ignore: number;
+        measured: number | undefined;
+    } | undefined;
+    burn: {
+        before: number;
+        previous: number;
+        previousIgnore: number;
+        effect: number;
+        total: number;
+        core: number;
+        shift: number;
+        scale: number;
+        amp: number;
+        active: boolean;
+        next: number | undefined;
+        sets: {
+            cavalry: boolean;
+            planar: number | undefined;
+            planarName: string | undefined;
+        } | undefined;
+        planar: number;
+        measured: number | undefined;
+        ignore: number;
+    } | undefined;
+    hpOnly: boolean;
+    coneEffects: {
+        label: string;
+        value: string;
+    }[];
+    defOnly: boolean;
+    def: number;
+    shield: {
+        title: string;
+        bonus: number;
+        bingo: {
+            each: number;
+            lowest: number;
+        } | undefined;
+        lv: number;
+        ratio: number;
+        fixed: number;
+        before: number | undefined;
+        value: number;
+        cap: number | undefined;
+    } | undefined;
+    hp: number;
+    heals: {
+        value: number;
+        before: number | undefined;
+        low: number | undefined;
+        title: string;
+        lv: number;
+        ratio: number;
+        fixed: number;
+        formula: string;
+        stat: "fixed" | "hp" | "atk" | "def" | "max";
+    }[];
     totals: {
         index: number;
         title: string;
@@ -47,6 +256,7 @@ export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?
     allies: {
         label: string;
         value: number;
+        baseline: number;
         level: number;
         atk: number;
         amp?: {
@@ -80,6 +290,13 @@ export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?
         bonus: number;
         effectiveDefense: number;
         vulnerability: number;
+        hpRatio: number;
+        atkRatio: number;
+        defExtra: number;
+        additional?: boolean;
+        soulOnly?: boolean;
+        superBreak?: number;
+        trueDamage?: number;
         hitRate: number;
         critDamage: number;
         solo: number;
@@ -88,6 +305,7 @@ export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?
         critical: number | null;
         dot: boolean;
         trigger?: string;
+        triggerSlot?: "e" | "q" | "t";
         contributions?: {
             name: string;
             amount: number;

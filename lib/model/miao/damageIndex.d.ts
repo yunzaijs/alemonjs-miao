@@ -28,6 +28,13 @@ export declare function inspectDamage(actor: ProfileAvatar, report: DamageReport
         bonus: number;
         effectiveDefense: number;
         vulnerability: number;
+        hpRatio: number;
+        atkRatio: number;
+        defExtra: number;
+        additional?: boolean;
+        soulOnly?: boolean;
+        superBreak?: number;
+        trueDamage?: number;
         hitRate: number;
         critDamage: number;
         solo: number;
@@ -36,6 +43,7 @@ export declare function inspectDamage(actor: ProfileAvatar, report: DamageReport
         critical: number | null;
         dot: boolean;
         trigger?: string;
+        triggerSlot?: "e" | "q" | "t";
         contributions?: {
             name: string;
             amount: number;
@@ -44,3 +52,22 @@ export declare function inspectDamage(actor: ProfileAvatar, report: DamageReport
     };
 };
 export type DamageInspection = Exclude<ReturnType<typeof inspectDamage>, string>;
+export declare function compareVersion(actor: ProfileAvatar, report: DamageReport, team?: ProfileAvatar[]): {
+    enhanced: boolean;
+    rows: {
+        title: string;
+        index: number;
+        base: number | undefined;
+        enhanced: number | undefined;
+    }[];
+    otherSupport: {
+        stacks: number;
+        turns: number;
+        points: number | undefined;
+        label: string;
+        crit: number | undefined;
+        normal: number | undefined;
+        ult: number | undefined;
+    } | undefined;
+} | undefined;
+export type VersionComparison = ReturnType<typeof compareVersion>;

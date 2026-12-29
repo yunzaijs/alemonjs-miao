@@ -25,6 +25,8 @@ export declare const miaoRouteRules: {
     readonly enemyLevel: RegExp;
     readonly profileList: RegExp;
     readonly panelHelp: RegExp;
+    readonly srSupport: RegExp;
+    readonly srHealing: RegExp;
     readonly srWeaponDetail: RegExp;
     readonly weaponCompare: RegExp;
     readonly gearChange: RegExp;
@@ -38,6 +40,7 @@ export declare const miaoRouteRules: {
     readonly materialGuide: RegExp;
     readonly theaterStage: RegExp;
     readonly growthPrefix: RegExp;
+    readonly srPromotion: RegExp;
     readonly growth: RegExp;
     readonly growthHelp: RegExp;
     readonly charWiki: RegExp;
