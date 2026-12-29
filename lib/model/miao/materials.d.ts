@@ -1,6 +1,10 @@
-import { type ReportTransfer } from './materialMirrors.js';
-import { type ArtGame } from './artworkKeys.js';
-export declare const packs: {
+import * as legacy from './legacyMaterials.js';
+type Service = typeof legacy & {
+    reportMissing?: (feature: string, game: string, type: string, name?: string, id?: string | number) => void;
+};
+export type Pack = legacy.Pack;
+export declare let sharedMaterials: Service | undefined;
+export declare let packs: {
     gs: {
         label: string;
         branch: string;
@@ -129,31 +133,6 @@ export declare const packs: {
         size: string;
         digest: string;
     };
-};
-export type Pack = keyof typeof packs;
-export declare const keys: Pack[];
-type Manifest = {
-    key: Pack;
-    version: number;
-    count: number;
-    digest: string;
-    size: string;
-};
-export declare function currentPack(key: Pack): Manifest;
-export declare function installed(key: Pack): boolean;
-export declare function publishedPack(key: Pack): Manifest;
-export declare function artwork(game: ArtGame, type: string, name: string, detail?: string): string | undefined;
-export declare function imageData(key: Pack, path: string): string | undefined;
-export declare function resolveIcon(name: string): string;
-export declare function sources(mirrors: unknown): string[];
-export declare function checkMaterials(key: Pack): Promise<string>;
-export declare function bundled(key: Pack): Manifest | undefined;
-export declare function materialFailure(error: unknown): string;
-type DownloadOptions = {
-    automatic?: boolean;
-    report?: ReportTransfer;
-};
-export declare function installMaterials(key: Pack, mirrors?: unknown, update?: boolean, repair?: boolean, options?: DownloadOptions): Promise<string>;
-export declare function uninstallMaterials(key: Pack): Promise<string>;
-export declare function materialSelection(action?: string, arg?: string): Pack[];
+}, keys: ("gs" | "sr" | "common" | "gsRole" | "gsEquip" | "gsItem" | "gsArt" | "srRole" | "srEquip" | "srItem" | "srArt" | "zzzRole" | "zzzEquip" | "zzzItem" | "zzzArt" | "icons")[], currentPack: typeof legacy.currentPack, installed: typeof legacy.installed, publishedPack: typeof legacy.publishedPack, artwork: typeof legacy.artwork, imageData: typeof legacy.imageData, resolveIcon: typeof legacy.resolveIcon, sources: typeof legacy.sources, checkMaterials: typeof legacy.checkMaterials, bundled: typeof legacy.bundled, materialFailure: typeof legacy.materialFailure, installMaterials: typeof legacy.installMaterials, uninstallMaterials: typeof legacy.uninstallMaterials, materialSelection: typeof legacy.materialSelection;
+export declare function connectMaterials(mhy: object): void;
 export {};

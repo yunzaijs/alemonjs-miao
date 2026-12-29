@@ -7,7 +7,7 @@ import type { ProfileAvatar, TalentData } from './enka';
 import { type AidTable } from './aid';
 import { type WeaknessSpec } from './weakness';
 export declare const defaultEnemy = 90;
-export declare function minimumSoulRank(id: number, master?: string): 1 | 2 | 4 | 6;
+export declare function minimumSoulRank(id: number, master?: string): 1 | 6 | 2 | 4;
 export declare function hasSoulScenario(id: number): boolean;
 export interface SkillTable {
     character?: string;

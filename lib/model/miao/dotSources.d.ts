@@ -42,5 +42,5 @@ export declare const sources: readonly [{
     readonly layers: 1;
 }];
 export declare const dotPattern: string;
-export declare function teamParts(text: string): RegExpMatchArray | never[];
+export declare function teamParts(text: string): never[] | RegExpMatchArray;
 export declare function detonationControls(team: string, options: string[]): [string, string][];
