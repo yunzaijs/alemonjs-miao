@@ -40,6 +40,7 @@ export interface SrCharacterData {
     eidolons: SrEidolon[];
     materials: SrMaterial[];
 }
+export declare function rawSrCharacter(name: string): any;
 export declare function loadSrCharacter(name: string): SrCharacterData | null;
 export declare function srElementIcon(element: string): string;
 export declare function srPathIcon(pathName: string): string;

@@ -4,6 +4,7 @@ export interface ArtifactListData {
     game: string;
     uid: string;
     avatars: ProfileAvatar[];
+    snapshot?: string;
 }
 interface Props {
     data: ArtifactListData;

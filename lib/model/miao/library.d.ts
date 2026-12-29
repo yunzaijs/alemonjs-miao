@@ -1,5 +1,8 @@
+import { publicTraits } from './libraryFilter.js';
+import { type Alias } from './roleAlias.js';
 type Game = 'gs' | 'sr';
 type Entry = {
+    features?: ReturnType<typeof publicTraits>;
     name: string;
     tags: string[];
     star: number;
@@ -12,7 +15,10 @@ type Entry = {
     stats: string[];
 };
 export declare function characterTable(game: Game): Entry[];
-export declare function libraryQuery(text: string): {
+export declare function validBirthday(raw: string): string;
+export declare function actors(raw: string): string[];
+export declare const actorKey: (v: string) => string;
+export declare function libraryQuery(text: string, custom?: Alias[]): {
     game: Game;
     mode: string;
     term: string;

@@ -1,0 +1,20 @@
+import type { ProfileAvatar } from './enka';
+export declare function hasConeScenario(actor: ProfileAvatar): boolean;
+export declare function coneScenario(actor: ProfileAvatar, speed: number): "该光锥仅提升追加攻击，请确认角色支持追击且面板含对应技能等级。" | "当前光锥暂无适配该角色的伤害模拟，请查看静态伤害。" | "请先更新光锥叠影等级。" | "缺少速度，无法计算光锥层数。" | "缺少基础攻击力，无法计算光锥增益。" | {
+    notes: string[];
+    attack: number;
+    crit: number;
+    cd: number;
+    vulnerable: number;
+    a: number;
+    e: number;
+    q: number;
+    dot: number;
+    dotIgnore: number;
+    followIgnore: number;
+    follow: number;
+    t: number;
+    allIgnore: number;
+    ignore: number;
+    ultCrit: number;
+};

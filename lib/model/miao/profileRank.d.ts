@@ -1,4 +1,5 @@
 import type { ProfileAvatar } from './enka';
+export declare function cfgKey(guildId: string): string;
 export interface RankConfig {
     status: number;
     number: number;

@@ -8,6 +8,7 @@ export interface AbyssStatItem {
     avgCons?: number;
 }
 export interface AbyssStatCardData {
+    subject?: string;
     title: string;
     version: string;
     update: string;

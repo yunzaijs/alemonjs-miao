@@ -39,18 +39,22 @@ export interface ProfileAvatar {
     icon: string;
     sideIcon: string;
     weapon?: {
+        stats?: ArtifactSubstat[];
         name: string;
         icon: string;
         level: number;
         rarity: number;
         affix: number;
+        promotion?: number;
     };
     talent?: TalentData;
     stats?: StatEntry[];
     combat?: Record<string, number>;
     passiveLevel?: number;
+    tortureTrace?: boolean;
     quantumTrace?: boolean;
     promoted?: boolean;
+    ascension?: number;
     artifacts?: ArtifactData[];
 }
 export interface ProfileData {
@@ -61,6 +65,8 @@ export interface ProfileData {
     avatars: ProfileAvatar[];
     updateTime: string;
 }
+export declare const ARTIFACT_PROP_NAME: Record<string, string>;
+export declare function extractStats(fightProps: Record<string, number>): StatEntry[];
 export declare function fetchEnkaGS(uid: string): Promise<ProfileData | null>;
 export declare function fetchMihomoSR(uid: string): Promise<ProfileData | null>;
 export declare function fetchProfile(uid: string, game: string): Promise<ProfileData | null>;

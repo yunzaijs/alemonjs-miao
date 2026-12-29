@@ -2,7 +2,7 @@ type Icon = {
     name: string;
     icon?: string;
 };
-type Prepare = (items: Icon[], kind?: 'gs' | 'sr' | 'material' | 'srMaterial') => Promise<void>;
+type Prepare = (items: Icon[], kind?: 'gs' | 'sr' | 'material' | 'railMaterial') => Promise<void>;
 export declare function guideRequest(text: string): {
     readonly game: "gs" | "sr";
     readonly name: string;

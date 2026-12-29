@@ -1,4 +1,9 @@
 import type { ProfileAvatar } from './enka';
+export declare const slots: {
+    gs: string[];
+    sr: string[];
+};
+export declare function labels(): Promise<Record<string, string> | null>;
 export declare function profileArt(rows: ProfileAvatar[], game: 'gs' | 'sr', gear?: boolean): Promise<{
     icon: string;
     id: number;
@@ -11,18 +16,22 @@ export declare function profileArt(rows: ProfileAvatar[], game: 'gs' | 'sr', gea
     fetter: number;
     sideIcon: string;
     weapon?: {
+        stats?: import("./enka").ArtifactSubstat[];
         name: string;
         icon: string;
         level: number;
         rarity: number;
         affix: number;
+        promotion?: number;
     };
     talent?: import("./enka").TalentData;
     stats?: import("./enka").StatEntry[];
     combat?: Record<string, number>;
     passiveLevel?: number;
+    tortureTrace?: boolean;
     quantumTrace?: boolean;
     promoted?: boolean;
+    ascension?: number;
     artifacts?: import("./enka").ArtifactData[];
     faceImg: string | undefined;
 }[]>;

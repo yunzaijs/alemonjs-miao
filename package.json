@@ -1,6 +1,6 @@
 {
   "name": "alemonjs-miao",
-  "version": "0.0.11",
+  "version": "0.0.12",
   "description": "mhy-miao",
   "author": "ningmengchongshui",
   "type": "module",
@@ -8,6 +8,7 @@
     "lib",
     "README.md",
     "LICENSE",
+    "src/assets/character/quizSpecial.LICENSE",
     ".puppeteerrc.cjs"
   ],
   "main": "./lib/index.js",
@@ -18,6 +19,7 @@
   "scripts": {
     "test": "yarn build && node --test tests/*.test.mjs",
     "test:rank": "yarn build && node --test tests/rank.integration.mjs",
+    "panel:convert": "yarn build && node scripts/convert-panel.mjs",
     "wiki:sync": "node scripts/sync-books.mjs",
     "app": "node index.js",
     "app:local": "node --import ./scripts/local-mhy.mjs index.js",
@@ -47,5 +49,5 @@
       "prettier --write"
     ]
   },
-  "gitHead": "cb7b585b2dd056f5e7ef21903d8606a91f10bc7c"
+  "gitHead": "5797c60960a04382f3b7e252cc01520ad58696da"
 }

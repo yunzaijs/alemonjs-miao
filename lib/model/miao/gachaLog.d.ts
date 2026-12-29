@@ -8,23 +8,50 @@ export interface GachaItem {
 }
 export declare const GS_GACHA_TYPES: Record<number, string>;
 export declare const SR_GACHA_TYPES: Record<number, string>;
-type Game = 'gs' | 'sr';
+export declare const ZZZ_GACHA_TYPES: Record<number, string>;
+type Game = 'gs' | 'sr' | 'zzz';
+export type GachaReader = {
+    page: (type: number, cursor: string) => Promise<GachaItem[]>;
+    current: () => Promise<boolean>;
+};
+export type ImportRow = {
+    name: string;
+    received: number;
+    added: number;
+    total: number;
+};
+export type SyncOptions = {
+    archive?: string;
+    reader?: GachaReader;
+    local?: boolean;
+    current?: () => Promise<boolean>;
+};
 type Pools = Record<number, GachaItem[]>;
 declare const endpoints: {
+    nap_cn: string;
+    nap_global: string;
     hk4e_cn: string;
     hk4e_global: string;
     hkrpg_cn: string;
     hkrpg_global: string;
 };
-type Access = {
+export type Access = {
     game: Game;
     biz: keyof typeof endpoints;
     key: string;
     region: string;
+    gachaId?: string;
 };
 export declare function parseGachaLink(text: string): Access | null;
-export declare function queryGacha(userId: string, uid: string, game: Game, access?: Access, pool?: number): Promise<{
+export declare function queryGacha(userId: string, uid: string, game: Game, access?: Access, pool?: number, options?: SyncOptions): Promise<{
     pools: Pools;
+    notice: string;
+    receipt?: undefined;
+} | {
+    pools: {
+        [x: number]: GachaItem[];
+    };
+    receipt: ImportRow[];
     notice: string;
 }>;
 export interface GachaAnalysis {
@@ -37,6 +64,7 @@ export interface GachaAnalysis {
     pityCount: number;
     fiveStarAvg: number;
     fiveStarList: {
+        id?: string;
         name: string;
         count: number;
         time: string;
@@ -50,7 +78,7 @@ type Icon = {
     name: string;
     icon?: string;
 };
-type Gallery = 'gs' | 'sr' | 'weapon' | 'lightCone';
+type Gallery = Game | 'weapon' | 'lightCone' | 'buddy' | 'wEngine';
 export declare function prepareGachaArt(analyses: GachaAnalysis[], game: Game, prepare: (items: Icon[], kind: Gallery) => Promise<void>): Promise<void>;
 export declare function analyzeAllGacha(pools: Pools, game: Game, pool?: number): {
     analyses: GachaAnalysis[];

@@ -4,9 +4,11 @@ export interface ProfileDetailData {
     game: string;
     uid: string;
     avatar: ProfileAvatar;
+    scene?: string;
+    snapshot?: string;
 }
 interface Props {
     data: ProfileDetailData;
 }
-export default function ProfileDetailCard({ data: { avatar: a, game, uid } }: Props): React.JSX.Element;
+export default function ProfileDetailCard({ data: { avatar: a, game, uid, snapshot, scene } }: Props): React.JSX.Element;
 export {};

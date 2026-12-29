@@ -1,6 +1,9 @@
+import { type Puzzle } from './birthdayQuiz';
+import { type IntelView } from './intel';
+import { type QuizRankData } from './quizRank';
 type Game = 'gs' | 'sr';
-type Kind = 'skills' | 'constellations';
-interface Session {
+type Kind = 'skills' | 'constellations' | 'birthday' | 'cn' | 'jp' | 'dish' | 'language' | 'greeting';
+export interface Session {
     Platform: string;
     BotId?: string;
     UserId: string;
@@ -17,6 +20,10 @@ interface Session {
     };
 }
 type Prompt = {
+    puzzle?: Puzzle;
+    portrait?: string;
+    hints?: string[];
+    filter?: string;
     kind: Kind;
     clue: string;
     solution: string;
@@ -27,17 +34,43 @@ type Prompt = {
 export declare const rules: string[];
 export type QuizView = {
     game: Game;
-    status: '出题' | '提示' | '答对了' | '答案' | '帮助';
+    puzzle?: Puzzle;
+    portrait?: string;
+    dish?: string;
+    lookup?: string;
+    topic?: string;
+    ranking?: QuizRankData;
+    intel?: IntelView;
+    feedback?: string;
+    wrong?: string;
+    status: '推理中' | '再试一次' | '排名' | '出题' | '提示' | '答对了' | '答案' | '帮助';
     mode: string;
     clue: string;
     id: string;
     options: string[];
     answer?: string;
     hint?: string;
+    filter?: string;
+    hints?: string[];
+    totalHints?: number;
     seconds: number;
 };
+export declare const isPrivateQuiz: (e: Session) => boolean;
 export declare function quizKey(e: Session, game: Game): string | undefined;
 export declare function questions(game: Game, kind: Kind): Omit<Prompt, "options">[];
-export declare function question(game: Game, mode: string): Prompt | undefined;
+export declare function wrongFeedback(game: Game, options: string[], solution: string, wrong: string): string | undefined;
+export declare function question(game: Game, mode: string, filter?: string, roles?: {
+    features?: ReturnType<typeof import("./libraryFilter").publicTraits>;
+    name: string;
+    tags: string[];
+    star: number;
+    materials: string[];
+    cv: string[];
+    birth: string;
+    skills: string[];
+    constellations: string[];
+    lines: string[];
+    stats: string[];
+}[]): Prompt | undefined;
 export declare function quiz(e: Session, text: string): Promise<QuizView | string>;
 export {};
