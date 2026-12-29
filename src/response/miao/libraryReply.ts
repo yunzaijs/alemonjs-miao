@@ -45,10 +45,11 @@ export async function sendRows(
   }
   const group = Format.createButtonGroup();
 
-  // 仅旧版 Mhy 缺少 sendMihoyoCard 时使用，按每行两项排版，超过十项时均分到五行。
+  // 仅旧版 Mhy 缺少 sendMihoyoCard 时使用，双字按钮每行三项，长标签每行两项。
   const buttons = rows.flat();
-  const columns = Math.max(2, Math.ceil(buttons.length / 5));
-  const limit = Math.min(4, Math.floor(10 / columns));
+  const short = buttons.every(([label]) => Array.from(label).length <= 2);
+  const columns = Math.max(short ? 3 : 2, Math.ceil(buttons.length / 5));
+  const limit = Math.min(4, Math.floor(8 / columns));
 
   buttons.forEach(([label, cmd], index) => {
     if (index % columns === 0) {

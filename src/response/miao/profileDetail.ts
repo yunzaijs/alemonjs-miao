@@ -449,9 +449,19 @@ export default async (e: MiaoEvent) => {
         buttons.splice(1, 0, [withSet ? '关闭套装' : '开启套装', switchCommand(toggle(withSoul, !withSet, usingCone))]);
       }
       if (soulControls) {
-        buttons.splice(1, 0, [withSoul ? '关闭星魂' : '开启星魂', switchCommand(toggle(!withSoul, withSet, usingCone))]);
+        buttons.splice(1, 0, [
+          withSoul ? '关闭星魂' : '开启星魂',
+          switchCommand(toggle(!withSoul, withSet, usingCone && (!withSoul || hasConeScenario(avatar))))
+        ]);
       }
-      if (usingCone || hasConeScenario(avatar)) {
+      if (avatar.id === 1102) {
+        const choices = ['', '再现', '再现加速'].filter(x => x !== (stance.match(/再现加速|再现/)?.[0] ?? ''));
+
+        for (const state of choices) {
+          buttons.splice(2, 0, [state || '静态面板', switchCommand((withSoul ? '星魂' : '') + state + (usingCone ? '光锥' : ''))]);
+        }
+      }
+      if (usingCone || hasConeScenario(avatar, withSoul)) {
         buttons.splice(2, 0, [usingCone ? '关闭光锥' : '开启光锥', switchCommand(toggle(withSoul, withSet, !usingCone))]);
       }
     }

@@ -139,7 +139,7 @@ export function combustion(actor: ProfileAvatar, table: SkillTable, enhanced: bo
     amp,
     direct: (cost: number) => Math.min(3.6, total) * (cost === 3 ? 20 : 10),
     // Break base is level-dependent. The target is already broken.
-    superHit: (cost: number, defense: number, resist: number) => base * (1 + total) * (1 + amp) * cost * 1.5 * scale * defense * resist
+    superHit: (cost: number, defense: number, resist: number, six = false) => base * (1 + total) * (1 + amp) * cost * (six ? 2 : 1.5) * scale * defense * resist
   };
 }
 export function sparkleBuff(actor: ProfileAvatar, table: SkillTable, enhanced: boolean, extraCd = 0) {

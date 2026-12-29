@@ -1,3 +1,5 @@
+import { eruditionIds, eruditionState, appendEruditionSkills } from './erudition';
+import { destructionIds, destructionSouls, appendDestructionSkills } from './destructionSouls';
 import { huntIds, huntState, appendHuntSkills } from './hunt';
 import { studyState, type StudyTable } from './study';
 import { destructionState, type DestructionTable } from './destruction';
@@ -21,6 +23,8 @@ export function hasSoulScenario(id: number) {
   const spec = tables[id];
 
   return (
+    eruditionIds.has(id) ||
+    destructionIds.has(id) ||
     huntIds.has(id) ||
     !!(spec?.iceGuard ?? spec?.destruction ?? spec?.debuff ?? spec?.study ?? spec?.dragon ?? spec?.matrix) ||
     [1304, 1321, 1225, 8005, 8006, 1315, 1303, 1222, 1301, 1214, 8001, 8002, 8003, 8004, 1224].includes(id)
@@ -67,6 +71,12 @@ export interface SkillTable {
   breakBuff?: number[];
   resDown?: number[];
   ids: number[];
+  tiles?: { bonus: number[]; attack: number[] };
+  shockHit?: number[];
+  pawn?: number[];
+  debtor?: number[];
+  hookSkill?: number[];
+  claraBoost?: number[];
   huntFinal?: number[];
   huntSlow?: number[];
   huntSpeed?: number[];
@@ -86,6 +96,9 @@ export interface SkillTable {
     trans?: boolean;
     additional?: boolean;
     soulOnly?: boolean;
+    combustionBasic?: boolean;
+    tiles?: boolean;
+    counterLevel?: boolean;
     toughness?: number;
     breakUnits?: number;
     cipher?: 'primary' | 'adjacent';
@@ -306,14 +319,31 @@ export function damage(
     return '面板攻击力或双暴数据不完整。';
   }
   const hunt = !!(unlocked && table && huntIds.has(avatar.id));
+  const destructive = !!unlocked && destructionIds.has(avatar.id);
+
+  if (avatar.id === 1205 && unlocked >= 4) {
+    if (!(input.hpBase > 0 && Number.isFinite(input.hpBase))) {
+      return '刃四魂需要基础生命值，请刷新面板。';
+    }
+    hp += input.hpBase * 0.4;
+  }
+  const erudition = !!(unlocked && eruditionIds.has(avatar.id));
+  const studySoul = table && (erudition || table.tiles) ? eruditionState(avatar, table, unlocked) : undefined;
+
+  if (typeof studySoul === 'string') {
+    return studySoul;
+  }
   const battle =
-    hunt && table
-      ? huntState(avatar, table, unlocked, enhanced)
-      : table?.study
-        ? studyState(avatar, table.study, unlocked)
-        : table?.destruction
-          ? destructionState(avatar, table.destruction, unlocked)
-          : undefined;
+    studySoul ??
+    (destructive
+      ? destructionSouls(avatar, unlocked, enhanced)
+      : hunt && table
+        ? huntState(avatar, table, unlocked, enhanced)
+        : table?.study
+          ? studyState(avatar, table.study, unlocked)
+          : table?.destruction
+            ? destructionState(avatar, table.destruction, unlocked)
+            : undefined);
 
   if (typeof battle === 'string') {
     return battle;
@@ -359,6 +389,10 @@ export function damage(
   }
   const state = setMode ? '' : mode.replace(/^星魂/, '').replace(/光锥$/, '');
   let coneSpeed = input.spd;
+
+  if (unlocked === 6 && avatar.id === 1206 && input.spdBase > 0 && Number.isFinite(input.spd)) {
+    coneSpeed += (input.spdBase * (table?.huntSpeed?.[(avatar.passiveLevel ?? 0) - 1] ?? 0) * 2) / 100;
+  }
 
   if (table?.trailAttack && unlocked >= 4) {
     crit += 0.25;
@@ -487,7 +521,8 @@ export function damage(
     notes.push('额外段逐次判定，平均分别为 4.176 和 6.952 段。' + (unlocked >= 6 ? '六魂 · 终结技后强化普攻暴伤 +50%。' : ''));
   }
   const transCrit = table?.transCrit?.[ti];
-  const transBoost = table?.transBoost?.[ti];
+  const baseTrans = table?.transBoost?.[ti];
+  const transBoost = baseTrans && baseTrans + (unlocked >= 4 ? (hpOnly ? 20 : 30) : 0);
   const transReady = transCrit && transBoost && (hpOnly || (Number.isFinite(input.atkBase) && input.atkBase > 0));
 
   if (table?.hellscape) {
@@ -806,7 +841,7 @@ export function damage(
   // 再现指令沿用希儿专武的速度增益，与显式光锥模拟共用同一份倍率。
   const night = avatar.id === 1102 && !!state && avatar.weapon?.name === '于夜色中';
   const coneActor = weak && [1222, 1301].includes(avatar.id) ? { ...avatar, combat: { ...input, break_dmg: weak.total } } : avatar;
-  const cone = guardCone ?? (coneMode || night ? coneScenario(coneActor, coneSpeed) : undefined);
+  const cone = guardCone ?? (coneMode || night ? coneScenario(coneActor, coneSpeed, undefined, soulMode) : undefined);
 
   if (typeof cone === 'string') {
     return cone;
@@ -864,7 +899,13 @@ export function damage(
     notes.push('强化战技直伤最多计 360% 击破特攻。超击破不受此上限影响。');
     notes.push(
       avatar.fireModules?.armor
-        ? '自限装甲 · 超击破转化 ' + Math.round(burn.scale * 100) + '%，计 50% 弱点击破效率与 ' + Number((burn.amp * 100).toFixed(2)) + '% 击破易伤。'
+        ? '自限装甲 · 超击破转化 ' +
+            Math.round(burn.scale * 100) +
+            '%，计 ' +
+            (unlocked === 6 ? 100 : 50) +
+            '% 弱点击破效率与 ' +
+            Number((burn.amp * 100).toFixed(2)) +
+            '% 击破易伤。'
         : '未确认自限装甲，未计超击破。'
     );
     notes.push('按已击破目标，主目标与单个相邻目标分列。未计队友、星魂' + (sets ? '。' : '和套装条件效果。'));
@@ -1218,6 +1259,13 @@ export function damage(
 
   const skills: SkillTable['skills'] = [...(table?.skills ?? [])];
 
+  if (erudition && table) {
+    appendEruditionSkills(skills, table, avatar, unlocked);
+  }
+  if (destructive && table) {
+    appendDestructionSkills(skills, table, avatar);
+  }
+
   if (hunt) {
     appendHuntSkills(skills, avatar, unlocked);
   }
@@ -1271,6 +1319,9 @@ export function damage(
     if (cipher?.targets === 1 && skill.cipher === 'adjacent') {
       continue;
     }
+    if (skill.tiles && !studySoul?.tileAtk) {
+      continue;
+    }
     if (avatar.id === 1510 && skill.action && !table?.study?.judge?.[(avatar.passiveLevel ?? 0) - 1]) {
       continue;
     }
@@ -1288,7 +1339,7 @@ export function damage(
     }
     const lv = skill.spiritHit
       ? avatar.musicianSkill
-      : skill.soulOnly && skill.slot === 't'
+      : skill.soulOnly && !skill.counterLevel && skill.slot === 't'
         ? 1
         : skill.slot === 't'
           ? avatar.passiveLevel
@@ -1393,15 +1444,16 @@ export function damage(
         extra +
         basic +
         (skill.slot === 't' ? 0 : weapon[skill.slot]);
-    const coneSlot = dot ? 'dot' : skill.assist ? 'e' : asUlt ? 'q' : skill.follow && skill.slot === 'e' ? 't' : skill.slot;
+    const coneSlot = dot ? 'dot' : skill.assist ? 'e' : asUlt ? 'q' : skill.follow && (skill.slot === 'e' || avatar.id === 1201) ? 't' : skill.slot;
     const personalJoy = !aha ? 0 : cone?.joyCone?.name === '今日好手气' ? 2 : cone?.joyCone?.name === '未来，有我们一起' ? 1 : 0;
     const innate =
       baseBonus +
       (phase?.life === 1.5 ? (cone?.bloodBonus ?? 0) : 0) +
       (personalJoy * (cone?.joyCone?.first ?? 0)) / 100 +
-      (skill.additional && (table?.aid || hunt) ? 0 : (cone?.[coneSlot] ?? 0)) +
-      (follow && (skill.slot === 'q' || skill.slot === 'a' || (asUlt && avatar.id === 1220)) ? (cone?.follow ?? 0) : 0);
-    const transRate = skill.trans ? (transCrit ?? 0) / 100 : 0;
+      (skill.additional && (table?.aid || hunt || destructive || erudition) ? 0 : (cone?.[coneSlot] ?? 0)) +
+      (follow && (skill.slot === 'q' || (skill.slot === 'a' && avatar.id !== 1201) || (asUlt && avatar.id === 1220)) ? (cone?.follow ?? 0) : 0);
+    const transRate =
+      (skill.trans ? (transCrit ?? 0) / 100 : 0) + ((skill.hell && unlocked >= 2) || (avatar.id === 1221 && unlocked === 6 && skill.slot === 'q') ? 0.15 : 0);
     const hitRate = dot ? 0 : skill.concerto ? 1 : Math.min(1, rate + transRate + (skill.slot === 'q' ? weapon.qCrit : 0));
     const bonus = innate + yelan + (elements.has(key) ? swirl : 0);
     const skillCd = skill.concerto
@@ -1424,7 +1476,9 @@ export function damage(
       continue;
     }
     const atkRatio = hpOnly || defOnly || aha ? 0 : ratio;
-    const hpRatio = Number(((hpOnly ? ratio : (skill.hpRates?.[lv - 1] ?? 0)) + (skill.lost?.[lv - 1] ?? 0) * 0.9).toFixed(6));
+    const bladeHp =
+      avatar.id === 1205 && unlocked ? (skill.lost || (enhanced && skill.hell && skill.slot === 'a') ? 135 : skill.slot === 't' && unlocked === 6 ? 50 : 0) : 0;
+    const hpRatio = Number((bladeHp + (hpOnly ? ratio : (skill.hpRates?.[lv - 1] ?? 0)) + (skill.lost?.[lv - 1] ?? 0) * 0.9).toFixed(6));
     const transAtk = skill.trans && !hpOnly ? (input.atkBase * (transBoost ?? 0)) / 100 : 0;
     const scaled = (attack: number) => aha
         ? (joyBase[avatar.level - 1] * (1 + 100 / 260) * ratio) / 100
@@ -1477,13 +1531,13 @@ export function damage(
       units && dance
         ? dance.hit(units, follow, breakDefense(ignore, dance.ignore), resistFactor, vulnerability + breakVulnerability) * (1 + breakBonus + foxAmp)
         : cost && burn
-          ? burn.superHit(cost, breakDefense(ignore, burn.ignore), resistFactor)
+          ? burn.superHit(cost, breakDefense(ignore, burn.ignore), skillResist, unlocked === 6)
           : 0;
     const baselineBreak =
       units && dance
         ? dance.hit(units, follow, breakDefense(innateIgnore, dance.ignore), resistFactor, stateAmp) * (1 + foxAmp)
         : cost && originalBurn
-          ? originalBurn.superHit(cost, breakDefense(innateIgnore, originalBurn.ignore), resistFactor)
+          ? originalBurn.superHit(cost, breakDefense(innateIgnore, originalBurn.ignore), skillResist, unlocked === 6)
           : 0;
     const staticHit =
       cost && originalBurn
@@ -1496,6 +1550,23 @@ export function damage(
     const recorded = cipher && skill.cipher ? cipher.value * ((skill.cipher === 'primary' ? 0.25 : 0) + 0.75 / cipher.targets) : 0;
     const expected = normal * (1 + hitRate * critDamage) + extraBreak + recorded;
 
+    if (unlocked && skill.slot === 'q') {
+      const total = (title: string, amount: number) => totals.push({ index: rows.length + 1, title, expected: Math.round(amount) });
+
+      if (avatar.id === 1221 && skill.title.includes('随机')) {
+        total('勘破灭 · 主目标与九段集火', (direct.get('q') ?? 0) + expected * 9);
+      }
+      if (avatar.id === 1312) {
+        total('满蓄力 · 单敌11段', expected * 11);
+        total('满蓄力 · 五敌合计15段', expected * 15);
+      }
+      if (avatar.id === 1003 && unlocked === 6) {
+        total('本体与两次追加集火', expected * 1.8);
+      }
+      if (avatar.id === 1008 && unlocked === 6) {
+        total('主目标与两侧合计', expected * 3);
+      }
+    }
     if (avatar.id === 1102 && unlocked === 6 && skill.slot === 'q') {
       totals.push({
         index: rows.length + 1,
@@ -1606,16 +1677,16 @@ export function damage(
       1305: '追击按成功触发一次计算，未按负面效果数量折算概率。',
       1220: avatar.feixiaoTrace ? '解形 · 终结技按上限并视作追击，追击暴伤 +36%。仅雷狩计天赋增伤。' : '未确认解形。终结技按最高倍率，仅雷狩本次计入天赋增伤。',
       1223: '猎物追击单列，未计附加伤害、额外行迹及终结技触发的追击合计。',
-      1221: '勘破含终结技暴伤，灭的六次随机攻击只列单段，未计相邻伤害。',
+      1221: unlocked ? '勘破灭按九段全部命中同一目标估算，未计相邻伤害。' : '勘破含终结技暴伤，灭的六次随机攻击只列单段，未计相邻伤害。',
       1222: '浮元群攻和额外单体分列，额外攻击可能命中其他目标。',
-      1314: '强化追击含终结技倍率提升，未计当品暴伤和收债人附伤。',
+      1314: unlocked ? '收债人附伤按命中单个敌人一次计算，未并入追击。' : '强化追击含终结技倍率提升，未计当品暴伤和收债人附伤。',
       1112: avatar.topazTrace
         ? '透支 · 普攻视为追击，含负债证明。强化账账含终结技倍率与暴伤。'
         : '战技与账账按负债证明计算，强化含终结技倍率与暴伤。普攻未计透支。',
-      1107: '标记额外伤害与战技本体分列，反击不计终结技强化。',
+      1107: unlocked ? '标记额外伤害与战技本体分列。' : '标记额外伤害与战技本体分列，反击不计终结技强化。',
       1008: '未计天赋随已损失生命值变化的增伤。',
-      1109: '仅普通战技，不计天赋附加伤害。',
-      1312: '终结技仅单段，不计冻结附加伤害。',
+      1109: unlocked ? '未计天赋附加伤害。' : '仅普通战技，不计天赋附加伤害。',
+      1312: unlocked ? '总伤按减防状态与单段条件折算，不计冻结附伤。' : '终结技仅单段，不计冻结附加伤害。',
       1214: '追击单段与三段集火为两种情形，不叠加。未计削韧增伤。',
       1301: '普通攻击与酒花奔涌分列，酩酊易伤仅作用于击破。',
       1206: '未计剑势附加伤害和终结技攻击增益。',
@@ -1635,7 +1706,9 @@ export function damage(
         : avatar.id === 1111
           ? '裂伤取攻击倍率上限，实际基础值不超过目标生命上限的 24%。' + (state ? '' : '未计终结技易伤。')
           : avatar.id === 1103
-            ? '触电按战技单回合计算，未计天赋附加伤害。'
+            ? unlocked
+              ? '触电按战技单回合计算，天赋附伤按一次攻击单列。'
+              : '触电按战技单回合计算，未计天赋附加伤害。'
             : avatar.id === 1218
               ? state
                 ? '烬煨按已有层数，不新增层数或计入星魂减抗。'

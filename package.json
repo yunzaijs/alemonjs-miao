@@ -38,7 +38,9 @@
     "classnames": "^2.5.1",
     "isomorphic-git": "^1.37.4",
     "dayjs": "^1.11.13",
-    "jsxp": "^1.4.0"
+    "jsxp": "^1.4.0",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5"
   },
   "peerDependencies": {
     "alemonjs-mhy": "^1.0.0-rc.2"
@@ -49,9 +51,9 @@
     "@alemonjs/db": "^0.0.16",
     "@alemonjs/discord": "^2.1.10",
     "@alemonjs/onebot": "^2.1.11",
-    "@alemonjs/qq-bot": "^2.1.11",
+    "@alemonjs/qq-bot": "^2.1.57",
     "@eslint/js": "^9.18.0",
-    "alemonjs": "^2.1.48",
+    "alemonjs": "^2.1.143",
     "cssnano": "^7.0.6",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.1.8",

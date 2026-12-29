@@ -36,10 +36,10 @@
     dayjs "^1.11.13"
     ws "^8.18.1"
 
-"@alemonjs/qq-bot@^2.1.11":
-  version "2.1.50"
-  resolved "https://registry.npmmirror.com/@alemonjs/qq-bot/-/qq-bot-2.1.50.tgz#7924641c4e46a279345fc52a51ab099af602555a"
-  integrity sha512-iAcKuGXsBsNB1+PbxKM9SjaHq3skI20046Ukwc8l8+P4iLn3LoTg3nAZaQ8pnc79HMn2RRV1kgBMBQZdEVG42g==
+"@alemonjs/qq-bot@^2.1.57":
+  version "2.1.57"
+  resolved "https://registry.npmmirror.com/@alemonjs/qq-bot/-/qq-bot-2.1.57.tgz#f057e0ef4a09ad00ab2055a92109dae5468b5277"
+  integrity sha512-oSkHWdnLA48yoU1qSKfprYYuUOuJkdyUVTzfNKP0vcv7Jh+veoMogg1lnQlpS6saPSUJq9JDnGkz4yw1N5GP/w==
   dependencies:
     "@noble/curves" "^1.7.0"
     axios "^1.4.0"
@@ -1273,10 +1273,10 @@ alemonjs-mhy@^1.0.0-rc.2:
     jsxp "^1.3.0"
     md5 "^2.3.0"
 
-alemonjs@^2.1.48:
-  version "2.1.137"
-  resolved "https://registry.npmmirror.com/alemonjs/-/alemonjs-2.1.137.tgz#bcaf88a04930835dfc15bba27ea241216d97e8af"
-  integrity sha512-bf3uDkFB1anGlSKWp66DWFV28JoN2iMIXp/xMEkMO2plXrVV0zuYkQ8lyGTxy2ZGXES3zNa0W+3Nm9FoD+zUmQ==
+alemonjs@^2.1.143:
+  version "2.1.143"
+  resolved "https://registry.npmmirror.com/alemonjs/-/alemonjs-2.1.143.tgz#bd58bc0779f532c05b2151ae90ff5d189acd5e2b"
+  integrity sha512-HsKacJCsRIbeK08jh/moRsKd3jCHJRybIOdyoO9Ad0Lm52mbMEJ7bKdPIQbShXoDlQzBZXiK04LmSPHFcCMn0w==
   dependencies:
     "@koa/cors" "^5.0.0"
     "@napi-rs/canvas" "0.1.80"

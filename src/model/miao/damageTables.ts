@@ -467,6 +467,7 @@ export const tables: Record<number, SkillTable> = {
     }
   },
   1103: {
+    shockHit: [36, 39.6, 43.2, 46.8, 50.4, 54, 58.5, 63, 67.5, 72, 75.6, 79.2, 82.8, 86.4, 90],
     character: '希露瓦',
     ids: [],
     skills: [
@@ -561,6 +562,7 @@ export const tables: Record<number, SkillTable> = {
     }
   },
   1107: {
+    claraBoost: [96, 102.4, 108.8, 115.2, 121.6, 128, 136, 144, 152, 160, 166.4, 172.8, 179.2, 185.6, 192],
     character: '克拉拉',
     ids: [],
     skills: [
@@ -617,6 +619,7 @@ export const tables: Record<number, SkillTable> = {
     vulnerability: [20, 21, 22, 23, 24, 25, 26.25, 27.5, 28.75, 30, 31, 32, 33, 34, 35]
   },
   1109: {
+    hookSkill: [140, 154, 168, 182, 196, 210, 227.5, 245, 262.5, 280, 294, 308, 322, 336, 350],
     character: '虎克',
     ids: [],
     skills: [
@@ -741,9 +744,23 @@ export const tables: Record<number, SkillTable> = {
     ]
   },
   1201: {
+    tiles: {
+      bonus: [14, 15.4, 16.8, 18.2, 19.6, 21, 22.75, 24.5, 26.25, 28, 29.4, 30.8, 32.2, 33.6, 35],
+      attack: [36, 39.6, 43.2, 46.8, 50.4, 54, 58.5, 63, 67.5, 72, 75.6, 79.2, 82.8, 86.4, 90]
+    },
     character: '青雀',
     ids: [],
-    skills: [{ slot: 'q', title: '四幺暗刻？和！', bonus: 'quantum_dmg', rates: [120, 128, 136, 144, 152, 160, 170, 180, 190, 200, 208, 216, 224, 232, 240] }]
+    skills: [
+      {
+        slot: 'q',
+        title: '四幺暗刻？和！',
+        bonus: 'quantum_dmg',
+        rates: [120, 128, 136, 144, 152, 160, 170, 180, 190, 200, 208, 216, 224, 232, 240]
+      },
+      { slot: 'a', bonus: 'quantum_dmg', rates: [50, 60, 70, 80, 90, 100, 110, 120, 130], title: '门前清', tiles: false, side: false },
+      { slot: 'a', bonus: 'quantum_dmg', rates: [120, 144, 168, 192, 216, 240, 264, 288, 312], title: '杠上开花 · 主目标', tiles: true, side: false },
+      { slot: 'a', bonus: 'quantum_dmg', rates: [50, 60, 70, 80, 90, 100, 110, 120, 130], title: '杠上开花 · 相邻', tiles: true, side: true }
+    ]
   },
   1202: {
     character: '停云',
@@ -798,7 +815,8 @@ export const tables: Record<number, SkillTable> = {
         slot: 't',
         title: '神君 · 十段集火',
         bonus: 'lightning_dmg',
-        rates: [330, 363, 396, 429, 462, 495, 536.25, 577.5, 618.75, 660, 693, 726, 759, 792, 825]
+        rates: [330, 363, 396, 429, 462, 495, 536.25, 577.5, 618.75, 660, 693, 726, 759, 792, 825],
+        action: 'lordTen'
       }
     ]
   },
@@ -1717,7 +1735,7 @@ export const tables: Record<number, SkillTable> = {
     skills: [
       { slot: 'a', title: '指令-闪燃推进', bonus: 'fire_dmg', rates: [50, 60, 70, 80, 90, 100, 110, 120, 130] },
       { slot: 'e', title: '天火轰击', bonus: 'fire_dmg', rates: [100, 110, 120, 130, 140, 150, 162.5, 175, 187.5, 200, 210, 220, 230, 240, 250] },
-      { slot: 'a', title: '底火斩击 · 直伤', bonus: 'fire_dmg', rates: [100, 120, 140, 160, 180, 200, 220, 240, 260] },
+      { slot: 'a', title: '底火斩击 · 直伤', bonus: 'fire_dmg', rates: [100, 120, 140, 160, 180, 200, 220, 240, 260], combustionBasic: true },
       {
         slot: 'e',
         title: '死星过载 · 主目标',
@@ -1742,7 +1760,7 @@ export const tables: Record<number, SkillTable> = {
       skills: [
         { slot: 'a', title: '指令-闪燃推进', bonus: 'fire_dmg', rates: [50, 60, 70, 80, 90, 100, 110, 120, 130, 140] },
         { slot: 'e', title: '天火轰击', bonus: 'fire_dmg', rates: [100, 110, 120, 130, 140, 150, 162.5, 175, 187.5, 200, 210, 220, 230, 240, 250] },
-        { slot: 'a', title: '底火斩击 · 直伤', bonus: 'fire_dmg', rates: [100, 120, 140, 160, 180, 200, 220, 240, 260, 280] },
+        { slot: 'a', title: '底火斩击 · 直伤', bonus: 'fire_dmg', rates: [100, 120, 140, 160, 180, 200, 220, 240, 260, 280], combustionBasic: true },
         {
           slot: 'e',
           title: '死星过载 · 主目标',
@@ -1783,6 +1801,8 @@ export const tables: Record<number, SkillTable> = {
     skills: [{ slot: 'a', title: '闪烁的劝诫', bonus: 'imaginary_dmg', rates: [50, 60, 70, 80, 90, 100, 110, 120, 130] }]
   },
   1314: {
+    pawn: [1.2, 1.32, 1.44, 1.56, 1.68, 1.8, 1.95, 2.1, 2.25, 2.4, 2.52, 2.64, 2.76, 2.88, 3],
+    debtor: [15, 16, 17, 18, 19, 20, 21.25, 22.5, 23.75, 25, 26, 27, 28, 29, 30],
     character: '翡翠',
     ids: [],
     skills: [

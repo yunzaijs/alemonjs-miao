@@ -532,9 +532,19 @@ export default function DamageCard({
                     <b style={{ fontSize: 18, color: gold, background: '#ffffffbd', padding: '4px 9px', borderRadius: 5 }}>
                       {!snapshot && <>{i + 1} · </>}
                       {x.trigger ? '来源 · ' : ''}
-                      {x.soulOnly && x.slot === 't'
+                      {x.soulOnly && x.slot === 't' && x.additional
                         ? '附加伤害'
-                        : (x.slot === 't' ? (a.id === 1512 ? '忆灵技' : a.id === 1510 ? '助战技' : x.dot || x.additional ? '天赋' : '追击') : labels[x.slot]) +
+                        : (a.id === 1201 && x.soulOnly
+                            ? '追击'
+                            : x.slot === 't'
+                              ? a.id === 1512
+                                ? '忆灵技'
+                                : a.id === 1510
+                                  ? '助战技'
+                                  : x.dot || x.additional
+                                    ? '天赋'
+                                    : '追击'
+                              : labels[x.slot]) +
                           ' Lv.' +
                           x.lv}
                     </b>

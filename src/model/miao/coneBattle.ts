@@ -55,7 +55,7 @@ export function traceFollow(actor: ProfileAvatar, slot: string) {
   return (actor.id === 1220 && actor.feixiaoTrace === true && slot === 'q') || (actor.id === 1112 && actor.topazTrace === true && slot === 'a');
 }
 
-export function hasConeScenario(actor: ProfileAvatar) {
+export function hasConeScenario(actor: ProfileAvatar, soulMode = false) {
   const name = actor.weapon?.name;
   const character = tables[actor.id]?.character;
 
@@ -116,6 +116,7 @@ export function hasConeScenario(actor: ProfileAvatar) {
   }
   if (
     (pursuit || name === '向着地平线的终点' || name === '烦恼着，幸福着' || name === '「我」的诞生' || name === '落日时起舞') &&
+    !(soulMode && actor.id === 1201 && actor.cons >= 4 && tables[actor.id]?.skills.some(s => s.slot === 'a' && s.rates[(actor.talent?.a ?? 0) - 1])) &&
     !tables[actor.id]?.skills.some(s => {
       const level = s.slot === 't' ? actor.passiveLevel : actor.talent?.[s.slot];
 
@@ -142,13 +143,13 @@ export function hasConeScenario(actor: ProfileAvatar) {
 
   return !!name && Object.hasOwn(scenarios, name) && scenarios[name].path === (tables[actor.id]?.joy ? '欢愉' : loadSrCharacter(character)?.path);
 }
-export function coneScenario(actor: ProfileAvatar, speed: number, defense = actor.combat?.def ?? 0) {
+export function coneScenario(actor: ProfileAvatar, speed: number, defense = actor.combat?.def ?? 0, soulMode = false) {
   const weapon = actor.weapon;
 
-  if ((weapon?.name === '「我」的诞生' || weapon?.name === '落日时起舞') && !hasConeScenario(actor)) {
+  if ((weapon?.name === '「我」的诞生' || weapon?.name === '落日时起舞') && !hasConeScenario(actor, soulMode)) {
     return '该光锥仅提升追加攻击，请确认角色支持追击且面板含天赋等级或对应技能等级。';
   }
-  if (!weapon || !hasConeScenario(actor)) {
+  if (!weapon || !hasConeScenario(actor, soulMode)) {
     return '当前光锥暂无适配该角色的伤害模拟，请查看静态伤害。';
   }
   const { name, affix } = weapon;

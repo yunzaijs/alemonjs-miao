@@ -126,7 +126,7 @@ for (const game of ['gs', 'sr']) {
         special.burn = column('q', '击破伤害提高', 1);
         special.burnSpeed = column('q', '速度提高', 1);
         add('e', '技能伤害', '天火轰击');
-        add('a2', '技能伤害', '底火斩击 · 直伤');
+        add('a2', '技能伤害', '底火斩击 · 直伤', { combustionBasic: true });
         add('e2', '目标伤害', '死星过载 · 主目标', { toughness: 3 });
         add('e2', '相邻目标伤害', '死星过载 · 相邻', { toughness: 1.5 });
       } else if (name === '瓦尔特') {
@@ -217,7 +217,7 @@ for (const game of ['gs', 'sr']) {
         throw Error(name + ' 追加攻击');
       for (const hits of name === '景元' ? [1, 10] : [1]) {
         const title = name === '景元' ? (hits === 1 ? '神君 · 单段' : '神君 · 十段集火') : talent.name + ' · 单次';
-        skills.push({ slot: 't', title, bonus: element, rates: source.values.map(v => Number((v * hits * 100).toFixed(4))) });
+        skills.push({ slot: 't', title, bonus: element, rates: source.values.map(v => Number((v * hits * 100).toFixed(4))), ...(hits===10?{action:'lordTen'}:{}) });
       }
     }
     if (game === 'sr' && ['卡芙卡', '桑博', '桂乃芬', '卢卡', '希露瓦', '黑天鹅', '椒丘'].includes(name)) {
@@ -289,6 +289,23 @@ for (const game of ['gs', 'sr']) {
         if (!values?.length || !values.every(v => v > 0 && Number.isFinite(v))) throw Error(name + slot + label);
         return values.map(v => Number((100 * v).toFixed(5)));
       };
+      if (name === '青雀') {
+        special.tiles = { bonus: ratesOf('e','伤害提高'), attack: ratesOf('t','攻击力提高') };
+        for (const [source,label,title] of [
+          ['a','门前清·伤害','门前清'],
+          ['a2','杠·伤害','杠上开花 · 主目标'],
+          ['a2','杠·相邻目标伤害','杠上开花 · 相邻']
+        ]) {
+          const rates = ratesOf(source,label);
+          if (rates.length !== 9) throw Error(name+label);
+          skills.push({slot:'a',bonus:element,rates,title,tiles:source==='a2',side:label.includes('相邻')});
+        }
+      }
+      if (name === '希露瓦') special.shockHit = ratesOf('t','技能伤害');
+      if (name === '翡翠') {
+        special.pawn = ratesOf('t','每层爆伤提高');
+        special.debtor = ratesOf('e','附加伤害');
+      }
       if (name === '飞霄') special.huntFinal = ratesOf('q','最后造成伤害');
       if (name === '丹恒') special.huntSlow = ratesOf('q','减速目标q伤害倍率提高');
       if (name === '素裳') special.huntSpeed = ratesOf('t','速度提高');
@@ -392,7 +409,9 @@ for (const game of ['gs', 'sr']) {
           Object.assign(skills.at(-1), { follow: true, ultCd: ratesOf('q', '暴击伤害提高') });
         }
       }
+      if (name === '虎克') special.hookSkill = ratesOf('e2','技能伤害');
       if (name === '克拉拉') {
+        special.claraBoost = ratesOf('q','伤害倍率提高');
         add('e', '反击伤害', '战技 · 标记额外伤害');
         add('t', '反击伤害', '史瓦罗 · 普通反击');
       }

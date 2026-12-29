@@ -179,8 +179,7 @@ export function huntState(a: ProfileAvatar, table: SkillTable, rank: number, enh
     let add = 0,
       amp = 0,
       pierce = 0,
-      def = 0,
-      scale = 1;
+      def = 0;
 
     if (id === 1002 && ult) {
       add = table.huntSlow?.[q] ?? 0;
@@ -191,7 +190,7 @@ export function huntState(a: ProfileAvatar, table: SkillTable, rank: number, enh
         max = s.rates[q];
 
       if (ult && end && max) {
-        scale = ((max - end) * 1.25 + end * 1.5) / max;
+        add = (max - end) * 0.25 + end * 0.5;
       }
       if (six && (t || ult)) {
         pierce = 0.2;
@@ -216,7 +215,7 @@ export function huntState(a: ProfileAvatar, table: SkillTable, rank: number, enh
       def = 0.2;
     }
 
-    return { add, amp, critical: 0, pierce, ignore: def, atk: 0, ratio: 1, life: 1, hits: undefined, truth: 0, scale, enemy: 0 };
+    return { add, amp, critical: 0, pierce, ignore: def, atk: 0, ratio: 1, life: 1, hits: undefined, truth: 0, scale: 1, enemy: 0 };
   }
 
   return { title: '巡猎 · 星魂 ' + rank, extra: '按下列条件估算', lines, notes, skill, attack, bonus, crit, cd, pen, ignore, vulnerability };

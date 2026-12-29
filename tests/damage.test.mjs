@@ -64,6 +64,13 @@ test('已收录角色在相同装备属性下按每条倍率独立回归', () =>
     for (const [i, x] of r.rows.entries()) {
       const skill = spec.skills[i];
       // 生命倍率与转魄按一级技能、4000 生命、1000 基础攻击独立验算。
+      if (+id === 1201) {
+        // 一级暗杠按基础攻击的 36% 加攻，强化普攻使用 4 层、每层 14% 增伤。
+        const attack = i >= 2 ? 2360 : 2000;
+        const boost = i >= 2 ? 1.56 : 1;
+        assert.equal(x.expected, Math.round(attack * [1.2, 0.5, 1.2, 0.5][i] * boost * 0.5 * 1.6));
+        continue;
+      }
       if (+id===1401){
         assert.equal(x.expected,Math.round(2400*[.5,1.05,.7,4.76,2.68,2.28,1][i]*.5*1.6));continue;
       }

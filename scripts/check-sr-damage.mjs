@@ -27,7 +27,7 @@ const byPath = new Map();
 let aidPages = 0;
 const invalid = [];
 const pendingSoul=new Map();
-let soulChecks=0;
+let soulChecks=0, enhancedSoulChecks=0, rankChecks=0;
 let reference = 0, calculated = 0, rowCount=0;
 for (const file of await readdir(root, { withFileTypes: true })) {
   if (!file.isDirectory()) continue;
@@ -61,20 +61,34 @@ for (const file of await readdir(root, { withFileTypes: true })) {
     calculated++;
     rowCount+=report.rows.length;
   }
-  if (!item.enhanced) {
-    if (hasSoulScenario(item.baseId)) {
-      const soulCommand='/星铁'+label+'星魂伤害';
-      const route=miaoRouteRules.profileDetail.exec(soulCommand)?.groups;
-      const full=damage('sr',{...actor,cons:6},'星魂');
-      if(route?.character!==label||route?.stance!=='星魂'||typeof full==='string'||!full.rows.length||
-        full.rows.some(x=>!Number.isFinite(x.expected)||x.expected<=0)){
-        invalid.push([id,soulCommand,typeof full==='string'?full:'星魂入口或伤害异常']);
-      }else{soulChecks++;}
-    }else{
-      const path=data.weapon??data.path??'未知命途';
-      if(!pendingSoul.has(path))pendingSoul.set(path,[]);
-      pendingSoul.get(path).push(label);
+  if (hasSoulScenario(item.baseId)) {
+    const version = item.enhanced ? '强化' : '';
+    const soulCommand = '/星铁' + label + version + '星魂伤害';
+    const route = miaoRouteRules.profileDetail.exec(soulCommand)?.groups;
+    // 对照可见按钮的解锁门槛，逐个验证下限到六魂。强化版单计，避免重复统计基础编号。
+    const min = [8001,8002,8005,8006].includes(item.baseId) ? 4 : [1301,1224].includes(item.baseId) ? 6 : 1;
+    if (route?.character !== label || route?.stance !== '星魂' || (route?.version ?? '') !== version) {
+      invalid.push([id,soulCommand,'星魂入口或版本异常']);
+    } else {
+      for (let cons=min;cons<=6;cons++) {
+        const result = damage('sr',{...actor,cons},version+'星魂');
+        if (typeof result==='string' || !result.rows.length ||
+            result.rows.some(x=>!Number.isFinite(x.expected)||x.expected<=0) ||
+            result.totals.some(x=>!Number.isFinite(x.expected)||x.expected<0)) {
+          invalid.push([id,soulCommand,cons,typeof result==='string'?result:'星魂伤害异常']);
+        } else {
+          rankChecks++;
+          if (cons===6) {
+            if (item.enhanced) enhancedSoulChecks++;
+            else soulChecks++;
+          }
+        }
+      }
     }
+  } else if (!item.enhanced) {
+    const path=data.weapon??data.path??'未知命途';
+    if(!pendingSoul.has(path))pendingSoul.set(path,[]);
+    pendingSoul.get(path).push(label);
   }
   if (item.spec.aid || item.spec.sparkle || item.spec.yukong) {
     aidPages++;
@@ -106,6 +120,7 @@ console.log('参考角色数据', seen.size, '含 calc.js', reference, '已建�
 console.log('含辅助入口的形态', aidPages);
 console.log('通过模拟面板计算',calculated,'技能行',rowCount);
 console.log('基础编号星魂入口通过',soulChecks,'未开放',Array.from(pendingSoul.values()).flat().length);
+console.log('强化版星魂入口通过',enhancedSoulChecks,'各版本与星魂组合通过',rankChecks);
 if(process.argv.includes('--souls')) for(const [path,names]of pendingSoul) console.log('未开放星魂',path,names.length,names.join('、'));
 for (const [path, names] of byPath) console.log('待补', path, names.length, names.join('、'));
 if (missing.length || invalid.length || stale.length) {
