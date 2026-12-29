@@ -27,7 +27,7 @@ export default function DamageCard({
     background: rail ? '#f1f2f4' : '#f7f2ea',
     color: '#394557'
   };
-  const protection = d.dragon ?? d.matrix ?? d.debuff ?? d.destruction;
+  const protection = d.ice ?? d.dragon ?? d.matrix ?? d.debuff ?? d.destruction;
   const versions = comparison?.rows.filter((x, i) => (detail ? detail.index === i + 1 : x.base !== x.enhanced)) ?? [];
   const baseSupport = comparison?.enhanced ? comparison.otherSupport : d.support;
   const upgraded = comparison?.enhanced ? d.support : comparison?.otherSupport;
@@ -45,7 +45,7 @@ export default function DamageCard({
         (aidView
           ? d.matrix
             ? ' · 减伤与回复'
-            : d.dragon
+            : d.dragon || d.shield || d.ice
               ? ' · 护盾'
               : ' · 辅助效果'
           : d.aid && !detail
@@ -75,6 +75,47 @@ export default function DamageCard({
           ['暴击伤害', pct(d.cd)]
         ]}
       />
+      {d.shield && !detail && (
+        <Section title='护盾效果' extra={d.shield.bonus ? '套装护盾量 +' + Math.round(d.shield.bonus * 100) + '%' : '单个目标 · 未计套装加成'}>
+          <div style={{ ...panel, display: 'flex', alignItems: 'center', gap: 16, padding: '18px 22px' }}>
+            <div style={{ flex: 1 }}>
+              <b style={{ fontSize: 23 }}>
+                {d.shield.title} · Lv.{d.shield.lv}
+              </b>
+              <div style={{ fontSize: 19, marginTop: 6 }}>
+                防御 {d.shield.ratio}% + {d.shield.fixed}
+              </div>
+            </div>
+            {(
+              [
+                ['单次护盾', d.shield.value],
+                ['叠加上限', d.shield.cap]
+              ] as const
+            ).map(
+              ([label, value]) => value !== undefined && (
+                  <div key={label} style={{ textAlign: 'right', minWidth: 110 }}>
+                    <div style={{ fontSize: 18 }}>{label}</div>
+                    <b style={{ fontSize: 30, color: gold }}>{value.toLocaleString()}</b>
+                  </div>
+                )
+            )}
+          </div>
+          {d.shield.bingo && (
+            <div style={{ ...panel, marginTop: 8, padding: '16px 22px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <b style={{ fontSize: 22, flex: 1 }}>宾果！ · 追击补盾</b>
+                <span style={{ fontSize: 19 }}>
+                  每人 <b style={{ color: gold, fontSize: 25 }}>{d.shield.bingo.each}</b>
+                </span>
+                <span style={{ fontSize: 19 }}>
+                  最低盾合计 <b style={{ color: gold, fontSize: 25 }}>{d.shield.bingo.lowest}</b>
+                </span>
+              </div>
+              <div style={{ fontSize: 18, marginTop: 6 }}>每份为防御 7.2% + 96，最低盾目标额外一份，受叠加上限限制。</div>
+            </div>
+          )}
+        </Section>
+      )}
       {protection && !detail && protection.lines.length > 0 && (
         <Section title={protection.title} extra={protection.extra}>
           <div style={{ ...panel, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10, padding: 16 }}>
@@ -395,47 +436,6 @@ export default function DamageCard({
           </div>
         </Section>
       )}
-      {d.shield && !detail && (
-        <Section title='护盾效果' extra={d.shield.bonus ? '套装护盾量 +' + Math.round(d.shield.bonus * 100) + '%' : '单个目标 · 未计套装加成'}>
-          <div style={{ ...panel, display: 'flex', alignItems: 'center', gap: 16, padding: '18px 22px' }}>
-            <div style={{ flex: 1 }}>
-              <b style={{ fontSize: 23 }}>
-                {d.shield.title} · Lv.{d.shield.lv}
-              </b>
-              <div style={{ fontSize: 19, marginTop: 6 }}>
-                防御 {d.shield.ratio}% + {d.shield.fixed}
-              </div>
-            </div>
-            {(
-              [
-                ['单次护盾', d.shield.value],
-                ['叠加上限', d.shield.cap]
-              ] as const
-            ).map(
-              ([label, value]) => value !== undefined && (
-                  <div key={label} style={{ textAlign: 'right', minWidth: 110 }}>
-                    <div style={{ fontSize: 18 }}>{label}</div>
-                    <b style={{ fontSize: 30, color: gold }}>{value.toLocaleString()}</b>
-                  </div>
-                )
-            )}
-          </div>
-          {d.shield.bingo && (
-            <div style={{ ...panel, marginTop: 8, padding: '16px 22px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <b style={{ fontSize: 22, flex: 1 }}>宾果！ · 追击补盾</b>
-                <span style={{ fontSize: 19 }}>
-                  每人 <b style={{ color: gold, fontSize: 25 }}>{d.shield.bingo.each}</b>
-                </span>
-                <span style={{ fontSize: 19 }}>
-                  最低盾合计 <b style={{ color: gold, fontSize: 25 }}>{d.shield.bingo.lowest}</b>
-                </span>
-              </div>
-              <div style={{ fontSize: 18, marginTop: 6 }}>每份为防御 7.2% + 96，最低盾目标额外一份，受叠加上限限制。</div>
-            </div>
-          )}
-        </Section>
-      )}
       {d.heals.length > 0 && !detail && (
         <Section title='治疗效果' extra='单个目标 · 每次回复'>
           <div style={{ ...panel, padding: '10px 18px' }}>
@@ -455,7 +455,7 @@ export default function DamageCard({
           title={d.team ? '队伍模拟 · ' + d.team : '战斗状态'}
           extra={
             aidView
-              ? protection
+              ? protection || d.shield
                 ? '技能条件'
                 : '未计星魂'
               : a.id === 1214

@@ -20,7 +20,10 @@ function rolls(a: ProfileAvatar, d: DamageReport, skill: DamageReport['rows'][nu
   if (sr && skill.hpRatio) {
     add('hp', '生命', 4.32, a.combat?.hpBase ?? 0);
   }
-  if (sr && (d.defOnly || skill.defRatio || skill.defExtra || (d.coneMode && a.weapon?.name === '织造命运之线'))) {
+  if (
+    sr &&
+    (d.defOnly || (a.id === 1104 && a.iceTraces?.includes('战意')) || skill.defRatio || skill.defExtra || (d.coneMode && a.weapon?.name === '织造命运之线'))
+  ) {
     add('def', '防御', 5.4, a.combat?.defBase ?? 0);
   }
   if (skill.atkRatio) {

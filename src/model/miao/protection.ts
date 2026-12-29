@@ -110,3 +110,72 @@ export function dragonState(a: ProfileAvatar, table: DragonTable, soul: number, 
 
   return { title: '全队护盾', extra: '护盾量加成 ' + percent(bonus), lines, notes, attacks, comrade };
 }
+
+export type IceTable = { tick: number[]; revive?: number[] };
+
+export function iceState(a: ProfileAvatar, table: IceTable, soul: number, def: number, shieldBonus: number) {
+  const march = a.id === 1001;
+  const trace = (name: string) => a.iceTraces?.includes(name);
+  const lines: Line[] = [];
+  const notes: string[] = [];
+  const tick = table.tick[(a.talent?.[march ? 'q' : 'e'] ?? 0) - 1];
+
+  if (march) {
+    if (a.talent?.e) {
+      lines.push({ label: '单体护盾 · 生命≥30%易受击', value: (trace('加护') ? '4' : '3') + '回合' + (trace('纯洁') ? ' · 净化1项' : '') });
+      if (soul >= 6) {
+        lines.push({ label: '六魂 · 受盾者回合开始回复', value: '生命上限4% + 106' });
+        notes.push('六魂基础回复示例 · 队友生命4000 / 6000 / 8000 时，分别回复266 / 346 / 426。');
+      }
+    }
+    if (soul >= 2 && def > 0) {
+      lines.push({ label: '二魂 · 入场护盾 · 3回合', value: points((def * 0.24 + 320) * (1 + shieldBonus)) });
+    }
+    if (soul >= 2) {
+      notes.push('入场护盾给予当前生命百分比最低的队友。');
+    }
+    if (a.passiveLevel) {
+      lines.push({ label: '受盾目标遇袭 · 每回合反击', value: soul >= 4 ? '3次 · 追加30%防御' : '2次' });
+    }
+    if (soul >= 1 && tick) {
+      lines.push({ label: '一魂 · 每冻结1名敌人', value: '能量 +6' });
+    }
+  } else {
+    if (a.talent?.q) {
+      lines.push({ label: '全队护盾 · 每人', value: '3回合' });
+    }
+    if (trace('战意')) {
+      lines.push({ label: '战意 · 回合开始刷新', value: '攻击 +' + points(def * 0.35) });
+    }
+    if (trace('刚正')) {
+      notes.push('刚正提高杰帕德受到攻击的概率。');
+    }
+    const revive = table.revive?.[(a.passiveLevel ?? 0) - 1];
+
+    if (revive && a.combat!.hp > 0) {
+      const ratio = Math.min(1, revive + (soul >= 6 ? 0.5 : 0));
+
+      lines.push({ label: '天赋 · 每场复活一次', value: points(a.combat!.hp * ratio) + ' · ' + percent(ratio) });
+      if (trace('统领') || soul >= 6) {
+        notes.push('复活后' + [trace('统领') ? '回满能量' : '', soul >= 6 ? '立即行动' : ''].filter(Boolean).join('，') + '。');
+      }
+    }
+    if (soul >= 2 && tick) {
+      lines.push({ label: '二魂 · 冻结解除后1回合', value: '速度 −20%' });
+    }
+    if (soul >= 4) {
+      lines.push({ label: '四魂 · 全队效果抵抗', value: '+20%' });
+    }
+  }
+  if (tick) {
+    const chance = march ? (trace('冰咒') ? 65 : 50) : soul >= 1 ? 100 : 65;
+
+    lines.push(
+      { label: (march ? '终结技' : '战技') + ' · 冻结基础概率', value: chance + '% · 1回合' },
+      { label: '冻结目标回合开始 · 附加伤害', value: '攻击力 ' + percent(tick) }
+    );
+    notes.push('冻结还受命中与敌方抵抗影响，附加伤害未并入直伤。');
+  }
+
+  return { title: march ? '守护与反击' : '坚守与复生', extra: soul ? '星魂 ' + soul : '基础效果', lines, notes };
+}

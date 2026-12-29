@@ -61,5 +61,5 @@ export async function sendRows(
   });
   format.addButtonGroup(group);
 
-  return message.send({ format, ...(event?.Platform === 'qq-bot' ? { strategy: 'strict' as const } : {}) });
+  return message.send({ format });
 }

@@ -1,7 +1,8 @@
+import { huntIds, huntState, appendHuntSkills } from './hunt';
 import { studyState, type StudyTable } from './study';
 import { destructionState, type DestructionTable } from './destruction';
 import { nihilityState, type DebuffTable } from './nihility';
-import { matrixState, dragonState, type MatrixTable, type DragonTable } from './protection';
+import { iceState, type IceTable, matrixState, dragonState, type MatrixTable, type DragonTable } from './protection';
 import type { ProfileAvatar, TalentData } from './enka';
 import { srTableName } from './srNames';
 import { elation } from './elation';
@@ -20,7 +21,8 @@ export function hasSoulScenario(id: number) {
   const spec = tables[id];
 
   return (
-    !!(spec?.destruction ?? spec?.debuff ?? spec?.study ?? spec?.dragon ?? spec?.matrix) ||
+    huntIds.has(id) ||
+    !!(spec?.iceGuard ?? spec?.destruction ?? spec?.debuff ?? spec?.study ?? spec?.dragon ?? spec?.matrix) ||
     [1304, 1321, 1225, 8005, 8006, 1315, 1303, 1222, 1301, 1214, 8001, 8002, 8003, 8004, 1224].includes(id)
   );
 }
@@ -45,6 +47,7 @@ export interface SkillTable {
   destruction?: DestructionTable;
   debuff?: DebuffTable;
   matrix?: MatrixTable;
+  iceGuard?: IceTable;
   dragon?: DragonTable;
   hpOnly?: boolean;
   defOnly?: boolean;
@@ -64,6 +67,9 @@ export interface SkillTable {
   breakBuff?: number[];
   resDown?: number[];
   ids: number[];
+  huntFinal?: number[];
+  huntSlow?: number[];
+  huntSpeed?: number[];
   stateRates?: number[];
   vulnerability?: number[];
   stackAmp?: number[];
@@ -282,7 +288,10 @@ export function damage(
   const def = originalDef + (guardCone?.defense ?? 0);
   const hasDef = Number.isFinite(def) && def > 0;
 
-  if ((defOnly || fireTrail) && (!hasDef || !(input.def > 0))) {
+  if (
+    (defOnly || fireTrail || (avatar.id === 1104 && avatar.iceTraces?.includes('战意')) || (avatar.id === 1001 && unlocked >= 4)) &&
+    (!hasDef || !(input.def > 0))
+  ) {
     return '缺少防御力，请刷新公开面板。';
   }
 
@@ -296,11 +305,15 @@ export function damage(
   if ((!hpOnly && !defOnly && !aha && (!Number.isFinite(atk) || atk <= 0)) || !Number.isFinite(crit) || !Number.isFinite(cd) || cd < 0) {
     return '面板攻击力或双暴数据不完整。';
   }
-  const battle = table?.study
-    ? studyState(avatar, table.study, unlocked)
-    : table?.destruction
-      ? destructionState(avatar, table.destruction, unlocked)
-      : undefined;
+  const hunt = !!(unlocked && table && huntIds.has(avatar.id));
+  const battle =
+    hunt && table
+      ? huntState(avatar, table, unlocked, enhanced)
+      : table?.study
+        ? studyState(avatar, table.study, unlocked)
+        : table?.destruction
+          ? destructionState(avatar, table.destruction, unlocked)
+          : undefined;
 
   if (typeof battle === 'string') {
     return battle;
@@ -344,7 +357,7 @@ export function damage(
   } else if (sets && table?.weakness) {
     return '套装模拟需要有效的击破特攻和角色等级。';
   }
-  const state = setMode || soulMode ? '' : coneMode ? mode.slice(0, -2) : mode;
+  const state = setMode ? '' : mode.replace(/^星魂/, '').replace(/光锥$/, '');
   let coneSpeed = input.spd;
 
   if (table?.trailAttack && unlocked >= 4) {
@@ -782,10 +795,10 @@ export function damage(
       if (accelerated && !(input.spdBase > 0)) {
         return '缺少基础速度，无法计算战技加速。';
       }
-      const speed = input.spd + (accelerated ? input.spdBase * 0.25 : 0);
+      const speed = input.spd + (accelerated ? input.spdBase * (unlocked >= 2 ? 0.5 : 0.25) : 0);
 
       if (accelerated && Number.isFinite(speed)) {
-        notes.push('归刃 · 一层加速后速度 ' + speed.toFixed(2));
+        notes.push((unlocked >= 2 ? '归刃 · 两层加速后速度 ' : '归刃 · 一层加速后速度 ') + speed.toFixed(2));
       }
       coneSpeed = speed;
     }
@@ -811,7 +824,16 @@ export function damage(
     rate = Math.max(rate, baseAid.crit);
     crit = Math.max(crit, baseAid.crit);
   }
+  const fightingSpirit = avatar.id === 1104 && avatar.iceTraces?.includes('战意');
+
+  if (fightingSpirit) {
+    atk += originalDef * 0.35;
+  }
   const originalAtk = atk;
+
+  if (fightingSpirit) {
+    atk += (def - originalDef) * 0.35;
+  }
   const originalRate = guardCone?.defense && defOnly && avatar.aventurine?.leverage ? Math.min(1, Math.max(0, crit + leverage(originalDef))) : rate;
 
   if (cone) {
@@ -1179,6 +1201,11 @@ export function damage(
     coneEffects.push({ label: '防御力 · 仅面板', value: '+' + Number(guardCone.defense.toFixed(2)) });
     notes.push('防御提升不影响该角色的技能伤害和护盾。');
   }
+  const ice = table?.iceGuard ? iceState(avatar, table.iceGuard, unlocked, def, guard?.bonus ?? 0) : undefined;
+
+  if (ice) {
+    notes.push(...ice.notes);
+  }
   const dragon = table?.dragon ? dragonState(avatar, table.dragon, unlocked, atk, guard?.bonus ?? 0, comrade ?? 3000) : undefined;
 
   if (dragon) {
@@ -1190,6 +1217,10 @@ export function damage(
   const totals: { index: number; title: string; expected: number }[] = [];
 
   const skills: SkillTable['skills'] = [...(table?.skills ?? [])];
+
+  if (hunt) {
+    appendHuntSkills(skills, avatar, unlocked);
+  }
 
   if (avatar.id === 1404 && unlocked) {
     const primary = skills.find(s => s.form === 'vendetta' && !s.side);
@@ -1276,7 +1307,7 @@ export function damage(
       continue;
     }
     const dot = !!skill.dot;
-    const asUlt = !dot && (skill.slot === 'q' || (avatar.id === 1308 && unlocked >= 6));
+    const asUlt = !dot && (skill.slot === 'q' || (avatar.id === 1308 && unlocked >= 6) || (avatar.id === 1220 && unlocked === 6 && skill.slot === 't'));
 
     if (avatar.id === 1408 && skill.form && !table?.destruction?.attack?.[(avatar.passiveLevel ?? 0) - 1]) {
       continue;
@@ -1368,8 +1399,8 @@ export function damage(
       baseBonus +
       (phase?.life === 1.5 ? (cone?.bloodBonus ?? 0) : 0) +
       (personalJoy * (cone?.joyCone?.first ?? 0)) / 100 +
-      (skill.additional && table?.aid ? 0 : (cone?.[coneSlot] ?? 0)) +
-      (follow && (skill.slot === 'q' || skill.slot === 'a') ? (cone?.follow ?? 0) : 0);
+      (skill.additional && (table?.aid || hunt) ? 0 : (cone?.[coneSlot] ?? 0)) +
+      (follow && (skill.slot === 'q' || skill.slot === 'a' || (asUlt && avatar.id === 1220)) ? (cone?.follow ?? 0) : 0);
     const transRate = skill.trans ? (transCrit ?? 0) / 100 : 0;
     const hitRate = dot ? 0 : skill.concerto ? 1 : Math.min(1, rate + transRate + (skill.slot === 'q' ? weapon.qCrit : 0));
     const bonus = innate + yelan + (elements.has(key) ? swirl : 0);
@@ -1380,6 +1411,7 @@ export function damage(
         (baseAid?.critDmg ?? 0) +
         (skill.afterUlt && unlocked >= 6 ? 0.5 : 0) +
         (flying && follow ? 0.36 : 0) +
+        (avatar.id === 1112 && unlocked && follow ? 0.5 : 0) +
         (guard?.cd ?? 0) +
         (soul ? 0.2 : 0) +
         (skill.trans && hpOnly ? ((transBoost ?? 0) * 5) / 100 : 0) +
@@ -1400,7 +1432,7 @@ export function damage(
           ? (def * ratio) / 100
           : (((attack + transAtk + (phase?.atk ?? 0)) * atkRatio + (hpRatio ? hp * hpRatio * (phase?.life ?? 1) : 0)) / 100) * (skill.highToughness ? 0.9 : 1);
     const defExtra = skill.slot === 'q' && !skill.dragon && cone?.ultDef ? cone.ultDef * def : 0;
-    const defRatio = skill.defRates?.[lv - 1] ?? (fireSoul ? (skill.soulDef ?? 0) : 0);
+    const defRatio = skill.defRates?.[lv - 1] ?? (avatar.id === 1001 && unlocked >= 4 && skill.slot === 't' ? 30 : fireSoul ? (skill.soulDef ?? 0) : 0);
     const baseHit =
       defExtra +
       (defRatio ? (def * defRatio) / 100 : 0) +
@@ -1463,6 +1495,14 @@ export function damage(
     // 真伤不经过攻防、易伤与双暴乘区，最后与直伤一起舍入。
     const recorded = cipher && skill.cipher ? cipher.value * ((skill.cipher === 'primary' ? 0.25 : 0) + 0.75 / cipher.targets) : 0;
     const expected = normal * (1 + hitRate * critDamage) + extraBreak + recorded;
+
+    if (avatar.id === 1102 && unlocked === 6 && skill.slot === 'q') {
+      totals.push({
+        index: rows.length + 1,
+        title: enhanced ? '乱蝶 · 每次真伤' : '乱蝶 · 每次附伤估算',
+        expected: Math.round(expected * (enhanced ? 0.3 : 0.15))
+      });
+    }
 
     if (!Number.isFinite(expected)) {
       continue;
@@ -1555,7 +1595,7 @@ export function damage(
   }
   if (rail) {
     const limits: Record<number, string> = {
-      1015: '回路连接分列首击、第二击和第三击起的单次战技。队友攻击后消耗一点充能追击。',
+      1015: unlocked === 6 ? '回路连接分列首击至满三层的单次战技。' : '回路连接分列首击、第二击和第三击起的单次战技。队友攻击后消耗一点充能追击。',
       1406: cipher
         ? '手填记录值 ' + cipher.value + ' · ' + cipher.targets + ' 个目标。主目标独享 25%，余下 75% 均分。真伤不暴击。未计战技临时加攻。'
         : '老主顾按追击一次。终结技主目标含两段直伤，未计记录真伤与战技临时攻击增益。',
@@ -1577,8 +1617,6 @@ export function damage(
       1109: '仅普通战技，不计天赋附加伤害。',
       1312: '终结技仅单段，不计冻结附加伤害。',
       1214: '追击单段与三段集火为两种情形，不叠加。未计削韧增伤。',
-      1001: '按存护三月七计算，反击为单次，不计冻结附加伤害。',
-      1104: '只计直伤，不计冻结附加伤害。',
       1301: '普通攻击与酒花奔涌分列，酩酊易伤仅作用于击破。',
       1206: '未计剑势附加伤害和终结技攻击增益。',
       1209: '追击按触发后单次计算，不计触发概率和智剑连心双暴增益。'
@@ -1667,7 +1705,14 @@ export function damage(
     notes.push('缺少击破来源技能等级，未估算击破伤害。');
   }
   if (!rows.length) {
-    if (!battle?.lines.length && !matrix?.lines.length && !dragon?.lines.length && !aid?.effects.some(effect => effect.value !== '—')) {
+    if (
+      !battle?.lines.length &&
+      !matrix?.lines.length &&
+      !shield &&
+      !ice?.lines.length &&
+      !dragon?.lines.length &&
+      !aid?.effects.some(effect => effect.value !== '—')
+    ) {
       return '暂时没有可核对的技能倍率或等级，请查看角色面板。';
     }
     notes.push('缺少攻击技能等级，仅展示可核对的辅助效果。');
@@ -1676,6 +1721,7 @@ export function damage(
   return {
     game,
     cipher,
+    ice,
     dragon,
     matrix,
     comrade,

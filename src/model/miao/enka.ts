@@ -89,11 +89,13 @@ export interface ProfileAvatar {
   musicianTalent?: number;
   destructionTraces?: string[];
   nihilityTraces?: string[];
+  iceTraces?: string[];
   guardTrace?: boolean;
   fightingSpirit?: boolean;
   plumTrace?: boolean;
   harmonyTraces?: { solo: boolean; toughness: boolean };
   fireModules?: { core: boolean; armor: boolean; shift: boolean };
+  inductionTrace?: boolean;
   feixiaoTrace?: boolean;
   topazTrace?: boolean;
   tortureTrace?: boolean;
@@ -535,6 +537,7 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
         id: enhanced ? raw - 1000 : raw,
         enhanced,
         topazTrace: raw === 1112 && trace('透支'),
+        inductionTrace: raw === 1305 && trace('归纳'),
         feixiaoTrace: raw === 1220 && trace('解形'),
         healingTrace: raw === 1203 ? trace('浇灌尘身') : raw === 1222 ? trace('朱燎') : raw === 1301 ? trace('崭新配方') : false,
         aventurine: raw === 1304 ? { leverage: trace('杠杆'), bingo: trace('宾果！') || trace('宾果!') || trace('宾果'), hot: trace('热手') } : undefined,
@@ -553,6 +556,7 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
           ? ['龙之骑士', '星之冠冕', '血祥罩衫', '起蛰', '英雄的孤傲', '王霸的竞逐', '身承炎炬万千', '照见英雄本色'].filter(trace)
           : undefined,
         nihilityTraces: tables[raw]?.debuff ? ['痛击', '追歼', '秘策', '奈落', '雷心', '盛会的泡沫', '珍珠的琴弦', '万淬心'].filter(trace) : undefined,
+        iceTraces: tables[raw]?.iceGuard ? ['纯洁', '冰咒', '加护', '战意', '统领', '刚正'].filter(trace) : undefined,
         guardTrace: raw === 1208 ? trace('遁甲星舆') : raw === 1414 && trace('峥嵘'),
         fightingSpirit: [8001, 8002].includes(raw) && trace('斗志'),
         plumTrace: raw === 1303 && trace('物体呼吸中'),

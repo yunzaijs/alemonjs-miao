@@ -127,6 +127,7 @@ const queries = [
   'signature',
   'roleSample',
   'srDragon',
+  'srShield',
   'srMatrix',
   'srSupport',
   'srHealing',

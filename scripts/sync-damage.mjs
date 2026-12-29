@@ -289,6 +289,9 @@ for (const game of ['gs', 'sr']) {
         if (!values?.length || !values.every(v => v > 0 && Number.isFinite(v))) throw Error(name + slot + label);
         return values.map(v => Number((100 * v).toFixed(5)));
       };
+      if (name === '飞霄') special.huntFinal = ratesOf('q','最后造成伤害');
+      if (name === '丹恒') special.huntSlow = ratesOf('q','减速目标q伤害倍率提高');
+      if (name === '素裳') special.huntSpeed = ratesOf('t','速度提高');
       const pursuits = {
         Archer: ['技能伤害','充能追击 · 单次'],
         赛飞儿: ['技能伤害','老主顾 · 单次追击'],
@@ -477,14 +480,16 @@ for (const game of ['gs', 'sr']) {
     if (shield) {
       const [slot, percent, flat, title] = shield;
       const skill = d.talent[slot];
-      const read = (label, scale) => {
-        const values = Object.values(skill.tables).find(x => x.name === label)?.values;
+      const read = (label, scale, src = skill) => {
+        const values = Object.values(src.tables).find(x => x.name === label)?.values;
         if (values?.length !== 15 || !values.every(x => Number.isFinite(x) && x > 0)) throw Error(name + label);
         return values.map(x => Number((x * scale).toFixed(6)));
       };
       const stack = skill.desc.replace(/<[^>]+>/g, '').includes('200.0%');
       if (stack !== (name === '砂金')) throw Error(name + '护盾上限');
       special.shield = { slot, title, rates: read(percent, 100), fixed: read(flat, 1), stack };
+      if (name === '三月七') special.iceGuard = { tick: read('冻结回合开始伤害', 1, d.talent.q) };
+      if (name === '杰帕德') special.iceGuard = { tick: read('附加伤害', 1, d.talent.e), revive: read('回复比例', 1, d.talent.t) };
     }
     const ids = game === 'gs' ? [...'aeq'].map(k => Number(Object.keys(d.talentId).find(id => d.talentId[id] === k))) : [];
     if (ids.some(x => !x) || !skills.length || element.includes('undefined')) throw Error(name);

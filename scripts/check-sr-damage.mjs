@@ -1,7 +1,7 @@
 // 只读参考目录中的 JSON。运行前先构建当前 Miao。
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { damage } from '../lib/model/miao/damage.js';
+import { damage, hasSoulScenario } from '../lib/model/miao/damage.js';
 import { tables } from '../lib/model/miao/damageTables.js';
 import { srTableName } from '../lib/model/miao/srNames.js';
 import { miaoRouteRules } from '../lib/constants/mihoyo.js';
@@ -26,6 +26,8 @@ const missing = [];
 const byPath = new Map();
 let aidPages = 0;
 const invalid = [];
+const pendingSoul=new Map();
+let soulChecks=0;
 let reference = 0, calculated = 0, rowCount=0;
 for (const file of await readdir(root, { withFileTypes: true })) {
   if (!file.isDirectory()) continue;
@@ -59,6 +61,21 @@ for (const file of await readdir(root, { withFileTypes: true })) {
     calculated++;
     rowCount+=report.rows.length;
   }
+  if (!item.enhanced) {
+    if (hasSoulScenario(item.baseId)) {
+      const soulCommand='/星铁'+label+'星魂伤害';
+      const route=miaoRouteRules.profileDetail.exec(soulCommand)?.groups;
+      const full=damage('sr',{...actor,cons:6},'星魂');
+      if(route?.character!==label||route?.stance!=='星魂'||typeof full==='string'||!full.rows.length||
+        full.rows.some(x=>!Number.isFinite(x.expected)||x.expected<=0)){
+        invalid.push([id,soulCommand,typeof full==='string'?full:'星魂入口或伤害异常']);
+      }else{soulChecks++;}
+    }else{
+      const path=data.weapon??data.path??'未知命途';
+      if(!pendingSoul.has(path))pendingSoul.set(path,[]);
+      pendingSoul.get(path).push(label);
+    }
+  }
   if (item.spec.aid || item.spec.sparkle || item.spec.yukong) {
     aidPages++;
     for (const mode of ['', '光锥']) {
@@ -88,6 +105,8 @@ const stale = [...entries.keys()].filter(id => !seen.has(id));
 console.log('参考角色数据', seen.size, '含 calc.js', reference, '已建表', seen.size - missing.length, '待建表', missing.length);
 console.log('含辅助入口的形态', aidPages);
 console.log('通过模拟面板计算',calculated,'技能行',rowCount);
+console.log('基础编号星魂入口通过',soulChecks,'未开放',Array.from(pendingSoul.values()).flat().length);
+if(process.argv.includes('--souls')) for(const [path,names]of pendingSoul) console.log('未开放星魂',path,names.length,names.join('、'));
 for (const [path, names] of byPath) console.log('待补', path, names.length, names.join('、'));
 if (missing.length || invalid.length || stale.length) {
   console.error('名称、入口或空表异常', invalid, '参考目录缺失编号', stale);
