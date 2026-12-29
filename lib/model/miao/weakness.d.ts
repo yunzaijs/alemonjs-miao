@@ -1,6 +1,11 @@
 import type { ProfileAvatar } from './enka';
 import { type BreakSets } from './srEffects';
 export type WeaknessSpec = {
+    kind: 'imaginary';
+    amp: number[];
+    initial: number[];
+    step: number[];
+} | {
     kind: 'physical';
     amp: number[];
     pockets: number[][];
@@ -28,7 +33,7 @@ export declare function weaknessState(actor: ProfileAvatar, spec: WeaknessSpec, 
     total: number;
     measured: number | undefined;
 } | undefined;
-export declare function weaknessRows(actor: ProfileAvatar, spec: WeaknessSpec, state: NonNullable<ReturnType<typeof weaknessState>>, soul: number, defense: number, resist: number, vulnerability: number): {
+export declare function weaknessRows(actor: ProfileAvatar, spec: WeaknessSpec, state: NonNullable<ReturnType<typeof weaknessState>>, soul: number, defense: number, resist: number, vulnerability: number, attack?: number, superDefense?: number): {
     targets: number[];
     rows: {
         label: string;

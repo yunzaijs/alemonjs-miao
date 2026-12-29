@@ -31,6 +31,7 @@ export declare function inspectDamage(actor: ProfileAvatar, report: DamageReport
         hpRatio: number;
         atkRatio: number;
         defExtra: number;
+        defRatio: number;
         additional?: boolean;
         soulOnly?: boolean;
         superBreak?: number;

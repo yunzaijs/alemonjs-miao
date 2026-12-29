@@ -65,6 +65,21 @@ export interface ProfileAvatar {
     ghostLoad?: boolean;
     loomTrace?: boolean;
     bearingTrace?: boolean;
+    aidTraces?: {
+        spark: boolean;
+        ignite: boolean;
+        army: boolean;
+        command: boolean;
+        ward: boolean;
+        arrival: boolean;
+    };
+    studyTraces?: string[];
+    musicianSkill?: number;
+    musicianTalent?: number;
+    destructionTraces?: string[];
+    nihilityTraces?: string[];
+    guardTrace?: boolean;
+    fightingSpirit?: boolean;
     plumTrace?: boolean;
     harmonyTraces?: {
         solo: boolean;

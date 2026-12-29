@@ -1,6 +1,12 @@
+import { type StudyTable } from './study';
+import { type DestructionTable } from './destruction';
+import { type DebuffTable } from './nihility';
+import { type MatrixTable, type DragonTable } from './protection';
 import type { ProfileAvatar, TalentData } from './enka';
+import { type AidTable } from './aid';
 import { type WeaknessSpec } from './weakness';
 export declare const defaultEnemy = 90;
+export declare function hasSoulScenario(id: number): boolean;
 export interface SkillTable {
     character?: string;
     joy?: {
@@ -34,10 +40,18 @@ export interface SkillTable {
         layer: number[];
         extra: number[];
     };
+    study?: StudyTable;
+    destruction?: DestructionTable;
+    debuff?: DebuffTable;
+    matrix?: MatrixTable;
+    dragon?: DragonTable;
     hpOnly?: boolean;
     defOnly?: boolean;
+    aid?: AidTable;
+    trailAttack?: number[];
+    huntBoost?: number[];
     shield?: {
-        slot: 'e' | 'q';
+        slot: 'e' | 'q' | 't';
         title: string;
         rates: number[];
         fixed: number[];
@@ -83,6 +97,20 @@ export interface SkillTable {
         cipher?: 'primary' | 'adjacent';
         naturalIgnore?: number;
         follow?: boolean;
+        requiresSpark?: boolean;
+        concerto?: boolean;
+        form?: 'core' | 'vendetta' | 'blood' | 'plain' | 'first' | 'second' | 'third' | 'wave' | 'treasure' | 'rain' | 'khaslana' | 'counter' | 'meteor' | 'finish';
+        side?: boolean;
+        action?: string;
+        assist?: boolean;
+        spiritHit?: boolean;
+        focus?: boolean;
+        dragon?: boolean;
+        spirit?: boolean;
+        soulDef?: number;
+        defRates?: number[];
+        huntHits?: number;
+        afterUlt?: boolean;
         highToughness?: boolean;
         selfBonus?: number[];
         debt?: number[];
@@ -110,12 +138,39 @@ export declare function weaponBonus(weapon: ProfileAvatar['weapon']): {
 export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?: string, team?: string, teammates?: ProfileAvatar[], enemy?: number, cipher?: {
     value: number;
     targets: number;
-}): string | {
+}, comrade?: number): string | {
     game: "gs" | "sr";
     cipher: {
         value: number;
         targets: number;
     } | undefined;
+    dragon: {
+        title: string;
+        extra: string;
+        lines: {
+            label: string;
+            value: string;
+        }[];
+        notes: string[];
+        attacks: {
+            label: string;
+            value: string;
+        }[];
+        comrade: number;
+    } | undefined;
+    matrix: {
+        title: string;
+        extra: string;
+        lines: {
+            label: string;
+            value: string;
+        }[];
+        notes: string[];
+        hp: number;
+        crit: number;
+        cd: number;
+    } | undefined;
+    comrade: number | undefined;
     yukong: {
         attack: number;
         rate: number;
@@ -126,6 +181,47 @@ export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?
         label: string;
         value: string;
     }[] | undefined;
+    destruction: {
+        title: string;
+        extra: string;
+        lines: {
+            label: string;
+            value: string;
+        }[];
+    } | undefined;
+    debuff: {
+        title: string;
+        extra: string;
+        lines: {
+            label: string;
+            value: string;
+        }[];
+        notes: string[];
+        shred: number;
+        amp: number;
+        crit: number;
+        cd: number;
+        pen: number;
+        bonus: number;
+        ultAmp: number;
+        ultPen: number;
+        ultBonus: number;
+        followBonus: number;
+        factor: number;
+        dotFactor: number;
+    } | undefined;
+    aid: {
+        effects: {
+            label: string;
+            value: string;
+        }[];
+        notes: string[];
+        amp: number;
+        atk: number;
+        crit: number;
+        critDmg: number;
+        concert: number;
+    } | undefined;
     harmony: {
         label: string;
         value: string;
@@ -138,6 +234,12 @@ export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?
         crit: number | undefined;
         normal: number | undefined;
         ult: number | undefined;
+    } | undefined;
+    loom: {
+        planar: number;
+        total: number;
+        ignore: number;
+        measured: number | undefined;
     } | undefined;
     weakness: {
         targets: number[];
@@ -293,6 +395,7 @@ export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?
         hpRatio: number;
         atkRatio: number;
         defExtra: number;
+        defRatio: number;
         additional?: boolean;
         soulOnly?: boolean;
         superBreak?: number;

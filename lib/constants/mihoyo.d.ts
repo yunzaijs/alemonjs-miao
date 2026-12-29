@@ -25,6 +25,8 @@ export declare const miaoRouteRules: {
     readonly enemyLevel: RegExp;
     readonly profileList: RegExp;
     readonly panelHelp: RegExp;
+    readonly srDragon: RegExp;
+    readonly srMatrix: RegExp;
     readonly srSupport: RegExp;
     readonly srHealing: RegExp;
     readonly srWeaponDetail: RegExp;

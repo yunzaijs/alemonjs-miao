@@ -18,9 +18,12 @@ export declare function coneScenario(actor: ProfileAvatar, speed: number, defens
             label: string;
             value: string;
         }[];
+        speed: number;
         targetCd: number;
     } | undefined;
     cost: number;
+    bloodCost: number;
+    bloodBonus: number;
     healHp: number;
     healAtk: number;
     healLost: number;
