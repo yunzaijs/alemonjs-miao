@@ -60,6 +60,9 @@ const gsOnly = { games: '原神', roster: gsNames };
 const guideSuffix =
   /(?<section>资料|天赋|技能|行迹|命座|命之座|星魂|升级材料|剩余缺口(?<progress>(?:\s+[\d+，, 到至\t]{1,60})?)|材料缺口|全行迹缺口|全行迹材料|养成材料|素材|材料)/;
 
+const pullPool = /(?:抽卡|抽奖|(?:联动)?(?:角色|武器|光锥)(?:联动)?|常驻|集录|up)池?/.source;
+const pullPage = /(?:\s*第\d{1,4}页)?/.source;
+
 export const miaoRouteRules = {
   panelCover: new RegExp(
     prefix +
@@ -231,10 +234,10 @@ export const miaoRouteRules = {
     'i'
   ),
   gachaLink: /^https:\/\/(?:[\w-]+\.)*(?:mihoyo\.com|hoyoverse\.com)\/[^?#\s]*(?:gacha|warp)[^?#\s]*\?(?=[^\s#]*\bauthkey=)\S+$/i,
-  gachaDetail: query(
-    /(?:出金分布|跃迁分析|祈愿分析|(?:抽卡|抽奖|(?:联动)?(?:角色|武器|光锥)(?:联动)?|常驻|集录|up)池?(?:记录|祈愿|分析|出金分布))(?:\s*第\d{1,4}页)?/
+  gachaDetail: query(new RegExp('(?:(?:' + pullPool + ')?(?:四星分析|全部记录|出金分布)|跃迁分析|祈愿分析|' + pullPool + '(?:记录|祈愿|分析))' + pullPage)),
+  gachaStat: query(
+    new RegExp('(?:' + /(?:\d{1,2}\.\d{1,2}(?:上半|下半|中场)?)?版本池?统计/.source + pullPage + '|(?!角色统计$)(?:全部池?|' + pullPool + ')统计)')
   ),
-  gachaStat: query(/(?!角色统计$)(?:全部|抽卡|抽奖|(?:联动)?(?:角色|武器|光锥)(?:联动)?|常驻|集录|up|版本)池?统计/),
   tarotExchange: new RegExp(
     prefix +
       '(?:原神|喵喵)?(?:圣牌|(?:月谕|月喻|越狱|幻想|幻境|剧诗|幻想真境剧诗)(?:圣牌|卡片|卡牌|塔罗牌|card|tarot))' +

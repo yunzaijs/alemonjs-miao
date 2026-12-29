@@ -1,3 +1,5 @@
+import { prepareReport, pullReport } from '@src/model/miao/pullReport';
+import PullReportCard from '@src/img/views/PullReportCard';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import GachaReceipt from '@src/img/views/GachaReceipt';
 import GachaDetailCard from '@src/img/views/GachaDetailCard';
@@ -121,6 +123,39 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
 
     return libraryReply(event, renderComponentIsHtmlToBuffer(GachaReceipt, { data: { uid, game, archive: !!archive, rows } }), buttons, fallback);
   }
+  if (!importing && /版本池?统计|四星分析|全部记录/.test(text)) {
+    const data = pullReport(game, pools, text, pool);
+    const nav: [string, string][] = data.buttons;
+
+    if (data.mode === 'version') {
+      if (data.version) {
+        nav.push(['全部', prefix + '版本统计']);
+      } else {
+        for (const row of data.items.slice(0, 3)) {
+          const v = row.title.match(/^\d+\.\d+/)?.[0];
+
+          if (v && v.length <= 4) {
+            nav.push([v, prefix + v + '版本统计']);
+          }
+        }
+      }
+    } else {
+      const base = text.replace(/(?:四星分析|全部记录)(?:\s*第\d+页)?$/, '');
+      const cmd = base === prefix || base === '/喵喵' ? prefix + '角色' : base;
+
+      nav.push(['四星', cmd + '四星分析'], ['全部', cmd + '全部记录'], ['五星', cmd + '记录']);
+    }
+    nav.push(['统计', prefix + '抽卡统计']);
+    await prepareReport(data);
+    const image = await renderComponentIsHtmlToBuffer(PullReportCard, { data: { ...data, uid, notice } }).catch(() => false);
+
+    if (!(await current())) {
+      return hint('绑定角色已变化，请重新查询。');
+    }
+    const fallback = [notice, data.title, data.label, ...data.items.map(r => r.title + ' ' + r.amount + data.unit + ' · ' + r.desc)].filter(Boolean).join('\n');
+
+    return libraryReply(event, image ? Promise.resolve(image) : false, nav, fallback);
+  }
   const summary = analyzeAllGacha(pools, game, pool);
   const actions: [string, string][] = [
     [detail ? '统计' : '记录', prefix + (detail ? '抽卡统计' : '抽卡记录')],
@@ -130,6 +165,14 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
 
   if (!distribution) {
     actions.push(['分布', detail ? text.replace(/(?:祈愿|记录)(?:\s*第\d+页)?$/, '分析') : prefix + '出金分布']);
+  }
+  if (detail) {
+    const base = text.replace(/(?:分析|记录|祈愿|出金分布)(?:\s*第\d+页)?$/, '');
+    const cmd = /跃迁$|祈愿$/.test(base) ? prefix + '角色' : base;
+
+    actions.push(['四星', cmd + '四星分析'], ['全部', cmd + '全部记录']);
+  } else {
+    actions.push(['版本', prefix + '版本统计']);
   }
   const analysis = summary.analyses[0];
   const pages = detail && analysis ? Math.ceil(analysis.fiveStarCount / 12) : 0;
