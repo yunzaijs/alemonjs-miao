@@ -3,6 +3,7 @@ import type { ProfileAvatar } from './enka';
 import { joyBase, tables } from './damageTables';
 
 interface ElationInput {
+  record?: { value: number; targets: number };
   soul?: ReturnType<typeof import('./elationSouls').elationSouls>;
   enemy: number;
   allIgnore: number;
@@ -114,6 +115,22 @@ export function elation(actor: ProfileAvatar, ctx: ElationInput) {
     show('欢愉技等级或角色等级缺失', '暂不估算');
 
     return rows;
+  }
+  const truth = spec.teamTruth?.[lv - 1];
+
+  if (truth) {
+    const factor = (truth * (soul?.truthScale ?? 1)) / 100;
+
+    show('全队非真伤 · 转换倍率', pct(factor));
+    if (ctx.record) {
+      const { value, targets } = ctx.record;
+      const total = value * factor;
+      const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+      show('本次阿哈时刻 · 全队非真伤', fmt(value));
+      show('真实伤害 · 合计', fmt(total));
+      show(targets + ' 个目标 · 每个目标真伤', fmt(total / targets));
+    }
   }
   if (spec.team) {
     for (const [i, rates] of spec.team.entries()) {

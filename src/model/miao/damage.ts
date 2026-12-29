@@ -4,7 +4,8 @@ import { harmonyIds, harmonyState } from './harmonySouls';
 import { voidIds, voidState } from './voidSouls';
 import { eruditionIds, eruditionState, appendEruditionSkills } from './erudition';
 import { destructionIds, destructionSouls, appendDestructionSkills } from './destructionSouls';
-import { huntIds, huntState, appendHuntSkills } from './hunt';
+import { marchMaster } from './marchMaster';
+import { huntIds, huntState, appendHuntSkills, marchFollow } from './hunt';
 import { studyState, type StudyTable } from './study';
 import { destructionState, type DestructionTable } from './destruction';
 import { nihilityState, type DebuffTable } from './nihility';
@@ -24,6 +25,17 @@ import { weaknessState, weaknessRows, type WeaknessSpec } from './weakness';
 import { tables, joyBase } from './damageTables';
 
 export const defaultEnemy = 90;
+export function minimumSoulRank(id: number, master?: string) {
+  if (id === 1301) {
+    return 6;
+  }
+  if (id === 8001 || id === 8002) {
+    return 4;
+  }
+
+  return id === 1224 && !master ? 2 : 1;
+}
+
 export function hasSoulScenario(id: number) {
   const spec = tables[id];
 
@@ -43,6 +55,7 @@ export function hasSoulScenario(id: number) {
 export interface SkillTable {
   character?: string;
   joy?: {
+    teamTruth?: number[];
     skillId?: number;
     alternate?: { title: string; area: number[]; bounce: number[]; heat: number[] };
     title: string;
@@ -68,6 +81,8 @@ export interface SkillTable {
   memory?: MemoryTable;
   aid?: AidTable;
   trailAttack?: number[];
+  masterRates?: number[];
+  masterSpeed?: number[];
   huntBoost?: number[];
   shield?: { slot: 'e' | 'q' | 't'; title: string; rates: number[]; fixed: number[]; stack: boolean };
   hellscape?: number[];
@@ -106,6 +121,7 @@ export interface SkillTable {
     hell?: boolean;
     trans?: boolean;
     additional?: boolean;
+    masterHit?: boolean;
     memoLabel?: string;
     memoLevel?: number;
     memoPet?: boolean;
@@ -223,16 +239,27 @@ export function damage(
   team = '',
   teammates: ProfileAvatar[] = [],
   enemy = defaultEnemy,
-  cipher?: { value: number; targets: number },
+  cipher?: { value: number; targets: number; kind?: 'aha' },
   comrade?: number,
-  accumulated?: number
+  accumulated?: number,
+  master?: string
 ) {
   const rail = game === 'sr';
 
   if (comrade !== undefined && (!rail || avatar.id !== 1414 || !Number.isSafeInteger(comrade) || comrade < 1 || comrade > 99999)) {
     return '同袍攻击仅适用于丹恒·腾荒，范围 1 至 99999。';
   }
-  if (cipher) {
+  if (cipher?.kind === 'aha') {
+    if (!rail || avatar.id !== 1511 || team) {
+      return '全队非真伤仅用于星神★阿哈的单人伤害估算。';
+    }
+    if (!Number.isSafeInteger(cipher.value) || cipher.value < 0 || cipher.value > 99999999 || ![1, 2, 3, 4, 5].includes(cipher.targets)) {
+      return '请填写非负整数全队非真伤和 1 至 5 个目标。';
+    }
+    if (!tables[1511]?.joy?.teamTruth?.[(avatar.elationLevel ?? 0) - 1]) {
+      return '缺少阿哈欢愉技等级，请刷新面板。';
+    }
+  } else if (cipher) {
     if (!rail || avatar.id !== 1406 || team) {
       return '记录值只用于赛飞儿的单人伤害估算。';
     }
@@ -254,6 +281,9 @@ export function damage(
 
   if (coneMode && !rail) {
     return '光锥伤害仅支持星铁角色。';
+  }
+  if (master !== undefined && (!master || !rail || avatar.id !== 1224 || team)) {
+    return '指定师父仅支持巡猎三月七单人面板。';
   }
   const hasDotName = sources.some(s => team.includes(s.name));
   const dotTeam = rail && avatar.id === 1005 && hasDotName;
@@ -293,14 +323,14 @@ export function damage(
   if (soulMode && (!hasSoulScenario(avatar.id) || !Number.isInteger(unlocked) || unlocked < 1 || unlocked > 6)) {
     return '星魂模拟仅适用于砂金、大黑塔等已支持的角色，请确认展示柜已同步角色已解锁的星魂。';
   }
-  if (avatar.id === 1301 && soulMode && unlocked < 6) {
+  if (avatar.id === 1301 && soulMode && unlocked < minimumSoulRank(avatar.id, master)) {
     return '加拉赫需要六魂才能模拟击破特攻提升。';
   }
   if (soul >= 4 && (!Number.isFinite(input.defBase) || input.defBase <= 0)) {
     return '四魂及以上需基础防御力，请更新砂金面板。';
   }
-  if (soulMode && ((table?.trailAttack && unlocked < 4) || (table?.huntBoost && unlocked < 6))) {
-    return '毁灭开拓者需要四魂，巡猎三月七需要六魂。';
+  if (soulMode && unlocked < minimumSoulRank(avatar.id, master)) {
+    return avatar.id === 1224 ? '巡猎三月七需要二魂才能模拟师父攻击后的追击。' : '毁灭开拓者需要四魂。';
   }
   const fireSoul = fireTrail ? unlocked : 0;
 
@@ -430,6 +460,14 @@ export function damage(
   }
   const state = setMode ? '' : mode.replace(/^(星魂|忆灵)/, '').replace(/光锥$/, '');
   let coneSpeed = input.spd;
+  const masterSpeed = !!master && unlocked >= 1;
+
+  if (masterSpeed && coneMode && avatar.weapon?.name === '于夜色中') {
+    if (!Number.isFinite(input.spdBase) || input.spdBase <= 0 || !Number.isFinite(input.spd) || input.spd <= 0) {
+      return '一魂师父加速需要基础速度与面板速度，请更新面板。';
+    }
+    coneSpeed += input.spdBase * 0.1;
+  }
 
   if (unlocked === 6 && avatar.id === 1206 && input.spdBase > 0 && Number.isFinite(input.spd)) {
     coneSpeed += (input.spdBase * (table?.huntSpeed?.[(avatar.passiveLevel ?? 0) - 1] ?? 0) * 2) / 100;
@@ -450,7 +488,10 @@ export function damage(
 
   resist -= joySoul?.pen ?? 0;
   if (aha) {
-    notes.push('普攻、战技追加与终结技按 20 笑点估算，终结技 5 次弹射全中。欢愉技未计依赖全队伤害记录的真实伤害。');
+    notes.push(
+      '普攻、战技追加与终结技按 20 笑点估算，终结技 5 次弹射全中。' +
+        (cipher ? '手填本次阿哈时刻全队非真实伤害，真伤独立均分，不重复计算暴击和增益。' : '欢愉技未计依赖全队伤害记录的真实伤害。')
+    );
   } else if (avatar.id === 1503) {
     notes.push('欢愉技提供队友下次攻击附伤。各档只列倍率，不代入真珠本人的属性。');
   } else if (avatar.id === 1505) {
@@ -562,7 +603,7 @@ export function damage(
     );
   }
   if (table?.huntBoost) {
-    notes.push('强化普攻按天赋增伤已生效，不含师父附加伤害。普通状态 3 至 6 段，终结技后 5 至 8 段。');
+    notes.push('强化普攻按天赋增伤已生效。普通状态 3 至 6 段，终结技后 5 至 8 段。');
     notes.push('额外段逐次判定，平均分别为 4.176 和 6.952 段。' + (unlocked >= 6 ? '六魂 · 终结技后强化普攻暴伤 +50%。' : ''));
   }
   const transCrit = table?.transCrit?.[ti];
@@ -1149,6 +1190,7 @@ export function damage(
     defExtra: number;
     defRatio: number;
     additional?: boolean;
+    masterHit?: boolean;
     memoLabel?: string;
     memoLevel?: number;
     memoPet?: boolean;
@@ -1326,6 +1368,24 @@ export function damage(
 
   const skills: SkillTable['skills'] = [...(table?.skills ?? [])];
 
+  if (marchFollow(avatar.id, unlocked)) {
+    skills.push({ slot: 't', title: '二魂 · 白刃耀雪舞骇浪', bonus: 'imaginary_dmg', soulOnly: true, follow: true, rates: [60] });
+    notes.push('二魂 · 师父普攻或战技命中后，单列一次攻击力 60% 的虚数追击。每回合至多一次。');
+  }
+  if (master && table?.huntBoost) {
+    const effect = marchMaster(avatar, table, master, marchFollow(avatar.id, unlocked));
+
+    if (typeof effect === 'string') {
+      return effect;
+    }
+    skills.push(...effect.skills);
+    notes.push(...effect.notes);
+    if (masterSpeed) {
+      notes.push('一魂 · 师父在场，三月七速度提高基础速度的 10%。');
+    }
+  } else if (table?.huntBoost) {
+    notes.push('未指定师父，未计命途效果。指令后可加「师父景元」等角色名。');
+  }
   voidSoul?.apply(skills);
   harmonySoul?.apply(skills);
   if (memory) {
@@ -1531,7 +1591,8 @@ export function damage(
       baseBonus +
       (phase?.life === 1.5 ? (cone?.bloodBonus ?? 0) : 0) +
       (personalJoy * (cone?.joyCone?.first ?? 0)) / 100 +
-      ((skill.memoLabel && skill.slot === 't') || (skill.additional && (table?.aid || hunt || destructive || erudition || voidSoul || care?.abundance))
+      ((skill.memoLabel && skill.slot === 't') ||
+      (skill.additional && (skill.masterHit || table?.aid || hunt || destructive || erudition || voidSoul || care?.abundance))
         ? 0
         : (cone?.[coneSlot] ?? 0)) +
       (follow && (skill.slot === 'q' || (skill.slot === 'a' && avatar.id !== 1201) || (asUlt && avatar.id === 1220)) ? (cone?.follow ?? 0) : 0);
@@ -1593,7 +1654,7 @@ export function damage(
     const baseHit =
       defExtra +
       (defRatio ? (def * defRatio) / 100 : 0) +
-      scaled(atk + (skill.concerto ? (aid?.concert ?? 0) : 0) + (!dot && skill.slot === 'e' && !follow ? (cone?.skillAttack ?? 0) : 0));
+      scaled(atk + (skill.concerto ? (aid?.concert ?? 0) : 0) + (!dot && skill.slot === 'e' && !follow && !skill.masterHit ? (cone?.skillAttack ?? 0) : 0));
     const innateIgnore = shred + (phase?.ignore ?? 0) + (skill.naturalIgnore ?? 0);
     const staticDefense = innateIgnore ? (avatar.level + offset) / (avatar.level + offset + (level + offset) * (1 - innateIgnore)) : defense;
     const ignore =
@@ -1742,6 +1803,7 @@ export function damage(
       hitRate,
       critDamage: dot ? 0 : critDamage,
       additional: skill.additional,
+      masterHit: skill.masterHit,
       memoLabel: skill.memoLabel,
       memoPet: skill.memoPet ?? skill.spiritHit,
       soulOnly: skill.soulOnly,
@@ -1903,6 +1965,7 @@ export function damage(
     game,
     cipher,
     accumulated,
+    master,
     ice,
     dragon,
     matrix,
@@ -1911,6 +1974,7 @@ export function damage(
     joyBase: joyBase[avatar.level - 1],
     elation: elation(avatar, {
       soul: joySoul,
+      record: cipher?.kind === 'aha' ? cipher : undefined,
       allIgnore: cone?.allIgnore ?? 0,
       baseline: { rate: originalRate, cd, vulnerable: enemyAmp },
       enemy: level,

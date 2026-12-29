@@ -48,7 +48,7 @@ test('公开面板识别四组强化编号，冲突时不改写，手动切回�
     [2102, '黑天鹅']
   ];
   t.mock.method(globalThis, 'fetch', async () =>
-    Response.json({ player: {}, characters: samples.map(([id, name]) => ({ name, id, skill_trees: [{ name: '荆棘', level: 1 }] })) })
+    Response.json({ player: {}, characters: samples.map(([id, name]) => ({ name, id, level: 80, skill_trees: [{ name: '荆棘', level: 1 }] })) })
   );
   const { avatars } = await fetchProfile('100000009', 'sr');
   assert.deepEqual(

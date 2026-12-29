@@ -65,3 +65,21 @@ test('欢愉开拓者 · 队友增益不进入本人，星穹伤害一致', () =
     assert.equal(read(run(id), '20 笑点 ·'), estimate(id, { amp: 0.1, cd: 2 }));
   }
 });
+test('阿哈 · 四魂提高记录倍率，均分不叠加光锥、暴击和易伤', () => {
+  const record = { kind: 'aha', value: 100000, targets: 3 };
+  const actor = { ...unit(1511), weapon: { name: '当第一声「阿哈」响起', affix: 1 } };
+  const calc = (a = actor, mode = '星魂', input = record) => damage('sr', a, mode, '', [], 80, input);
+  assert.equal(read(calc({ ...actor, cons: 3 }), '真实伤害 · 合计'), 20000);
+  for (const mode of ['星魂', '星魂光锥']) {
+    const d = calc({ ...actor, cons: 4 }, mode);
+    assert.equal(read(d, '真实伤害 · 合计'), 25000);
+    assert.equal(read(d, '3 个目标'), 8333.33);
+    assert.equal(read(calc(actor, mode, { ...record, targets: 5 }), '5 个目标'), 5000);
+    assert.equal(read(calc(actor, mode, { ...record, value: 0 }), '真实伤害 · 合计'), 0);
+    assert.deepEqual(d.rows, damage('sr', { ...actor, cons: 4 }, mode).rows);
+  }
+  assert.match(calc({ ...actor, elationLevel: undefined }), /欢愉技等级/);
+  assert.match(calc(unit(1406)), /仅用于星神/);
+  assert.match(calc(actor, '星魂', { ...record, targets: 6 }), /1 至 5/);
+  assert.match(calc(actor, '星魂', { value: 1, targets: 3 }), /赛飞儿/);
+});

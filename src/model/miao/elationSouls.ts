@@ -17,6 +17,7 @@ export function elationSouls(id: number, rank: number) {
     hits: undefined as number | undefined,
     extraTurn: 0,
     maxHeat: 30,
+    truthScale: 1,
     maxLaugh: 0
   };
 
@@ -112,7 +113,7 @@ export function elationSouls(id: number, rank: number) {
         show('欢愉万相 · 暴击 / 无视防御', '+20% / 60%');
       }
       if (rank >= 4) {
-        show('真实伤害倍率 · 缺全队记录', '×1.25 · 未计入');
+        s.truthScale = 1.25;
       }
       if (rank === 6) {
         show('首次终结技后', '获得 100 笑点');

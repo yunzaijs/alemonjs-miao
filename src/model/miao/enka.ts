@@ -3,6 +3,8 @@
  * 原神: https://enka.network/api/uid/{uid}
  * 星铁: https://api.mihomo.me/sr_info/{uid}
  */
+import { integer, validStats, validPiece } from './profileValidation';
+import { loadPublic, requestProfile, type ProfilePolicy } from './profileCache';
 import { profileSource } from './profileSource';
 import weapons from '@src/assets/gs/weapons.json';
 import { tables } from './damageTables';
@@ -116,6 +118,10 @@ export interface ProfileData {
   signature: string;
   avatars: ProfileAvatar[];
   updateTime: string;
+  servName?: string;
+  ttl?: number;
+  cached?: boolean;
+  stale?: boolean;
 }
 
 // ─── Enka 原神 ──────────────────────────────────────
@@ -233,62 +239,15 @@ export function extractStats(fightProps: Record<string, number>): StatEntry[] {
   return stats;
 }
 
-export function fetchEnkaGS(uid: string): Promise<ProfileData | null> {
+export function fetchEnkaGS(uid: string, policy: ProfilePolicy = {}): Promise<ProfileData | null> {
   const primary = profileSource('gs')?.base;
   const mirror = /^[1-5]\d{8}$/.test(uid) ? ENKA_GS_MIRROR : undefined;
 
-  return loadPublic(uid, primary, mirror, ENKA_GS_URL, readEnka);
-}
-
-// 只合并进行中的同服同 UID 请求，不缓存空结果或失败。
-const pending = new Map<string, Promise<ProfileData | null>>();
-
-async function loadPublic(uid: string, custom: string | undefined, mirror: string | undefined, main: string, read: typeof readEnka) {
-  if (!/^\d{9,10}$/.test(uid)) {
-    return null;
-  }
-  const sources = [...new Set([custom, mirror].filter((base): base is string => !!base && base !== main)), main];
-  const key = JSON.stringify([uid, sources]);
-  const running = pending.get(key);
-
-  if (running) {
-    return structuredClone(await running);
-  }
-  const deadline = AbortSignal.timeout(15000);
-  const task = (async () => {
-    for (const source of sources) {
-      if (deadline.aborted) {
-        break;
-      }
-      const signal = source === main ? deadline : AbortSignal.any([deadline, AbortSignal.timeout(4500)]);
-      const result = await read(uid, source, signal).catch(() => null);
-
-      if (result?.avatars.length || source === main) {
-        return result;
-      }
-    }
-
-    return null;
-  })();
-
-  pending.set(key, task);
-  try {
-    return structuredClone(await task);
-  } finally {
-    pending.delete(key);
-  }
+  return loadPublic(uid, 'gs', primary, mirror, ENKA_GS_URL, readEnka, policy);
 }
 
 async function readEnka(uid: string, baseUrl: string, signal: AbortSignal): Promise<ProfileData | null> {
-  const res = await fetch(`${baseUrl}/${encodeURIComponent(uid)}`, {
-    headers: { 'User-Agent': 'alemonjs-miao/1.0' },
-    signal
-  });
-
-  if (!res.ok) {
-    return null;
-  }
-  const json = await res.json();
+  const json = await requestProfile(`${baseUrl}/${uid}`, signal);
 
   if (json?.retcode !== undefined && json.retcode !== 0 && json.retcode !== '0') {
     return null;
@@ -312,7 +271,7 @@ async function readEnka(uid: string, baseUrl: string, signal: AbortSignal): Prom
       // 部分服务只返回展示角色 ID，不能将缺少等级的摘要作为完整面板。
       const level = Number(av.propMap?.['4001']?.val);
 
-      if (!Number.isSafeInteger(level) || level <= 0) {
+      if (!integer(level, 1, 100) || !validStats(av.fightPropMap) || !validStats(av.skillLevelMap) || !integer(av.talentIdList?.length ?? 0, 0, 6)) {
         return null;
       }
       const meta = getCharacterMeta(avatarId);
@@ -354,13 +313,26 @@ async function readEnka(uid: string, baseUrl: string, signal: AbortSignal): Prom
       // 装备解析: 武器 + 圣遗物
       let weapon: ProfileAvatar['weapon'] | undefined;
       const artifacts: ArtifactData[] = [];
+      const slots = new Set<number>();
 
       if (av.equipList) {
         for (const equip of av.equipList) {
+          if (!['ITEM_WEAPON', 'ITEM_RELIQUARY'].includes(equip.flat?.itemType)) {
+            return null;
+          }
           if (equip.flat?.itemType === 'ITEM_WEAPON') {
+            if (weapon || !integer(equip.weapon?.level, 1, 100) || !integer(equip.flat.rankLevel, 1, 5)) {
+              return null;
+            }
+            if (!integer(equip.itemId, 1, Number.MAX_SAFE_INTEGER)) {
+              return null;
+            }
             const affixMap = equip.weapon?.affixMap ?? {};
             const affixLevel = Object.values(affixMap)[0] as number | undefined;
 
+            if (!integer(affixLevel ?? 0, 0, 4)) {
+              return null;
+            }
             weapon = {
               stats: Array.isArray(equip.flat.weaponStats)
                 ? equip.flat.weaponStats.map((stat: { appendPropId: string; statValue: number }) => ({
@@ -378,6 +350,10 @@ async function readEnka(uid: string, baseUrl: string, signal: AbortSignal): Prom
           } else if (equip.flat?.itemType === 'ITEM_RELIQUARY') {
             const pos = EQUIP_TYPE_POS[equip.flat.equipType ?? ''] ?? 0;
             const mainStat = equip.flat.reliquaryMainstat;
+
+            if (!validPiece(true, pos, slots, equip.flat.rankLevel, equip.reliquary?.level - 1, mainStat, equip.flat.reliquarySubstats)) {
+              return null;
+            }
             const subStats: ArtifactSubstat[] = [];
 
             if (equip.flat.reliquarySubstats) {
@@ -436,6 +412,7 @@ async function readEnka(uid: string, baseUrl: string, signal: AbortSignal): Prom
     level: json.playerInfo.level ?? 0,
     signature: json.playerInfo.signature ?? '',
     avatars,
+    ttl: json.ttl,
     updateTime: new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
   };
 }
@@ -461,21 +438,12 @@ const SR_STAT_MAP: Record<string, string> = {
   effect_res: '效果抵抗'
 };
 
-export function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
-  return loadPublic(uid, profileSource('sr')?.base, undefined, MIHOMO_URL, readMihomo);
+export function fetchMihomoSR(uid: string, policy: ProfilePolicy = {}): Promise<ProfileData | null> {
+  return loadPublic(uid, 'sr', profileSource('sr')?.base, undefined, MIHOMO_URL, readMihomo, policy);
 }
 
 async function readMihomo(uid: string, baseUrl: string, signal: AbortSignal): Promise<ProfileData | null> {
-  const res = await fetch(`${baseUrl}/${encodeURIComponent(uid)}?lang=cn`, {
-    headers: { 'User-Agent': 'alemonjs-miao/1.0' },
-    signal
-  }).catch(() => null);
-
-  if (!res?.ok) {
-    return null;
-  }
-
-  const json = await res.json().catch(() => null);
+  const json = await requestProfile(`${baseUrl}/${uid}?lang=cn`, signal);
 
   if (
     !json?.player ||
@@ -492,9 +460,18 @@ async function readMihomo(uid: string, baseUrl: string, signal: AbortSignal): Pr
 
   if (json.characters) {
     for (const ch of json.characters) {
+      if (!integer(ch.level, 1, 80) || !integer(ch.rank ?? 0, 0, 6)) {
+        return null;
+      }
       let weapon: ProfileAvatar['weapon'] | undefined;
 
       if (ch.light_cone) {
+        if (!ch.light_cone.name || !integer(ch.light_cone.level, 1, 80)) {
+          return null;
+        }
+        if (!integer(ch.light_cone.rank, 1, 5) || !integer(ch.light_cone.rarity, 1, 5)) {
+          return null;
+        }
         weapon = {
           name: ch.light_cone.name ?? '',
           icon: ch.light_cone.icon ?? '',
@@ -536,7 +513,7 @@ async function readMihomo(uid: string, baseUrl: string, signal: AbortSignal): Pr
         const key = attr.field;
 
         if (typeof key !== 'string' || !key || !Number.isFinite(attr.value)) {
-          continue;
+          return null;
         }
         combat[key] = (combat[key] ?? 0) + attr.value;
         fields.set(key, {
@@ -555,9 +532,13 @@ async function readMihomo(uid: string, baseUrl: string, signal: AbortSignal): Pr
 
       // 遗器
       const artifacts: ArtifactData[] = [];
+      const slots = new Set<number>();
 
       if (ch.relics) {
         for (const relic of ch.relics) {
+          if (!validPiece(false, Number(relic.type), slots, relic.rarity, relic.level, relic.main_affix, relic.sub_affix)) {
+            return null;
+          }
           const subStats: ArtifactSubstat[] = [];
 
           if (relic.sub_affix) {
@@ -680,16 +661,17 @@ async function readMihomo(uid: string, baseUrl: string, signal: AbortSignal): Pr
     level: json.player.level ?? 0,
     signature: json.player.signature ?? '',
     avatars,
+    ttl: json.ttl,
     updateTime: new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
   };
 }
 
 // ─── 统一入口 ────────────────────────────────────────
 
-export function fetchProfile(uid: string, game: string): Promise<ProfileData | null> {
+export function fetchProfile(uid: string, game: string, policy: ProfilePolicy = {}): Promise<ProfileData | null> {
   if (game === 'sr') {
-    return fetchMihomoSR(uid);
+    return fetchMihomoSR(uid, policy);
   }
 
-  return fetchEnkaGS(uid);
+  return fetchEnkaGS(uid, policy);
 }

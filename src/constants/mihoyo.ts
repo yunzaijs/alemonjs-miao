@@ -179,7 +179,8 @@ export const miaoRouteRules = {
       String.raw`\s*(?:详细|面[板版]|详情|面板详情|(?<version>强化|基础版)?` +
         String.raw`(?<stance>开E|低血蒸发|低血融化|低血|蒸发|融化|(?:忆灵|星魂|(?:星魂)?(?:套装|队伍易伤后?|烬煨[1-9]层|满层结界|终结技后|吞火[1-4]层|再现加速|再现))(?:光锥)?|光锥)?伤害` +
         String.raw`(?<index>\d{1,3}(?!\d))?(?:\s+(?<team>${dotPattern}|(?:钟离)?(?:夜兰)?万叶(?:\d{1,4}精通)?|钟离夜兰|钟离|夜兰))?` +
-        String.raw`(?:\s+(?:累计治疗(?<accumulated>[1-9]\d{0,7})(?!\d)|同袍攻击(?<comrade>[1-9]\d{0,4})(?!\d)|` +
+        String.raw`(?:\s+(?:师父(?<master>${srNames}|(?:星|穹|开拓者)·(?:毁灭|存护|记忆|同谐|欢愉))|累计治疗(?<accumulated>[1-9]\d{0,7})(?!\d)|同袍攻击(?<comrade>[1-9]\d{0,4})(?!\d)|` +
+        String.raw`全队非真伤(?<ahaValue>0|[1-9]\d{0,7})\s+目标(?<ahaTargets>[1-5])(?!\d)|` +
         String.raw`记录值(?<cipherValue>0|[1-9]\d{0,7})\s+目标(?<cipherTargets>[123])(?!\d)))?|圣遗物|遗器)`
     ),
     { tail: uid, roster: characters + '|开拓者·(?:毁灭|存护|欢愉|同谐|记忆)|仙舟三月七' }

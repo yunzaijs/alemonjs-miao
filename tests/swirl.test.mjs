@@ -26,7 +26,7 @@ test('从展示柜解析渔获和万叶，精炼仅影响爆发分项，暴击�
     propMap: { 4001: { val: '90' } },
     skillLevelMap: { 10231: 9, 10232: 10, 10235: 9 },
     fightPropMap: { 2001: 1500, 20: 0.5, 22: 1, 28: 200, 40: 0.466 },
-    equipList: [{ itemId: 13415, flat: { itemType: 'ITEM_WEAPON' }, weapon: { affixMap: { 1: 4 } } }]
+    equipList: [{ itemId: 13415, flat: { itemType: 'ITEM_WEAPON', rankLevel: 4 }, weapon: { level: 90, affixMap: { 1: 4 } } }]
   };
   t.mock.method(globalThis, 'fetch', async () =>
     Response.json({ playerInfo: {}, avatarInfoList: [av, { avatarId: 10000047, propMap: { 4001: { val: '90' } }, fightPropMap: { 28: 800 } }] })

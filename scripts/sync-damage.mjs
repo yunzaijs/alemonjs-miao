@@ -838,6 +838,8 @@ for (const [name,id,elem] of [['穹·毁灭',8001,'物理'],['星·毁灭',8002,
     all.rates=all.rates.map((v,i)=>Number((v+2*skills[2].rates[i]).toFixed(6)));
     skills.push(all);
   } else {
+    table.masterRates=column('e','附加伤害');
+    table.masterSpeed=column('e','速度提高');
     table.huntBoost=column('t','伤害提高');
     skills.push(hit('q','技能伤害','终结技 · 单体'));
     for(const [title,count,after] of [['强化普攻 · 单段',1,false],['强化普攻 · 平均',4.176,false],['强化普攻 · 六段',6,false],['终结技后 · 平均',6.952,true],['终结技后 · 八段',8,true]]){
@@ -906,7 +908,7 @@ for(const [name,id] of [['真珠',1503],['星神★阿哈',1511],['穹·欢愉',
     const total=rates(q,2).map((v,i)=>Number((v+q.tables[3].values[i]*q.tables[4].values[i]*100).toFixed(5)));
     skills.push({slot:'e',title:e.name,bonus,rates:rates(e,2)},{slot:'q',title:q.name,bonus,rates:total});
   }else if(!pearl)skills.push({slot:'e',title:e.name,bonus,rates:rates(e)});
-  const joy={title:xe.name,hits:id>=8009?8:0,area:rates(xe,id>=8009?2:1),bounce:id>=8009?rates(xe):[],team:pearl?[1,2,3,4].map(i=>rates(xe,i)):undefined,energy:d.sp};
+  const joy={title:xe.name,teamTruth:aha?rates(xe,2):undefined,hits:id>=8009?8:0,area:rates(xe,id>=8009?2:1),bounce:id>=8009?rates(xe):[],team:pearl?[1,2,3,4].map(i=>rates(xe,i)):undefined,energy:d.sp};
   const heals=pearl?[{slot:'e',title:'战技 · 全队每人',stat:'def',rates:rates(e),fixed:rates(e,2,1)},{slot:'e',title:'战技 · 最低血量者额外回复',stat:'def',rates:rates(e),fixed:rates(e,2,1)}]:undefined;
   tables[id]={character:id>=8009?'开拓者 (欢愉)':name,ids:[],joy,defOnly:pearl,skills,heals};
 }

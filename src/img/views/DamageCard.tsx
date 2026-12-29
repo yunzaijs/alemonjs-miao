@@ -528,27 +528,47 @@ export default function DamageCard({
 
               return (
                 <div key={i} style={{ borderTop: i && !detail ? '1px solid #d8d4cd' : '', padding: '15px 0' }}>
+                  {x.masterHit && (!!detail || !d.rows[i - 1]?.masterHit) && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginBottom: 14,
+                        padding: '10px 15px',
+                        background: '#25232a',
+                        color: '#ffda91'
+                      }}
+                    >
+                      <b>✦ 师父 · {d.master}</b>
+                      <span style={{ fontSize: 18 }}>附加伤害单独列出</span>
+                    </div>
+                  )}
                   <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
                     <b style={{ fontSize: 18, color: gold, background: '#ffffffbd', padding: '4px 9px', borderRadius: 5 }}>
                       {!snapshot && <>{i + 1} · </>}
                       {x.trigger ? '来源 · ' : ''}
                       {x.memoLabel
                         ? x.memoLabel + ' Lv.' + x.lv
-                        : x.soulOnly && x.slot === 't' && x.additional
-                          ? '附加伤害'
-                          : (a.id === 1201 && x.soulOnly
-                              ? '追击'
-                              : x.slot === 't'
-                                ? a.id === 1512
-                                  ? '忆灵技'
-                                  : a.id === 1510
-                                    ? '助战技'
-                                    : x.dot || x.additional
-                                      ? '天赋'
-                                      : '追击'
-                                : labels[x.slot]) +
-                            ' Lv.' +
-                            x.lv}
+                        : x.masterHit
+                          ? '附伤 Lv.' + x.lv
+                          : a.id === 1224 && x.soulOnly
+                            ? '星魂追击'
+                            : x.soulOnly && x.slot === 't' && x.additional
+                              ? '附加伤害'
+                              : (a.id === 1201 && x.soulOnly
+                                  ? '追击'
+                                  : x.slot === 't'
+                                    ? a.id === 1512
+                                      ? '忆灵技'
+                                      : a.id === 1510
+                                        ? '助战技'
+                                        : x.dot || x.additional
+                                          ? '天赋'
+                                          : '追击'
+                                    : labels[x.slot]) +
+                                ' Lv.' +
+                                x.lv}
                     </b>
                     <b style={{ fontSize: 22, flex: 1 }}>{x.title}</b>
                     {!x.dot && (x.critDamage > d.cd || x.hitRate > d.crit) && (

@@ -90,12 +90,15 @@ test('不拼接重复、冲突和错误部位，缺失部位不伪造头部', as
     assert.equal(fireSets(make(artifacts)), undefined);
     assert.match(damage('sr', make(artifacts), '强化套装'), /穿齐/);
   }
+  let slots = [undefined, 2, 3, 4, 5, 6];
   t.mock.method(globalThis, 'fetch', async () =>
     Response.json({
       player: {},
-      characters: [{ id: 1310, name: '流萤', relics: [undefined, 2, 3, 4, 5, 6].map(type => ({ type, set_id: type >= 5 ? '307' : '119' })) }]
+      characters: [{ id: 1310, name: '流萤', level: 80, relics: slots.map(type => ({ type, level: 15, rarity: 5, main_affix: { field: 'hp', value: 100 }, set_id: type >= 5 ? '307' : '119' })) }]
     })
   );
+  assert.equal(await fetchProfile('100000012', 'sr'), null);
+  slots = slots.slice(1);
   const profile = await fetchProfile('100000012', 'sr');
   const result = fireSets(profile.avatars[0]);
   assert.equal(result.cavalry, false);

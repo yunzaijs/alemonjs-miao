@@ -61,6 +61,42 @@ test('存护 · 混合倍率、三人总和、护盾与光锥对照不重复计�
     assert.match(damage('sr', a, '星魂'), /基础防御/);
   }
 });
+test('巡猎三月七 · 于那终点再见只增幅追击，五档叠影不重复计算战技加成', () => {
+  const actor = { ...make(1224, '仙舟三月七'), cons: 2 };
+  for (let affix = 1; affix <= 5; affix++) {
+    const a = { ...actor, weapon: { name: '于那终点再见', affix } };
+    assert.equal(typeof damage('sr', a, '光锥'), 'string');
+    const d = damage('sr', a, '星魂光锥');
+    assert.equal(d.rows[7].expected, Math.round(960 * (1.2 + affix * 0.04)));
+    for (const hit of d.rows.slice(0, 7)) assert.equal(hit.expected, hit.baseline);
+  }
+});
+test('巡猎三月七 · 二魂追击独立于天赋增伤和六魂强化，联动追击光锥与词条', () => {
+  const a = make(1224, '仙舟三月七');
+  const atk = a.combat.atk;
+  const base = damage('sr', a);
+  assert.match(damage('sr', { ...a, cons: 1 }, '星魂'), /二魂/);
+  assert.equal(base.rows.length, 7);
+  for (let cons = 2; cons <= 6; cons++) {
+    const actor = { ...a, cons, weapon: { name: '烦恼着，幸福着', affix: 1 } };
+    const d = damage('sr', actor, '星魂');
+    const hit = d.rows.at(-1);
+    assert.equal(d.rows.length, 8);
+    assert.equal(hit.expected, Math.round(atk * 0.6 * 0.5 * 1.6));
+    assert.equal(hit.critDamage, 1.5);
+    assert.equal(d.rows[5].critDamage, cons === 6 ? 2 : 1.5);
+    assert.ok(inspectDamage(actor, d, 8).attrs.some(x => x.key === 'atk'));
+    assert.equal(typeof damage('sr', actor, '光锥'), 'string');
+    for (const name of ['烦恼着，幸福着', '我将，巡征追猎', '向着地平线的终点']) {
+      const withCone = damage('sr', { ...actor, weapon: { name, affix: 1 } }, '星魂光锥');
+      assert.equal(withCone.rows.length, 8);
+      assert.equal(withCone.rows[7].baseline, hit.expected);
+      if (name === '烦恼着，幸福着') assert.equal(withCone.rows[7].expected, Math.round(atk * 0.6 * 1.3 * 0.5 * (1 + 0.4 * 1.74)));
+    }
+  }
+  assert.equal(damage('sr', { ...a, passiveLevel: undefined }, '星魂').rows.at(-1).expected, 960);
+  assert.deepEqual(damage('sr', a), base);
+});
 test('巡猎三月七 · 额外攻击逐段判定，六魂仅作用于终结技后强化普攻', () => {
   const a = make(1224, '仙舟三月七');
   const d = damage('sr', a, '星魂');

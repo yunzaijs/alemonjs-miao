@@ -299,9 +299,10 @@ test('真实装备字段识别魔女四件与匣里灭辰，检查精炼、附�
     skillLevelMap: { 10461: 10, 10462: 10, 10463: 9 },
     fightPropMap: { 2000: 30000, 4: 700, 2001: 1500, 20: 0.5, 22: 1, 28: 200, 40: 0.616 },
     equipList: [
-      { itemId: 13401, flat: { itemType: 'ITEM_WEAPON' }, weapon: { affixMap: { 1: 4 } } },
+      { itemId: 13401, flat: { itemType: 'ITEM_WEAPON', rankLevel: 4 }, weapon: { level: 90, affixMap: { 1: 4 } } },
       ...['BRACER', 'NECKLACE', 'SHOES', 'RING'].map(slot => ({
-        flat: { itemType: 'ITEM_RELIQUARY', equipType: 'EQUIP_' + slot, setNameTextMapHash: 1524173875 }
+        reliquary: { level: 21 },
+        flat: { itemType: 'ITEM_RELIQUARY', rankLevel: 5, reliquaryMainstat: { mainPropId: 'FIGHT_PROP_HP', statValue: 4780 }, equipType: 'EQUIP_' + slot, setNameTextMapHash: 1524173875 }
       }))
     ]
   };

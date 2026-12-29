@@ -27,10 +27,11 @@ import { profileArt } from '@src/model/miao/profileArt';
  */
 import DamageCard from '@src/img/views/DamageCard';
 import { targetLevel } from '@src/model/miao/enemyLevel';
-import { damage, stances, hasDamageTable, hasEnhancedTable, hasSoulScenario } from '@src/model/miao/damage';
+import { damage, stances, hasDamageTable, hasEnhancedTable, hasSoulScenario, minimumSoulRank } from '@src/model/miao/damage';
 import { missingUidReply, libraryReply, sendRows } from './libraryReply';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import ProfileDetailCard from '@src/img/views/ProfileDetailCard';
+import { profileKey } from '@src/model/miao/profileBackup';
 import { fetchProfile } from '@src/model/miao/enka';
 import type { MiaoEvent } from '../mw.js';
 import { createEvent } from 'alemonjs';
@@ -52,7 +53,12 @@ export default async (e: MiaoEvent) => {
   if (!uid) {
     return missingUidReply(event, game, 'profile');
   }
-  const profileData = await fetchProfile(uid, game).catch(() => null);
+  const privateList = event.name.startsWith('private.') && miaoRouteRules.profileList.test(text) && !/\d{9,10}\s*$/.test(text);
+  const profileData = await fetchProfile(uid, game, { view: true, owner: privateList ? profileKey(event, game, uid, 'recent') : undefined }).catch(() => null);
+
+  if (profileData?.stale && (await mhy.getUserMainUid(event.UserId, game)) !== uid) {
+    return libraryReply(event, false, [help], '当前角色已切换，请重新查询。');
+  }
   const list: [string, string] = ['面板列表', base + '面板 ' + uid];
   const equipment = game === 'sr' ? '遗器' : '圣遗物';
   const gear: [string, string] = [equipment + '总览', base + equipment + '列表 ' + uid];
@@ -65,7 +71,7 @@ export default async (e: MiaoEvent) => {
 
     return libraryReply(event, false, [['重试', list[1]], ['我的UID', base + 'uid'], help], hint);
   }
-  if (game === 'gs' && event.name.startsWith('private.') && miaoRouteRules.profileList.exec(text)?.groups?.refresh && !/\d{9,10}$/.test(text)) {
+  if (game === 'gs' && !profileData.stale && privateList && miaoRouteRules.profileList.exec(text)?.groups?.refresh) {
     await autoSnapshot(event, profileData, () => mhy.getUserMainUid(event.UserId, 'gs')).catch(() => undefined);
   }
   const compare = miaoRouteRules.weaponCompare.exec(text)?.groups;
@@ -168,7 +174,11 @@ export default async (e: MiaoEvent) => {
       event,
       image,
       [choices, [artifacts ? list : gear, help]].filter(row => row.length),
-      [base.slice(1) + ' · UID ' + uid, ...avatars.map(a => a.name + ' Lv.' + a.level)].join('\n')
+      [
+        base.slice(1) + ' · UID ' + uid,
+        ...(profileData.stale ? ['服务暂不可用 · 历史数据 ' + profileData.updateTime] : []),
+        ...avatars.map(a => a.name + ' Lv.' + a.level)
+      ].join('\n')
     );
   }
   const matches = profileData.avatars.filter(
@@ -272,16 +282,24 @@ export default async (e: MiaoEvent) => {
     const version = detail.version ?? (avatar.enhanced ? '强化' : '');
     const stance = (detail.stance ?? '').replace('队伍易伤后', '队伍易伤').replace(/^忆灵/, avatar.id === 1512 ? '' : '忆灵');
     const team = detail.team ?? '';
-    const cipher = detail.cipherValue === undefined ? undefined : { value: Number(detail.cipherValue), targets: Number(detail.cipherTargets) };
+    const cipher =
+      detail.ahaValue !== undefined
+        ? { kind: 'aha' as const, value: Number(detail.ahaValue), targets: Number(detail.ahaTargets) }
+        : detail.cipherValue === undefined
+          ? undefined
+          : { value: Number(detail.cipherValue), targets: Number(detail.cipherTargets) };
     const comrade = detail.comrade === undefined ? undefined : Number(detail.comrade);
     const accumulated = detail.accumulated ? Number(detail.accumulated) : undefined;
-    const recordArg = accumulated
-      ? '累计治疗' + accumulated + ' '
-      : comrade
-        ? '同袍攻击' + comrade + ' '
-        : cipher
-          ? '记录值' + cipher.value + ' 目标' + cipher.targets + ' '
-          : '';
+    const master = detail.master;
+    const recordArg = master
+      ? '师父' + master + ' '
+      : accumulated
+        ? '累计治疗' + accumulated + ' '
+        : comrade
+          ? '同袍攻击' + comrade + ' '
+          : cipher
+            ? (cipher.kind === 'aha' ? '全队非真伤' : '记录值') + cipher.value + ' 目标' + cipher.targets + ' '
+            : '';
     const command = (mode: string, allies: string, variant = version) => base + charName + variant + mode.replace(/队伍易伤$/, '队伍易伤后') + '伤害 ' + (allies ? allies + ' ' : '') + recordArg + uid;
     const guardKind = avatar.id === 1208 ? '减伤' : '护盾';
     const guardCommand = (mode: string) => base + (avatar.id === 1001 ? '三月七' : charName) + mode + guardKind + ' ' + recordArg + uid;
@@ -295,7 +313,8 @@ export default async (e: MiaoEvent) => {
       await targetLevel(event, game),
       cipher,
       comrade,
-      accumulated
+      accumulated,
+      master
     );
 
     const comparison = typeof report === 'string' ? undefined : compareVersion(avatar, report, profileData.avatars);
@@ -347,8 +366,7 @@ export default async (e: MiaoEvent) => {
       game === 'sr' &&
       !!(fireSets(avatar) ?? shieldSet(avatar)) &&
       (!needsBreak || !!(typeof report !== 'string' && report.dance));
-    const soulControls =
-      game === 'sr' && hasSoulScenario(avatar.id) && avatar.cons >= ([8001, 8002].includes(avatar.id) ? 4 : [1301, 1224].includes(avatar.id) ? 6 : 1);
+    const soulControls = game === 'sr' && hasSoulScenario(avatar.id) && avatar.cons >= minimumSoulRank(avatar.id, master);
 
     if (setControls || soulControls || memoryIds.has(avatar.id)) {
       modes.length = 0;
@@ -452,18 +470,21 @@ export default async (e: MiaoEvent) => {
         }
       }
     }
-    if (game === 'sr' && avatar.id === 1406 && !inspection && typeof report !== 'string') {
+    const ahaRecord = avatar.id === 1511 && !!avatar.elationLevel;
+
+    if (game === 'sr' && (ahaRecord || avatar.id === 1406) && !inspection && typeof report !== 'string') {
       const current = command(stance, team);
+      const prefix = ahaRecord ? '全队非真伤' : '记录值';
 
       if (cipher) {
-        for (const n of [1, 2, 3]) {
+        for (const n of ahaRecord ? [1, 3, 5] : [1, 2, 3]) {
           if (n !== cipher.targets) {
-            buttons.splice(1, 0, [n + '个目标', current.replace(recordArg, '记录值' + cipher.value + ' 目标' + n + ' ')]);
+            buttons.splice(1, 0, [n + '个目标', current.replace(recordArg, prefix + cipher.value + ' 目标' + n + ' ')]);
           }
         }
-        buttons.splice(3, 0, ['仅直伤', current.replace(recordArg, '')]);
-      } else if (avatar.talent?.q) {
-        buttons.splice(1, 0, ['示例 · 10万记录', current.replace('伤害 ', '伤害 记录值100000 目标3 ')]);
+        buttons.splice(ahaRecord ? 1 : 3, 0, [ahaRecord ? '清除记录' : '仅直伤', current.replace(recordArg, '')]);
+      } else if (ahaRecord || avatar.talent?.q) {
+        buttons.splice(1, 0, [ahaRecord ? '示例 · 全队10万' : '示例 · 10万记录', current.replace('伤害 ', '伤害 ' + prefix + '100000 目标3 ')]);
       }
     }
     if (setControls || soulControls || memoryIds.has(avatar.id)) {
@@ -475,6 +496,17 @@ export default async (e: MiaoEvent) => {
       const switchCommand = (mode: string) => {
         const target = guardQuery ? guardCommand(mode) : supportQuery ? supportCommand(mode) : command(mode, team);
 
+        if (
+          inspection &&
+          typeof report !== 'string' &&
+          report.rows[inspection.index - 1]?.masterHit &&
+          avatar.cons >= 2 &&
+          withSoul !== mode.startsWith('星魂')
+        ) {
+          const next = inspection.index + (withSoul ? -1 : 1);
+
+          return !avatar.talent?.a && withSoul ? target : target.replace('伤害 ', '伤害' + next + ' ');
+        }
         const removed = !mode.startsWith('星魂') && inspection && typeof report !== 'string' && report.rows[inspection.index - 1]?.soulOnly;
 
         return inspection && !removed ? target.replace('伤害 ', '伤害' + inspection.index + ' ') : target;
@@ -552,6 +584,23 @@ export default async (e: MiaoEvent) => {
           '治疗量 ' +
           uid
       ]);
+    }
+    if (avatar.id === 1224 && game === 'sr' && typeof report !== 'string') {
+      const first = report.rows.findIndex(row => row.masterHit);
+
+      if (!inspection && first >= 0) {
+        buttons.splice(2, 0, ['附伤对比', indexed(first + 1)]);
+      }
+      if (master) {
+        const without = avatar.cons === 1 ? stance.replace(/^星魂/, '') : stance;
+
+        buttons.push(['取消师父', command(without, team).replace(recordArg, '')]);
+      }
+      for (const name of ['景元', '希儿', '布洛妮娅'].filter(x => x !== master).slice(0, 2)) {
+        const target = command(stance, team).replace('伤害 ' + recordArg, '伤害 师父' + name + ' ');
+
+        buttons.push(['师父' + name, target]);
+      }
     }
     const rows = [buttons.slice(0, 3), buttons.slice(3, 6), buttons.slice(6, 10)].filter(row => row.length);
 

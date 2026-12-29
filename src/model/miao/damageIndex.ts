@@ -93,7 +93,8 @@ export function inspectDamage(actor: ProfileAvatar, report: DamageReport, index:
         report.level,
         report.cipher,
         report.comrade,
-        report.accumulated
+        report.accumulated,
+        report.master
       );
 
       if (typeof changed === 'string') {
@@ -132,7 +133,18 @@ export function compareVersion(actor: ProfileAvatar, report: DamageReport, team:
   }
   const enhanced = report.stance.startsWith('强化');
   const mode = report.stance.replace(/^(强化|基础版)/, '');
-  const other = damage('sr', actor, (enhanced ? '基础版' : '强化') + mode, report.team, team, report.level, report.cipher, report.comrade, report.accumulated);
+  const other = damage(
+    'sr',
+    actor,
+    (enhanced ? '基础版' : '强化') + mode,
+    report.team,
+    team,
+    report.level,
+    report.cipher,
+    report.comrade,
+    report.accumulated,
+    report.master
+  );
 
   if (typeof other === 'string') {
     return;

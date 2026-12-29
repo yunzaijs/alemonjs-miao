@@ -1,6 +1,10 @@
 import type { ProfileAvatar } from './enka';
 import type { SkillTable } from './damage';
 
+export function marchFollow(id: number, rank: number) {
+  return id === 1224 && Number.isInteger(rank) && rank >= 2 && rank <= 6;
+}
+
 export const huntIds = new Set([1102, 1002, 1209, 1206, 1220, 1223, 1305, 1112, 1015, 1504]);
 
 // 星魂按公开面板的已解锁层数计算。单独列出的触发伤害不并入原技能。

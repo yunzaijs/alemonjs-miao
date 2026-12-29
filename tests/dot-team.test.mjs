@@ -54,7 +54,7 @@ test('展示柜识别折磨行迹的编号、名称、等级与冲突', async t 
     { name: '折磨', id: 1234, level: 1 }
   ];
   t.mock.method(globalThis, 'fetch', async () =>
-    Response.json({ player: {}, characters: traces.map(x => ({ name: '卡芙卡', id: '1005', skill_trees: [x] })) })
+    Response.json({ player: {}, characters: traces.map(x => ({ name: '卡芙卡', level: 80, id: '1005', skill_trees: [x] })) })
   );
   const profile = await fetchProfile('100000003', 'sr');
   assert.deepEqual(

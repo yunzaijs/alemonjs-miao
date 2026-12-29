@@ -14,9 +14,14 @@ export default function ProfileListCard({ data: d }: Props) {
       uid={d.uid}
       meta={d.level ? 'Lv.' + d.level : undefined}
       kind='profiles'
-      tag='面板列表'
+      tag={d.stale ? '历史面板' : d.cached ? '缓存面板' : '面板列表'}
       footer={[d.servName ?? (d.game === 'sr' ? 'Mihomo' : 'Enka'), d.updateTime].filter(Boolean).join(' · ')}
     >
+      {d.stale && (
+        <Section title='展示柜暂不可用' extra='历史数据'>
+          <div className='paper'>上次成功查询于 {d.updateTime}，以下配装可能已变化。</div>
+        </Section>
+      )}
       <Section title='角色展示' extra={d.avatars.length + ' 位'}>
         {!d.avatars.length && <Empty>暂无公开角色</Empty>}
         {d.avatars.map(a => (

@@ -30,7 +30,7 @@ test('砂金切换欢愉技才获得潮流，热意独立计算',()=>{
  }
 });
 test('银狼普通欢愉技不代替强化等级，百段普攻仅用总倍率',async t=>{
- const characters=[[{id:1506420,level:10}],[{id:1506420,level:1},{id:1506421,level:10}]].map(skills=>({id:1506,skills}));
+ const characters=[[{id:1506420,level:10}],[{id:1506420,level:1},{id:1506421,level:10}]].map(skills=>({id:1506,level:80,skills}));
  t.mock.method(globalThis,'fetch',async()=>Response.json({player:{},characters}));
  const {avatars}=await fetchMihomoSR('100000144');
  assert.equal(avatars[0].elationLevel,undefined);

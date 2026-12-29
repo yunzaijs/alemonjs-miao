@@ -1384,6 +1384,8 @@ export const tables: Record<number, SkillTable> = {
       { slot: 'a', title: '终结技后 · 平均', bonus: 'imaginary_dmg', rates: [40, 48, 56, 64, 72, 80, 88, 96, 104], huntHits: 6.952, afterUlt: true },
       { slot: 'a', title: '终结技后 · 八段', bonus: 'imaginary_dmg', rates: [40, 48, 56, 64, 72, 80, 88, 96, 104], huntHits: 8, afterUlt: true }
     ],
+    masterRates: [10, 11, 12, 13, 14, 15, 16.25, 17.5, 18.75, 20, 21, 22, 23, 24, 25],
+    masterSpeed: [6, 6.4, 6.8, 7.2, 7.6, 8, 8.5, 9, 9.5, 10, 10.4, 10.8, 11.2, 11.6, 12],
     huntBoost: [40, 44, 48, 52, 56, 60, 65, 70, 75, 80, 84, 88, 92, 96, 100]
   },
   1225: {
@@ -2866,7 +2868,14 @@ export const tables: Record<number, SkillTable> = {
   1511: {
     character: '星神★阿哈',
     ids: [],
-    joy: { title: '满月，是神在的时间', hits: 0, area: [30, 33, 36, 39, 42, 45, 48.75, 52.5, 56.25, 60, 63, 66, 69, 72, 75], bounce: [], energy: 8 },
+    joy: {
+      title: '满月，是神在的时间',
+      teamTruth: [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20],
+      hits: 0,
+      area: [30, 33, 36, 39, 42, 45, 48.75, 52.5, 56.25, 60, 63, 66, 69, 72, 75],
+      bounce: [],
+      energy: 8
+    },
     defOnly: false,
     skills: [
       { slot: 'a', title: '点星，开幕！', bonus: 'quantum_dmg', rates: [25, 30, 35, 40, 45, 50, 55, 60, 65, 70] },

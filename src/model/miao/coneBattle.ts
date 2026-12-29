@@ -1,3 +1,4 @@
+import { marchFollow } from './hunt';
 import { attacksWithUltimate, healingCone } from './healingCone';
 import { harmonyEffects, harmonyTargets } from './harmony';
 import { srTableName } from './srNames';
@@ -95,7 +96,7 @@ export function hasConeScenario(actor: ProfileAvatar, soulMode = false) {
   if (name === '这就是我啦！' && !tables[actor.id].skills.some(s => s.slot === 'q' && s.rates[(actor.talent?.q ?? 0) - 1])) {
     return false;
   }
-  if (name === '于那终点再见' && [1315, 1224].includes(actor.id)) {
+  if (name === '于那终点再见' && (actor.id === 1315 || (actor.id === 1224 && !(soulMode && marchFollow(actor.id, actor.cons))))) {
     return false;
   }
   const targets = harmonyTargets(actor.id);
@@ -116,6 +117,7 @@ export function hasConeScenario(actor: ProfileAvatar, soulMode = false) {
   }
   if (
     (pursuit || name === '向着地平线的终点' || name === '烦恼着，幸福着' || name === '「我」的诞生' || name === '落日时起舞') &&
+    !(soulMode && marchFollow(actor.id, actor.cons)) &&
     !(soulMode && actor.id === 1201 && actor.cons >= 4 && tables[actor.id]?.skills.some(s => s.slot === 'a' && s.rates[(actor.talent?.a ?? 0) - 1])) &&
     !tables[actor.id]?.skills.some(s => {
       const level = s.slot === 't' ? actor.passiveLevel : actor.talent?.[s.slot];

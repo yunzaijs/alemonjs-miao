@@ -1,7 +1,7 @@
 // 只读参考目录中的 JSON。运行前先构建当前 Miao。
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { damage, hasSoulScenario } from '../lib/model/miao/damage.js';
+import { damage, hasSoulScenario, minimumSoulRank } from '../lib/model/miao/damage.js';
 import { healing } from '../lib/model/miao/healing.js';
 import { tables } from '../lib/model/miao/damageTables.js';
 import { srTableName } from '../lib/model/miao/srNames.js';
@@ -76,7 +76,7 @@ for (const file of await readdir(root, { withFileTypes: true })) {
     const soulCommand = '/星铁' + label + version + '星魂伤害';
     const route = miaoRouteRules.profileDetail.exec(soulCommand)?.groups;
     // 对照可见按钮的解锁门槛，逐个验证下限到六魂。强化版单计，避免重复统计基础编号。
-    const min = [8001,8002].includes(item.baseId) ? 4 : [1301,1224].includes(item.baseId) ? 6 : 1;
+    const min = minimumSoulRank(item.baseId);
     if (route?.character !== label || route?.stance !== '星魂' || (route?.version ?? '') !== version) {
       invalid.push([id,soulCommand,'星魂入口或版本异常']);
     } else {
