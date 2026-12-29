@@ -16,6 +16,7 @@ export declare const miaoRouteRules: {
     readonly simulator: RegExp;
     readonly archive: RegExp;
     readonly filterHelp: RegExp;
+    readonly personalMaterials: RegExp;
     readonly library: RegExp;
     readonly installMaterials: RegExp;
     readonly help: RegExp;

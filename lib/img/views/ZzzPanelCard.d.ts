@@ -13,6 +13,7 @@ type Data = {
         icon: string;
     })[];
     panel?: Panel;
+    diskIcons?: Record<string, string | undefined>;
     weaponIcon: string;
     hits: ReturnType<typeof estimate>['result'];
     note: string;

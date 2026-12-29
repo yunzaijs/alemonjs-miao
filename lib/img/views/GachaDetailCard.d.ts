@@ -6,8 +6,9 @@ export interface GachaDetailCardData {
     page?: number;
     pages?: number;
     game: string;
+    distribution?: boolean;
     analysis: GachaAnalysis;
 }
-export default function GachaDetailCard({ data: { game, uid, notice, page, pages, analysis: a } }: {
+export default function GachaDetailCard({ data: { game, uid, notice, page, pages, distribution, analysis: a } }: {
     data: GachaDetailCardData;
 }): React.JSX.Element;

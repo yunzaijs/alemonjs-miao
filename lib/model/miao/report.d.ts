@@ -2,7 +2,7 @@ export declare function characterMeta(input: string): import("./characters.js").
 export declare function reportArt<T extends {
     name: string;
     avatar?: string;
-}>(rows: T[], kind?: 'gs' | 'sr' | 'weapon' | 'lightCone' | 'railMaterial'): Promise<(T & {
+}>(rows: T[], kind?: 'gs' | 'sr' | 'weapon' | 'lightCone' | 'srMaterial'): Promise<(T & {
     faceImg: string | undefined;
 })[]>;
 export declare function reportBanner(records: {

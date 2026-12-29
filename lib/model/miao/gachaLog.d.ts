@@ -65,10 +65,15 @@ export interface GachaAnalysis {
     pityCount: number;
     /** 平均出金抽数 */
     fiveStarAvg: number;
+    samples: number;
+    bins: number[];
+    best: number;
+    pityLabel: string;
     /** 五星列表 (新→旧) */
     fiveStarList: {
         id?: string;
         name: string;
+        partial: boolean;
         count: number;
         time: string;
         itemType?: string;

@@ -1,3 +1,4 @@
+import { type ProfilePolicy } from './profileCache';
 export interface ArtifactSubstat {
     key: string;
     name: string;
@@ -110,11 +111,15 @@ export interface ProfileData {
     signature: string;
     avatars: ProfileAvatar[];
     updateTime: string;
+    servName?: string;
+    ttl?: number;
+    cached?: boolean;
+    stale?: boolean;
 }
 /** Enka 属性 ID → 可读文本 */
 export declare const ARTIFACT_PROP_NAME: Record<string, string>;
 /** 从 fightPropMap 提取属性面板 */
 export declare function extractStats(fightProps: Record<string, number>): StatEntry[];
-export declare function fetchEnkaGS(uid: string): Promise<ProfileData | null>;
-export declare function fetchMihomoSR(uid: string): Promise<ProfileData | null>;
-export declare function fetchProfile(uid: string, game: string): Promise<ProfileData | null>;
+export declare function fetchEnkaGS(uid: string, policy?: ProfilePolicy): Promise<ProfileData | null>;
+export declare function fetchMihomoSR(uid: string, policy?: ProfilePolicy): Promise<ProfileData | null>;
+export declare function fetchProfile(uid: string, game: string, policy?: ProfilePolicy): Promise<ProfileData | null>;

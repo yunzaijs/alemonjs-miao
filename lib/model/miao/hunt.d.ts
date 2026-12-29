@@ -1,5 +1,6 @@
 import type { ProfileAvatar } from './enka';
 import type { SkillTable } from './damage';
+export declare function marchFollow(id: number, rank: number): boolean;
 export declare const huntIds: Set<number>;
 export declare function huntState(a: ProfileAvatar, table: SkillTable, rank: number, enhanced: boolean): "缺少基础攻击力，无法计算不死途四魂。" | {
     title: string;

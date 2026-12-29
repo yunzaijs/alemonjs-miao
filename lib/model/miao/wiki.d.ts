@@ -5,7 +5,7 @@ export type Entry = {
     effects?: string[];
     icon: string;
 };
-export type Channel = 21 | 25 | 18 | 6 | 68 | 252 | 31 | 218 | 5 | 19 | 30;
+export type Channel = 21 | 25 | 18 | 6 | 68 | 252 | 31 | 218 | 5 | 19 | 30 | 45 | 46 | 47 | 65 | 23;
 export declare function cached<T>(key: string, ttl: number, loader: () => Promise<T>, local?: boolean): Promise<T | null>;
 export declare function request(channel: Channel, id?: number): Promise<any>;
 export declare function catalog(channel: Channel): Promise<Entry[]>;

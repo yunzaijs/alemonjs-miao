@@ -4,5 +4,6 @@ export default function ZzzSkillCard({ data: d }: {
     data: ReturnType<typeof skillPage> & {
         version: string;
         icon: string;
+        illustration?: string;
     };
 }): React.JSX.Element;

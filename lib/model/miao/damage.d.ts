@@ -7,10 +7,12 @@ import type { ProfileAvatar, TalentData } from './enka';
 import { type AidTable } from './aid';
 import { type WeaknessSpec } from './weakness';
 export declare const defaultEnemy = 90;
+export declare function minimumSoulRank(id: number, master?: string): 1 | 2 | 4 | 6;
 export declare function hasSoulScenario(id: number): boolean;
 export interface SkillTable {
     character?: string;
     joy?: {
+        teamTruth?: number[];
         skillId?: number;
         alternate?: {
             title: string;
@@ -52,6 +54,8 @@ export interface SkillTable {
     memory?: MemoryTable;
     aid?: AidTable;
     trailAttack?: number[];
+    masterRates?: number[];
+    masterSpeed?: number[];
     huntBoost?: number[];
     shield?: {
         slot: 'e' | 'q' | 't';
@@ -106,6 +110,7 @@ export interface SkillTable {
         hell?: boolean;
         trans?: boolean;
         additional?: boolean;
+        masterHit?: boolean;
         memoLabel?: string;
         memoLevel?: number;
         memoPet?: boolean;
@@ -159,13 +164,16 @@ export declare function weaponBonus(weapon: ProfileAvatar['weapon']): {
 export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?: string, team?: string, teammates?: ProfileAvatar[], enemy?: number, cipher?: {
     value: number;
     targets: number;
-}, comrade?: number, accumulated?: number): string | {
+    kind?: 'aha';
+}, comrade?: number, accumulated?: number, master?: string): string | {
     game: "gs" | "sr";
     cipher: {
         value: number;
         targets: number;
+        kind?: "aha";
     } | undefined;
     accumulated: number | undefined;
+    master: string | undefined;
     ice: {
         title: string;
         extra: string;
@@ -441,6 +449,7 @@ export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?
         defExtra: number;
         defRatio: number;
         additional?: boolean;
+        masterHit?: boolean;
         memoLabel?: string;
         memoLevel?: number;
         memoPet?: boolean;

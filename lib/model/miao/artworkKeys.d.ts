@@ -1,0 +1,20 @@
+export type ArtGame = 'gs' | 'sr' | 'zzz';
+export declare const libraries: {
+    readonly common: readonly ["公共图标", "common"];
+    readonly gsRole: readonly ["原神角色", "gs-character"];
+    readonly gsEquip: readonly ["原神装备", "gs-equipment"];
+    readonly gsItem: readonly ["原神材料", "gs-item"];
+    readonly gsArt: readonly ["原神高清", "gs-art"];
+    readonly srRole: readonly ["星铁角色", "sr-character"];
+    readonly srEquip: readonly ["星铁装备", "sr-equipment"];
+    readonly srItem: readonly ["星铁材料", "sr-item"];
+    readonly srArt: readonly ["星铁高清", "sr-art"];
+    readonly zzzRole: readonly ["绝区零角色", "zzz"];
+    readonly zzzEquip: readonly ["绝区零装备", "zzz-equipment"];
+    readonly zzzItem: readonly ["绝区零材料", "zzz-item"];
+    readonly zzzArt: readonly ["绝区零高清", "zzz-art"];
+};
+export type Library = keyof typeof libraries;
+export declare function library(game: ArtGame, type: string): Library;
+export declare function artKey(game: ArtGame, type: string, name: string, detail?: string): string;
+export declare const faceAliases: Record<string, string>;

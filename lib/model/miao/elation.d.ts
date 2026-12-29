@@ -1,5 +1,9 @@
 import type { ProfileAvatar } from './enka';
 interface ElationInput {
+    record?: {
+        value: number;
+        targets: number;
+    };
     soul?: ReturnType<typeof import('./elationSouls').elationSouls>;
     enemy: number;
     allIgnore: number;

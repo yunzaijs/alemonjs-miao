@@ -47,6 +47,7 @@ export declare function memoryState(a: ProfileAvatar, table: SkillTable, rank: n
         hell?: boolean;
         trans?: boolean;
         additional?: boolean;
+        masterHit?: boolean;
         memoLabel?: string;
         memoLevel?: number;
         memoPet?: boolean;

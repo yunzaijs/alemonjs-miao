@@ -16,5 +16,6 @@ export declare function elationSouls(id: number, rank: number): {
     hits: number | undefined;
     extraTurn: number;
     maxHeat: number;
+    truthScale: number;
     maxLaugh: number;
 };
