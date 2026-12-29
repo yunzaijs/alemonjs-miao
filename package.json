@@ -1,6 +1,6 @@
 {
   "name": "alemonjs-miao",
-  "version": "0.0.22",
+  "version": "0.0.23",
   "description": "mhy-miao",
   "author": "ningmengchongshui",
   "type": "module",
@@ -57,5 +57,5 @@
       "prettier --write"
     ]
   },
-  "gitHead": "111e6e391bfbb88b2be2af3574fe97d9b04c2506"
+  "gitHead": "ea259454320529ca296457d2ec40ac3ab1cecc64"
 }
