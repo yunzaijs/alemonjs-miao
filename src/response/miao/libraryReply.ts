@@ -7,7 +7,7 @@ export function libraryReply(event: Parameters<typeof useMessage>[0], image: Pro
 export function missingUidReply(event: Parameters<typeof useMessage>[0], game: 'gs' | 'sr', context: 'profile' | 'backup' | 'gacha' | 'rank') {
   const base = game === 'sr' ? '/星铁' : '/原神';
   const hint = {
-    profile: '也可发送 ' + base + '面板 <UID> 查询公开展示柜。',
+    profile: '临时查询公开展示柜可发送\n' + base + '面板 <UID>',
     backup: '绑定后请私聊管理面板备份。',
     gacha: '绑定后请仅在私聊发送完整的抽卡记录链接。',
     rank: '绑定后请回到群里重新提交排名。'
@@ -18,7 +18,7 @@ export function missingUidReply(event: Parameters<typeof useMessage>[0], game: '
     event,
     false,
     [['账号中心', '/米游社帮助'], ['我的UID', base + 'uid'], help],
-    '请私聊发送 ' + base + '绑定uid <UID>，将 <UID> 替换成游戏内的数字。' + hint[context]
+    ['尚未绑定' + (game === 'sr' ? '星铁' : '原神') + ' UID', '请私聊发送以下指令，替换为游戏内的数字。', base + '绑定uid <UID>', '', hint[context]].join('\n')
   );
 }
 
@@ -38,7 +38,7 @@ export async function sendRows(
   const format = Format.create();
   const value = await Promise.resolve(image).catch(() => false);
 
-  if (Buffer.isBuffer(value)) {
+  if (Buffer.isBuffer(value) && value.length) {
     format.addImage(value);
   } else {
     format.addText(fallback);
@@ -60,7 +60,9 @@ export async function sendRows(
 
     group.addButton(text, cmd, { type: link ? 'link' : 'command', autoEnter: !link, style: 'blue', rawData: {} });
   });
-  format.addButtonGroup(group);
+  if (buttons.length) {
+    format.addButtonGroup(group);
+  }
 
   return message.send({ format });
 }

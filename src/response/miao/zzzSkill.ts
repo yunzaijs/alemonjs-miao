@@ -25,7 +25,9 @@ export default async (e: EventsEnum) => {
       event,
       false,
       [[[cinema ? '影画' : '默认等级', base + (cinema ? '影画' : '技能')], help]],
-      cinema ? '影画请使用 第2页 翻页。' : '前五项为普攻、闪避、支援、特殊、连携等级 1–12，核心技为 0–6 或 A–F。示例 ' + base + '技能 12.10.8.12.12.F'
+      cinema
+        ? '影画请使用 第2页 翻页。'
+        : '等级顺序\n普攻、闪避、支援、特殊、连携、核心技\n\n前五项填 1–12。\n核心技填 0–6 或 A–F。\n\n示例\n' + base + '技能 12.10.8.12.12.F'
     );
   }
   const agent = await loadAgent(g.name).catch(() => undefined);

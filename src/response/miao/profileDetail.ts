@@ -226,7 +226,12 @@ export default async (e: MiaoEvent) => {
   );
 
   if (matches.length !== 1) {
-    return libraryReply(event, false, [list, help], '展示柜中没有唯一匹配的「' + charName + '」，可查询 ' + profileData.avatars.map(a => a.name).join('、'));
+    return libraryReply(
+      event,
+      false,
+      [list, help],
+      '展示柜中没有唯一匹配的「' + charName + '」。\n\n可查询的角色\n' + profileData.avatars.map(a => a.name).join('、')
+    );
   }
   const calculate = !!detail && (!!guardQuery || !!supportQuery || text.includes('伤害'));
   const [avatar] = await profileArt(matches, game, !calculate);
@@ -761,6 +766,6 @@ export default async (e: MiaoEvent) => {
     event,
     renderComponentIsHtmlToBuffer(ProfileDetailCard, { data: { game, uid, avatar, scene, source } }),
     buttons,
-    avatar.name + ' Lv.' + avatar.level + ' · UID ' + uid + '\n' + source + '\n' + (avatar.stats ?? []).map(x => x.name + ' ' + x.value).join('　')
+    avatar.name + ' Lv.' + avatar.level + ' · UID ' + uid + '\n' + source + '\n' + (avatar.stats ?? []).map(x => x.name + '　' + x.value).join('\n')
   );
 };

@@ -13,21 +13,13 @@ export default async (e: EventsEnum) => {
   const text = e.MessageText ?? '';
   const day = text.includes('明日') ? '明日' : '今日';
   const schedule = Reflect.get(mhy, 'genshinMaterialSchedule');
-  const fail = (s: string) => libraryReply(
-      event,
-      false,
-      [
-        ['日程', '/原神' + day + '素材'],
-        ['账号', '/米游社帮助']
-      ],
-      s
-    );
-
   const own = text.includes('本人面板');
+  const fail = (s: string) => libraryReply(event, false, [own ? ['面板帮助', '/喵喵面板帮助'] : ['日程', '/原神' + day + '素材'], ['账号', '/米游社帮助']], s);
+
   const update = text.includes('更新本人面板');
 
   if (own && !event.name.startsWith('private.')) {
-    return fail('本人面板仅限私聊查看。');
+    return fail('本人面板仅限私聊查看。\n请私聊机器人发送\n' + (update ? '/喵喵更新本人面板' : '/喵喵本人面板'));
   }
   if (!own && typeof schedule !== 'function') {
     return fail('请更新米哈游插件以读取秘境日程。');
