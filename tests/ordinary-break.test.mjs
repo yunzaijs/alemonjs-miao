@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { inspectDamage } from '../lib/model/miao/damageIndex.js';
 import { damage } from '../lib/model/miao/damage.js';
 import { miaoRouteRules } from '../lib/constants/mihoyo.js';
 const make = (id, name) => ({
@@ -103,4 +104,54 @@ test('灵砂 · 星魂和朱燎共用有效击破，附加伤害与额外回复�
   delete a.talent.q;
   assert.equal(at(6).weakness.total, 1.1);
   assert.equal(at(6).weakness.rows.length, 0);
+});
+test('加拉赫 · 酩酊只作用于击破，六魂和套装共同影响崭新配方与忘忧', () => {
+  const a = { ...make(1301, '加拉赫'), healingTrace: true, cons: 6, weapon: { name: '唯有香如故', affix: 1 } };
+  a.combat.break_dmg = 1;
+  a.artifacts.slice(4).forEach(p => (p.setId = 316));
+  const before = structuredClone(a);
+  const base = damage('sr', a, '套装光锥');
+  const r = damage('sr', a, '星魂套装光锥');
+  assert.equal(base.heals[0].value, 2720);
+  assert.equal(r.heals[0].value, 2800);
+  assert.equal(r.weakness.total, 1.6);
+  assert.equal(r.weakness.ignore, 0.1);
+  assert.equal(r.weakness.rows[0].amounts[0], Math.round(3767.55 * 2 * 2.6 * (1 + 0.12 + 0.18) / 1.9));
+  assert.equal(r.weakTotals[0], r.rows[2].expected + r.weakness.rows[0].amounts[0]);
+  assert.deepEqual(r.weakBase.rows, damage('sr', a, '星魂套装').weakness.rows);
+  assert.deepEqual(a,before);
+  assert.match(damage('sr', {...a,cons:4},'星魂'), /六魂/);
+  for (const key of ['a', 'q', 't']) {
+    const copy = structuredClone(a);
+    if (key === 't') delete copy.passiveLevel;
+    else delete copy.talent[key];
+    const result = damage('sr', copy);
+    assert.equal(result.weakness.rows.length, 0);
+    assert.equal(result.weakTotals, undefined);
+  }
+});
+test('雪衣 · 满削韧和已击破分列，追击序号保留，行迹和星魂分开计算', () => {
+  const a = { ...make(1214, '雪衣'), cons: 4, loomTrace: true, bearingTrace: true };
+  const base = damage('sr', a);
+  const r = damage('sr', a, '星魂套装');
+  assert.equal(base.rows[2].bonus, 2);
+  assert.equal(base.rows[6].expected, Math.round(5000 * 3.7 * 0.9 * 0.5 * 1.4));
+  assert.equal(r.rows[2].bonus, 2.4);
+  assert.equal(r.rows[4].title, '恶报 · 三段集火');
+  assert.equal(r.rows[4].bonus, 2.8);
+  assert.equal(r.rows[5].ratio, 70);
+  const detail = inspectDamage(a, r, 7);
+  assert.deepEqual(detail.attrs.slice(-2).map(x => x.key), ['break_dmg', 'spd']);
+  const low = {...a,combat:{...a.combat,break_dmg:1.2}};
+  const report = damage('sr', low, '星魂套装');
+  const check = inspectDamage(low,report,7);
+  const slow = damage('sr', {...low,combat:{...low.combat,spd:142.4,break_dmg:1.2648}}, '星魂套装');
+  assert.equal(check.matrix.at(-1).at(-2).expected, slow.rows[6].expected);
+  assert.ok(slow.rows[6].expected < report.rows[6].expected);
+  assert.equal(r.rows[6].expected, Math.round(5000 * 4.1 * 0.9 * 0.5 * 1.4));
+  delete a.talent.q;
+  assert.equal(damage('sr', a, '星魂套装').rows[0].bonus, 2.2);
+  delete a.loomTrace;
+  assert.equal(damage('sr', a, '星魂').rows[0].bonus, 0);
+  assert.match(damage('sr', a, '套装'), /套装/);
 });

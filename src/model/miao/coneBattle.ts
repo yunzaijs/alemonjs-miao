@@ -1,5 +1,5 @@
 import { attacksWithUltimate, healingCone } from './healingCone';
-import { harmonyEffects } from './harmony';
+import { harmonyEffects, harmonyTargets } from './harmony';
 import { srTableName } from './srNames';
 import { tables } from './damageTables';
 import data from '@src/assets/sr/coneBattle.json';
@@ -63,6 +63,15 @@ export function hasConeScenario(actor: ProfileAvatar) {
     return false;
   }
 
+  if (actor.id === 1317 && name && ['智库', '别让世界静下来', '片刻，留在眼底', '氤氲麦香的梦', '偏偏希望无价'].includes(name)) {
+    return false;
+  }
+  if (actor.id === 1404 && name && ['比阳光更明亮的', '没有回报的加冕', '鼹鼠党欢迎你'].includes(name)) {
+    return false;
+  }
+  if (name === '重塑时光之忆' && actor.id === 1507) {
+    return false;
+  }
   if (name === '献给明日的色彩' && actor.id !== 1503) {
     return false;
   }
@@ -86,13 +95,18 @@ export function hasConeScenario(actor: ProfileAvatar) {
   if (name === '这就是我啦！' && !tables[actor.id].skills.some(s => s.slot === 'q' && s.rates[(actor.talent?.q ?? 0) - 1])) {
     return false;
   }
-  if (name === '于那终点再见' && actor.id === 1315) {
+  if (name === '于那终点再见' && [1315, 1224].includes(actor.id)) {
     return false;
   }
-  if (name === '回到大地的飞行' && actor.id !== 1306) {
+  const targets = harmonyTargets(actor.id);
+
+  if (name === '回到大地的飞行' && !targets.singleSkill && !targets.singleUlt) {
     return false;
   }
   if (name === '唯有香如故' && !attacksWithUltimate(actor)) {
+    return false;
+  }
+  if (name === '金血铭刻的时代' && !targets.singleSkill && !targets.attackUlt) {
     return false;
   }
   const pursuit = name === '我将，巡征追猎';
@@ -105,7 +119,9 @@ export function hasConeScenario(actor: ProfileAvatar) {
     !tables[actor.id]?.skills.some(s => {
       const level = s.slot === 't' ? actor.passiveLevel : actor.talent?.[s.slot];
 
-      return !s.dot && !s.additional && (s.slot === 't' || s.follow === true || traceFollow(actor, s.slot)) && s.rates[(level ?? 0) - 1];
+      return (
+        !s.assist && !s.spiritHit && !s.dot && !s.additional && (s.slot === 't' || s.follow === true || traceFollow(actor, s.slot)) && s.rates[(level ?? 0) - 1]
+      );
     })
   ) {
     return false;
@@ -281,6 +297,8 @@ export function coneScenario(actor: ProfileAvatar, speed: number, defense = acto
     utility: scenarios[name].path !== '欢愉' && utility ? { name, first, second, speed } : undefined,
     harmony: harmony ? harmonyEffects(actor, harmony, affix) : undefined,
     cost,
+    bloodCost: actor.id === 1404 && values.spend ? hp * 1.5 * gain('spend') : 0,
+    bloodBonus: actor.id === 1404 && values.spend && cost <= 500 && hp * 1.5 * gain('spend') > 500 ? gain('highCast') : 0,
     healHp: gain('healHp'),
     healAtk: gain('healAtk'),
     healLost: gain('healLost'),

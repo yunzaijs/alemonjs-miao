@@ -37,7 +37,7 @@ export default async (e: EventsEnum) => {
     prefix = '/绝区零' + name;
   const actions: Button[][] = [
     [
-      ['查看排名', prefix + '排名'],
+      ['刷新', prefix + '排名'],
       ['提交成绩', prefix + '提交排名'],
       ['退出排名', prefix + '退出排名']
     ],
@@ -46,6 +46,9 @@ export default async (e: EventsEnum) => {
 
   if (mode.startsWith('tower')) {
     actions.splice(1, 1, towers);
+  }
+  for (let i = 1; i < actions.length; i++) {
+    actions[i] = actions[i].filter(([, cmd]) => cmd !== prefix + '排名');
   }
   const reader = Reflect.get(mhy, 'readZzzChallenge') as Reader | undefined;
 

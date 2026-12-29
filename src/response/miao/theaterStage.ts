@@ -22,7 +22,7 @@ export default (e: EventsEnum) => {
     buttons.push(['下期', '/原神' + d.next + '剧诗舞台']);
   }
   if (typeof Reflect.get(mhy, 'sendMihoyoCard') === 'function') {
-    buttons.push(['我的练度', '/原神' + d.month + '剧诗练度统计'], ['本期战绩', '/原神剧诗']);
+    buttons.push(['角色练度', '/原神练度'], ['本期战绩', '/原神剧诗']);
   }
   buttons.push(help);
 

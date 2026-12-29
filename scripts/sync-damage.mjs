@@ -540,6 +540,266 @@ for(const [name,id] of [['波提欧',1315],['阮•梅',1303]]){
   tables[id]={character:name,ids:[],weakness,skills:duel?[hit('a2','绝命对峙 · 强化普攻'),hit('q','终结技 · 单体')]:[hit('a','普攻 · 单体')]};
 }
 // 超击破按已击破单体计算，技能等级与削韧单位分别处理。
+// 智识角色及晴歌。技能表内的加成按小数，攻击倍率按百分数。
+for(const [name,id,elem,bonus] of [['大黑塔',1401,'冰','ice_dmg'],['那刻夏',1405,'风','wind_dmg'],['银枝',1302,'物理','physical_dmg'],['远坂凛',1508,'量子','quantum_dmg'],['姬子•启行',1510,'火','fire_dmg'],['乱破',1317,'虚数','imaginary_dmg'],['知更鸟•晴歌',1512,'风','wind_dmg']]){
+  const d=JSON.parse(await readFile(resolve(root,'meta-sr','character',name,'data.json'),'utf8'));
+  if(+d.id!==id||d.elem!==elem||tables[id])throw Error(name);
+  const col=(slot,key='技能伤害')=>{
+    const values=(typeof key==='number'?d.talent[slot].tables[key]:Object.values(d.talent[slot].tables).find(t=>t.name===key))?.values;
+    const size=slot[0]==='m'?10:['a','s'].includes(slot)?([1401,1302,1317].includes(id)?9:10):15;
+    if(values?.length!==size||!values.every(v=>Number.isFinite(v)&&v>0))throw Error(name+slot+key);
+    return values;
+  };
+  const skills=[],study={};
+  const row=(slot,title,values,action,more={})=>skills.push({slot,title,bonus,rates:values.map(v=>+(v*100).toFixed(6)),action,...more});
+  const sum=(left,n,right=[],m=0)=>left.map((v,i)=>v*n+(right[i]??0)*m);
+  row('a',d.talent.a.name,col('a'));
+  let weakness;
+  if(id===1401){
+    row('e','格局打开 · 主目标',sum(col('e'),3));
+    row('e','格局打开 · 相邻',sum(col('e'),2));
+    for(const [action,title,n]of [['main','主目标',3],['near','相邻',2],['far','次相邻',1]])row('e','强化战技 · '+title,sum(col('e2'),n,col('e2','所有目标伤害'),1),action);
+    row('q','终结技 · 每人',col('q'),'answer');
+    Object.assign(study,{attack:col('q','攻击力提高'),main:col('t','主目标每层倍率'),side:col('t','相邻目标每层倍率')});
+  }else if(id===1405){
+    row('e','一名敌人 · 每段',col('e'),'solo');
+    row('e','一名敌人 · 五段集火',sum(col('e'),5),'solo');
+    row('e','五名敌人 · 每段',col('e'),'crowd');
+    row('q','生息破土 · 每人',col('q'));
+    study.amp=col('t','伤害提高');
+  }else if(id===1302){
+    row('e','公正 · 每人',col('e'));
+    row('q','90 能量 · 每人',col('q'),'low');
+    row('q','180 能量 · 全体首击',col('q2'),'high');
+    row('q','180 能量 · 六次弹射集火',sum(col('q2'),1,col('q2','额外随机伤害'),6),'single');
+    study.crit=col('t','暴击率提高');
+  }else if(id===1508){
+    row('e','宝石剑 · 单体',col('e'));
+    for(const n of [5,10,33])row('e','强化 · '+(n*3)+' 宝石集火',sum(col('e2','群攻伤害'),1,col('e2','弹射伤害'),n));
+    row('q','终结技 · 主目标',col('q','目标伤害'));
+    row('q','终结技 · 其余每人',col('q','群攻伤害'));
+    row('t','连携 · 本人每人',col('t2'));
+    Object.assign(study,{cd:col('t','暴击伤害提高'),vuln:col('q','易伤'),link:col('t2','技能伤害1')});
+  }else if(id===1510){
+    for(const [mode,title]of [['judge','裁决'],['siege','歼破']]){
+      row('t',title+' · 本人助战集火',sum(col('t2','群体伤害'),1,col('t2','弹射伤害'),4),mode,{assist:true});
+      row('t',title+' · 队友助战集火',sum(col('t2','助战技群体伤害'),1,col('t2','助战技弹射伤害'),3),mode+'Ally',{assist:true});
+      row('q',title+' · 终结技主目标',col('q','单体总伤'),mode);
+      row('q',title+' · 其余每人',col('q','群体总伤'),mode+'Ally');
+    }
+    Object.assign(study,{amp:col('e','伤害提高'),cd:col('t','暴击伤害提高'),pen:col('t','抗性穿透提高'),extra:col('t2','弹射伤害'),judge:col('t3','伤害提高'),ult:col('t3','终结技伤害提高'),siege:col('t4','暴击伤害提高'),skill:col('t4','战技暴击伤害提高')});
+  }else if(id===1317){
+    row('e','初志贯彻 · 每人',col('e'));
+    // s 表三列同名，按描述中的参数编号读取。前两段各自独立命中。
+    row('a','强化普攻 · 主目标三段',sum(col('s',1),2,col('s',3),1),'seal');
+    row('a','强化普攻 · 相邻三段',sum(col('s',2),2,col('s',3),1),'seal');
+    row('a','强化普攻 · 其余每人',col('s',3),'seal');
+    weakness={kind:'imaginary',amp:col('q','击破特攻提高'),initial:col('t','击破伤害'),step:col('t','击破倍率提高')};
+  }else{
+    if(+d.talent.me.id!==1512301||+d.talent.mt.id!==1512302)throw Error(name+' 忆灵技能编号异常');
+    row('t','晴空乐手 · 每人',col('me'),'concert',{spiritHit:true});
+    Object.assign(study,{energy:col('q','回复能量'),heal:col('e','生命值回复'),ignore:col('t','无视防御'),amp:col('mt','伤害提高1'),step:col('mt','伤害提高2'),vuln:col('mt','受到的伤害提高3'),me:+d.talent.me.id,mt:+d.talent.mt.id});
+  }
+  tables[id]={character:name,ids:[],skills,study,...(weakness?{weakness}:{}),...(id===1512?{hpOnly:true}:{})};
+}
+// 毁灭角色的变身和强化技能沿用来源槽位等级。单个目标与集火分别列出。
+for(const [name,id,elem,bonus] of [['Saber',1014,'风','wind_dmg'],['万敌',1404,'虚数','imaginary_dmg'],['丹恒•饮月',1213,'虚数','imaginary_dmg'],['吉尔伽美什',1509,'雷','lightning_dmg'],['白厄',1408,'物理','physical_dmg']]){
+  const d=JSON.parse(await readFile(resolve(root,'meta-sr','character',name,'data.json'),'utf8'));
+  if(+d.id!==id||d.elem!==elem||tables[id])throw Error(name);
+  const get=(slot,key)=>{
+    const values=Object.values(d.talent[slot].tables).find(t=>t.name===key)?.values;
+    if(values?.length!==(slot[0]==='a'?([1014,1509].includes(id)?10:9):15)||!values.every(v=>Number.isFinite(v)&&v>0))throw Error(name+slot+key);
+    return values;
+  };
+  const skills=[],destruction={};
+  const hit=(slot,title,key='技能伤害',form,more='',count=1)=>{
+    const rates=get(slot,key).map((v,i)=>Number(((v+(more?get(slot,more)[i]*count:0))*100).toFixed(6)));
+    skills.push({slot:slot[0],title,bonus,rates,...(form?{form}:{})});
+  };
+  const pair=(slot,title,form,key='技能伤害',side='相邻目标伤害')=>{
+    hit(slot,title+' · 主目标',key,form);
+    hit(slot,title+' · 相邻',side,form);
+  };
+  hit('a',d.talent.a.name);
+  if(id===1014){
+    hit('a2','强化普攻 · 三人以上每人');
+    hit('a2','强化普攻 · 两人每人','技能伤害',null,'2目标伤害');
+    hit('a2','强化普攻 · 对单','技能伤害',null,'1目标伤害');
+    pair('e','风王铁槌');
+    pair('e','四点炉心','core');
+    hit('q','誓约胜利之剑 · 每人');
+    hit('q','终结技 · 十段集火合计','技能伤害',null,'随机伤害',10);
+    destruction.core=get('e','伤害倍率提高');
+    destruction.amp=get('t','造成的伤害提高');
+  }else if(id===1404){
+    pair('e','万死无悔');
+    pair('e2','弑神登神','vendetta');
+    pair('q','终结技');
+    pair('q','血仇终结技','blood');
+    destruction.recover=get('q','生命值回复');
+    destruction.enter=get('t','生命值回复');
+  }else if(id===1213){
+    skills[0].form='plain';
+    hit('a2','瞬华 · 三段','瞬华·单体伤害','first');
+    pair('a2','天矢阴','second','天矢阴·单体伤害','天矢阴·相邻目标伤害');
+    pair('a2','盘拏耀跃','third','盘拏耀跃·单体伤害','盘拏耀跃·相邻目标伤害');
+    pair('q','终结技','wave','目标伤害');
+    destruction.stacks=get('t','伤害提高');
+    destruction.roar=get('e','暴击伤害提高');
+  }else if(id===1509){
+    pair('e','王之财宝','treasure','单体伤害','扩散伤害');
+    hit('q','天地乖离 · 每人','群攻伤害');
+    hit('q','终结技 · 十段集火合计','群攻伤害','rain','弹射伤害',10);
+    hit('t2','连携追击 · 自身每人');
+    destruction.ignore=get('e','无视防御');
+    destruction.ult=get('t','终结技伤害提高');
+    destruction.link=get('t2','技能伤害1');
+    destruction.energy=d.sp;
+  }else{
+    pair('e','黎明创世');
+    pair('a2','血棘渡亡','khaslana');
+    hit('e1','弑魂焚诏 · 集火','技能伤害','counter','随机伤害',4);
+    hit('e2','死星天裁 · 四点集火','技能伤害','meteor');
+    hit('q','最后一击 · 对单','技能伤害','finish');
+    destruction.cd=get('t','暴伤提高');
+    destruction.attack=get('t2','攻击力提高');
+  }
+  for(const skill of skills)skill.side=skill.title.endsWith(' · 相邻')||undefined;
+  tables[id]={character:name,ids:[],skills,destruction,...(id===1404?{hpOnly:true}:{})};
+}
+// 虚无角色的直伤、持续伤害与减益逐列核验。倍率用百分数，减益保留小数。
+for(const [name,id,elem,bonus] of [['佩拉',1106,'冰','ice_dmg'],['黄泉',1308,'雷','lightning_dmg'],['海瑟音',1410,'物理','physical_dmg'],['千冶•刃',1507,'火','fire_dmg']]){
+  const d=JSON.parse(await readFile(resolve(root,'meta-sr','character',name,'data.json'),'utf8'));
+  if(+d.id!==id || d.elem!==elem || tables[id]) throw Error(name);
+  const col=(slot,key,factor=1)=>{
+    const values=Object.values(d.talent[slot].tables).find(t=>t.name===key)?.values;
+    if(values?.length!==(slot[0]==='a'?(id>=1400?10:9):15)||!values.every(v=>Number.isFinite(v)&&v>0))throw Error(name+slot+key);
+    return values.map(v=>Number((v*factor).toFixed(6)));
+  };
+  const skills=[];
+  const hit=(slot,title,key='技能伤害',opts={})=>skills.push({slot:slot[0],title,bonus,rates:col(slot,key,100),...opts});
+  hit(id===1507?'a2':'a',id===1507?'淬锋 · 强化普攻':d.talent.a.name);
+  const debuff={};
+  if(id===1106){
+    hit('e',d.talent.e.name);
+    hit('q','领域压制 · 每人');
+    debuff.shred=col('q','防御力降低');
+    debuff.energy=col('t','额外恢复能量');
+  }else if(id===1308){
+    hit('e','八雷飞渡 · 主目标','单体伤害');
+    hit('e','八雷飞渡 · 相邻','相邻目标伤害');
+    hit('q','终结技 · 单体集火','单体伤害',{focus:true});
+    hit('q','终结技 · 未持花目标','相邻目标伤害');
+    debuff.pen=col('t','全属性抗性降低');
+  }else if(id===1410){
+    hit('e','泛音 · 每人');
+    hit('q','绝海回涛 · 每人');
+    for(const [title,kind] of [['风化','wind'],['灼烧','fire'],['触电','lightning'],['裂伤上限','physical']]){
+      hit('t',title+' · 每层',kind==='physical'?'持续伤害上限':'持续伤害',{dot:true,bonus:kind+'_dmg'});
+    }
+    hit('q','结界 · 单次追加','持续伤害',{dot:true});
+    debuff.shred=col('q','防御力降低');
+    debuff.amp=col('e','受到的伤害提高');
+  }else{
+    const bounce=col('e','弹射伤害',100);
+    hit('e','刃下归葬 · 主击');
+    hit('e','刃下归葬 · 四次弹射集火','技能伤害',{rates:col('e','技能伤害',100).map((n,i)=>+(n+bounce[i]*4).toFixed(6))});
+    skills.push({...skills.at(-1),title:'天赋追击 · 四次弹射集火',follow:true});
+    hit('q2','千冶铸一 · 每人');
+    debuff.shred=col('q','防御力降低');
+    debuff.ultAmp=col('q','易伤提高');
+    debuff.cd=col('q','暴击伤害提高');
+  }
+  tables[id]={character:name,ids:[],skills,debuff,...(id===1507?{hpOnly:true}:{})};
+}
+for(const [name,id,elem] of [['符玄',1208,'量子'],['丹恒•腾荒',1414,'物理']]){
+  const d=JSON.parse(await readFile(resolve(root,'meta-sr','character',name,'data.json'),'utf8'));
+  if(+d.id!==id || d.elem!==elem || tables[id]) throw Error(name);
+  const column=(slot,key,factor=1)=>{
+    const values=Object.values(d.talent[slot].tables).find(t=>t.name===key)?.values;
+    if(values?.length!==(slot==='a'?(id===1414?10:9):15)||!values.every(v=>Number.isFinite(v)&&v>0))throw Error(name+slot+key);
+    return values.map(v=>Number((v*factor).toFixed(6)));
+  };
+  const bonus=id===1208?'quantum_dmg':'physical_dmg';
+  const skills=[{slot:'a',title:d.talent.a.name,bonus,rates:column('a','技能伤害',100)}];
+  if(id===1208){
+    skills.push({slot:'q',title:'天律大衍 · 每人',bonus,rates:column('q','技能伤害',100)});
+    tables[id]={character:name,ids:[],hpOnly:true,skills,matrix:{hp:column('e','生命上限提高'),crit:column('e','暴击率提高'),reduction:column('t','受到的伤害降低'),recovery:column('t','回复生命值比例')}};
+  }else{
+    const shield=slot=>({ratio:column(slot,'护盾•百分比攻击'),flat:column(slot,'护盾•固定值')});
+    skills.push({slot:'q',title:'终结技 · 每人',bonus,rates:column('q','全体伤害',100)},
+      {slot:'q',title:'强化龙灵 · 自身追击',bonus,rates:column('q','追加攻击伤害',100),follow:true,dragon:true});
+    tables[id]={character:name,ids:[],skills,dragon:{e:shield('e'),q:shield('q'),t:shield('t'),ally:column('q','附加伤害')}};
+  }
+}
+// 同谐角色的辅助列保留原始小数和固定值，不把固定速度、固定攻击误当百分比。
+for(const [name,id,elem,bonus,fields] of [
+  ['艾丝妲',1009,'火','fire_dmg',{speed:'q速度提高',attack:'t攻击力提高'}],
+  ['布洛妮娅',1101,'风','wind_dmg',{amp:'e伤害提高',attack:'q攻击力提高',cd:'q百分比暴伤',flat:'q固定暴伤',advance:'t行动提前'}],
+  ['停云',1202,'雷','lightning_dmg',{attack:'e攻击力提高',cap:'e攻击力上限',extra:'e附加伤害',amp:'q伤害提高',hit:'t附加伤害'}],
+  ['寒鸦',1215,'物理','physical_dmg',{speed:'q速度提升',attack:'q攻击力提高',amp:'t伤害提高'}],
+  ['星期日',1313,'虚数','imaginary_dmg',{amp:'e造成的伤害提高',extra:'e增伤额外提高',cd:'q爆伤提高·百分比',flat:'q爆伤提高·固定值',rate:'t暴击率提高'}],
+  ['知更鸟',1309,'物理','physical_dmg',{amp:'e伤害提高',attack:'q攻击力提高百分比',flat:'q攻击力提高固定值',cd:'t暴伤提高'}],
+  ['刻律德菈',1412,'风','wind_dmg',{cd:'e战技暴伤提高',pen:'e抗性穿透提高',attack:'t攻击力'}]
+]){
+  const d=JSON.parse(await readFile(resolve(root,'meta-sr','character',name,'data.json'),'utf8'));
+  if (+d.id!==id || d.elem!==elem || tables[id])throw Error(name);
+  const column=(slot,key)=>{
+    const values=Object.values(d.talent[slot].tables).find(t=>t.name===key)?.values;
+    if(values?.length!==(slot==='a'?(id===1412?10:9):15)||!values.every(v=>Number.isFinite(v)&&v>0))throw Error(name+slot+key);
+    return values;
+  };
+  const aid=Object.fromEntries(Object.entries(fields).map(([key,[slot,...rest]])=>[key,{slot,values:column(slot,rest.join(''))}]));
+  const skills=[];
+  const add=(slot,title,scale=1,extra={},key='技能伤害')=>skills.push({slot,title,bonus,rates:column(slot,key).map(v=>Number((v*scale*100).toFixed(6))),...extra});
+  add('a',d.talent.a.name);
+  if(id===1009){
+    add('e','战技 · 单段');
+    add('e','战技 · 五段集火',5);
+    add('a','火花 · 灼烧每回合',0.5,{dot:true,requiresSpark:true});
+  }
+  if(id===1215)add('e',d.talent.e.name);
+  if(id===1309)add('q','协奏 · 每次附加',1,{additional:true,concerto:true},'附加伤害');
+  if(id===1412){
+    add('q','终结技 · 每人');
+    add('t','军功 · 单次附加',1,{additional:true},'附加伤害');
+  }
+  tables[id]={character:name,ids:[],aid,skills};
+}
+// 两种开拓者形态与巡猎三月七按独立编号读取，避免同名角色误用倍率。
+for (const [name,id,elem] of [['穹·毁灭',8001,'物理'],['星·毁灭',8002,'物理'],['穹·存护',8003,'火'],['星·存护',8004,'火'],['三月七·巡猎',1224,'虚数']]) {
+  const d=JSON.parse(await readFile(resolve(root,'meta-sr','character',name,'data.json'),'utf8'));
+  if (+d.id!==id || d.elem!==elem || tables[id])throw Error(name);
+  const column=(slot,key,scale=100)=>{
+    const values=Object.values(d.talent[slot].tables).find(t=>t.name===key)?.values;
+    if(values?.length!==(slot[0]==='a'?9:15)||!values.every(v=>Number.isFinite(v)&&v>0)) throw Error(name+slot+key);
+    return values.map(v=>Number((v*scale).toFixed(6)));
+  };
+  const bonus={物理:'physical_dmg',火:'fire_dmg',虚数:'imaginary_dmg'}[elem];
+  const hit=(slot,key,title,extra={})=>({slot:slot[0],title,bonus,rates:column(slot,key),...extra});
+  const skills=[hit('a','技能伤害',d.talent.a.name)];
+  const table={character:elem==='物理'?'开拓者 (物理)':elem==='火'?'开拓者 (火)':'三月七 (虚数)',ids:[],skills};
+  if(elem==='物理'){
+    table.trailAttack=column('t','攻击力提高');
+    skills.push(hit('e','技能伤害','战技 · 主目标',{spirit:true}),hit('q','单体伤害','再见安打 · 单体'),
+      hit('q','扩散伤害','安息全垒打 · 主目标',{spirit:true}),hit('q','扩散伤害·相邻目标','安息全垒打 · 相邻'),hit('e','技能伤害','战技 · 相邻'));
+  } else if(elem==='火'){
+    table.shield={slot:'t',title:'筑城者遗宝',rates:column('t','百分比防御'),fixed:column('t','固定值',1),stack:false};
+    skills[0].soulDef=25;
+    skills.push(hit('a2','技能伤害','强化普攻 · 主目标',{soulDef:50}),hit('a2','相邻目标伤害','强化普攻 · 相邻',{soulDef:50}),
+      hit('q','攻击力倍率','终结技 · 每人',{defRates:column('q','防御力倍率')}));
+    const all=hit('a2','技能伤害','强化普攻 · 三人合计',{soulDef:150});
+    all.rates=all.rates.map((v,i)=>Number((v+2*skills[2].rates[i]).toFixed(6)));
+    skills.push(all);
+  } else {
+    table.huntBoost=column('t','伤害提高');
+    skills.push(hit('q','技能伤害','终结技 · 单体'));
+    for(const [title,count,after] of [['强化普攻 · 单段',1,false],['强化普攻 · 平均',4.176,false],['强化普攻 · 六段',6,false],['终结技后 · 平均',6.952,true],['终结技后 · 八段',8,true]]){
+      skills.push(hit('a2','技能伤害',title,{huntHits:count,afterUlt:after}));
+    }
+  }
+  tables[id]=table;
+}
 for (const [name,id] of [['忘归人',1225],['穹·同谐',8005],['星·同谐',8006]]) {
   const d=JSON.parse(await readFile(resolve(root,'meta-sr','character',name,'data.json'),'utf8'));
   const fox=id===1225;

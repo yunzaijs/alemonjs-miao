@@ -126,6 +126,8 @@ const queries = [
   'gsRoleGuide',
   'signature',
   'roleSample',
+  'srDragon',
+  'srMatrix',
   'srSupport',
   'srHealing',
   'srWeaponDetail',

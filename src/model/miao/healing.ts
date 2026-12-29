@@ -25,7 +25,7 @@ export function healing(a: ProfileAvatar, enhanced = !!a.enhanced, cone?: Healin
     return;
   }
   if (a.healingTrace && (a.id === 1301 || a.id === 1222)) {
-    const be = effectiveBreak ?? c.break_dmg + healingBreak(a, soul);
+    const be = effectiveBreak ?? (c.break_dmg >= 0 ? c.break_dmg + healingBreak(a, soul) : NaN);
 
     if (!Number.isFinite(be) || be < 0) {
       notes.push('缺少击破特攻，未计行迹转化。');

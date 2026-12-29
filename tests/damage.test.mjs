@@ -53,17 +53,99 @@ test('已收录角色在相同装备属性下按每条倍率独立回归', () =>
   for (const [id, spec] of Object.entries(tables)) {
     const gs = spec.ids.length > 0;
     const a = {
-      id: +id,
+      id: +id, musicianSkill:1,musicianTalent:1,
       level: gs ? 90 : 80,
       passiveLevel: 1,
       talent: { a: 1, e: 1, q: 1 },
       combat: { def: 3000, atk: 2000, hp: 4000, atkBase: 1000, cpct: 0.4, cdmg: 1.5, crit_rate: 0.4, crit_dmg: 1.5 }
     };
     const r = damage(gs ? 'gs' : 'sr', a);
-    assert.equal(r.rows.length, spec.skills.length, id);
+    assert.equal(r.rows.length, spec.skills.filter(s=>!s.requiresSpark).length, id);
     for (const [i, x] of r.rows.entries()) {
       const skill = spec.skills[i];
       // 生命倍率与转魄按一级技能、4000 生命、1000 基础攻击独立验算。
+      if (+id===1401){
+        assert.equal(x.expected,Math.round(2400*[.5,1.05,.7,4.76,2.68,2.28,1][i]*.5*1.6));continue;
+      }
+      if (+id===1405){
+        assert.equal(x.expected,Math.round(1000*[.5,.35,1.75,.35,.8][i]*[1.18,1.38,1.38,2.18,1.18][i]*1.6));continue;
+      }
+      if (+id===1302){
+        assert.equal(x.expected,Math.round(1000*[.5,.6,.96,1.68,5.1][i]*1.75));continue;
+      }
+      if (+id===1508){
+        assert.equal(x.expected,Math.round(1000*[.5,.9,2.7,4.95,15.3,3,1,1.5][i]*1.1*(1+.4*1.85)));continue;
+      }
+      if (+id===1510){
+        const gain=[1.1,1.6,1.6,2.1,2.1,1.1,1.1,1.1,1.1][i],cd=i<5?1.9:i<7?2.9:2.4;
+        assert.equal(x.expected,Math.round(1000*[.5,1.72,1.16,3.81,1.26,1.72,1.16,3.81,1.26][i]*gain*1.1*(1+.4*cd)));continue;
+      }
+      if (+id===1317){
+        assert.equal(x.expected,Math.round(1000*[.5,.6,1.8,1.2,.6][i]*1.6));continue;
+      }
+      if (+id===1512){
+        assert.equal(x.expected,Math.round(i?2800*.75*1.74*1.08/1.68*1.6:800));continue;
+      }
+      if (+id===1014){
+        assert.equal(x.expected,Math.round(2000*[.5,.75,1.5,1.85,.75,.375,1.03,.655,1.4,6.9][i]*1.3*.5*1.6));continue;
+      }
+      if (+id===1213){
+        const hits=[[30,70],[33,33,34],[20,20,20,20,20],[0,0,0,50,50],[14.2,14.2,14.2,14.2,14.2,14.2,14.8],[0,0,0,25,25,25,25],[30,30,40],[30,30,40]][i];
+        const sum=hits.reduce((v,n,j)=>v+n/100*(1+.05*j)*(1+.4*(1.5+.06*Math.max(j-2,0))),0);
+        assert.equal(x.expected,Math.round(1000*[.5,1.3,1.9,.3,2.5,.9,1.8,.84][i]*sum));continue;
+      }
+      if (+id===1404){
+        assert.equal(x.expected,Math.round(4000*[.25,.45,.25,2.1,1.26,.96,.6,1.44,.9][i]*.5*1.6));continue;
+      }
+      if (+id===1408){
+        assert.equal(x.expected,Math.round((i>=3?2400:2000)*[.5,1.5,.6,1.25,.375,1.44,5.85,4.8][i]*.5*(1+.4*1.65)));continue;
+      }
+      if (+id===1509){
+        assert.equal(x.expected,Math.round(2000*[.5,1.4,.7,2,7,2][i]/1.85*(i===3||i===4?1.2:1)*1.6));continue;
+      }
+      if (+id === 1106) {
+        assert.equal(x.expected,Math.round(2000*[.5,1.05,.6][i]/1.7*1.6));
+        continue;
+      }
+      if (+id === 1308) {
+        assert.equal(x.expected,Math.round(2000*[.5,.8,.3,2.232,1.8][i]*.5*(i>=3?1.1:1)*1.6));
+        continue;
+      }
+      if (+id === 1410) {
+        assert.equal(x.expected,Math.round(2000*[.5,.7,1.2,.1,.1,.1,.1,.32][i]/1.85*1.1*(i<3?1.6:1)));
+        continue;
+      }
+      if (+id === 1507) {
+        assert.equal(x.expected,Math.round(4000*[.5,.36,.84,.84,2.1][i]/1.8*1.3*(1+.6*1.8)));
+        continue;
+      }
+      if (+id === 1208) {
+        assert.equal(x.expected,Math.round(4120*[.25,.6][i]*.5*(1+.46*1.5)));
+        continue;
+      }
+      if (+id === 1009) {
+        assert.equal(x.expected,Math.round(2350*[.5,.25,1.25][i]*.5*1.6));
+        continue;
+      }
+      if (+id === 1215) {
+        assert.equal(x.expected,Math.round(2000*[.5,1.2][i]*1.15*.5*1.6));
+        continue;
+      }
+      if (+id === 1309) {
+        assert.equal(x.expected,Math.round(i===0?1000*1.25*.5*1.62:2354*.72*1.25*.5*2.5));
+        continue;
+      }
+      if ([8001,8002,8003,8004,1224].includes(+id)) {
+        const base = +id===1224 ? [1000,2880,...[1,4.176,6,6.952,8].map(n=>800*n*1.4)]
+          : +id<8003 ? [1100,1375,6600,3960,2376,1375] : [1000,1800,720,3250,3240];
+        assert.equal(x.expected,Math.round(base[i]*0.5*1.6),id);
+        continue;
+      }
+      if (+id === 1214 && i === 6) {
+        // 一级终结技削韧增伤上限 36%，无摧锋轴承，按未击破目标计算。
+        assert.equal(x.expected, Math.round(3000 * 1.36 * 0.9 * 0.5 * 1.6));
+        continue;
+      }
       if(+id===1225){
         assert.equal(x.expected,Math.round([1000,500,2000][i]/1.92*1.6));
         continue;

@@ -25,7 +25,7 @@ import { profileArt } from '@src/model/miao/profileArt';
  */
 import DamageCard from '@src/img/views/DamageCard';
 import { targetLevel } from '@src/model/miao/enemyLevel';
-import { damage, stances, hasDamageTable, hasEnhancedTable } from '@src/model/miao/damage';
+import { damage, stances, hasDamageTable, hasEnhancedTable, hasSoulScenario } from '@src/model/miao/damage';
 import { missingUidReply, libraryReply, sendRows } from './libraryReply';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import ProfileDetailCard from '@src/img/views/ProfileDetailCard';
@@ -132,7 +132,8 @@ export default async (e: MiaoEvent) => {
   }
   const careQuery = game === 'sr' ? miaoRouteRules.srHealing.exec(text)?.groups : undefined;
   const supportQuery = game === 'sr' ? miaoRouteRules.srSupport.exec(text)?.groups : undefined;
-  const detail = careQuery ?? supportQuery ?? miaoRouteRules.profileDetail.exec(text)?.groups;
+  const guardQuery = game === 'sr' ? (miaoRouteRules.srDragon.exec(text)?.groups ?? miaoRouteRules.srMatrix.exec(text)?.groups) : undefined;
+  const detail = careQuery ?? guardQuery ?? supportQuery ?? miaoRouteRules.profileDetail.exec(text)?.groups;
   const charName = detail?.character;
 
   if (!charName) {
@@ -167,7 +168,7 @@ export default async (e: MiaoEvent) => {
   if (matches.length !== 1) {
     return libraryReply(event, false, [list, help], '展示柜中没有唯一匹配的「' + charName + '」，可查询 ' + profileData.avatars.map(a => a.name).join('、'));
   }
-  const calculate = !!detail && (!!supportQuery || text.includes('伤害'));
+  const calculate = !!detail && (!!guardQuery || !!supportQuery || text.includes('伤害'));
   const [avatar] = await profileArt(matches, game, !calculate);
 
   if (careQuery) {
@@ -251,10 +252,13 @@ export default async (e: MiaoEvent) => {
     const stance = (detail.stance ?? '').replace('队伍易伤后', '队伍易伤');
     const team = detail.team ?? '';
     const cipher = detail.cipherValue === undefined ? undefined : { value: Number(detail.cipherValue), targets: Number(detail.cipherTargets) };
-    const recordArg = cipher ? '记录值' + cipher.value + ' 目标' + cipher.targets + ' ' : '';
+    const comrade = detail.comrade === undefined ? undefined : Number(detail.comrade);
+    const recordArg = comrade ? '同袍攻击' + comrade + ' ' : cipher ? '记录值' + cipher.value + ' 目标' + cipher.targets + ' ' : '';
     const command = (mode: string, allies: string, variant = version) => base + charName + variant + (mode === '队伍易伤' ? '队伍易伤后' : mode) + '伤害 ' + (allies ? allies + ' ' : '') + recordArg + uid;
+    const guardKind = avatar.id === 1414 ? '护盾' : '减伤';
+    const guardCommand = (mode: string) => base + charName + mode + guardKind + ' ' + recordArg + uid;
     const supportCommand = (mode: string, variant = version) => base + charName + variant + mode + '辅助 ' + uid;
-    const report = damage(game === 'sr' ? 'sr' : 'gs', avatar, version + stance, team, profileData.avatars, await targetLevel(event, game), cipher);
+    const report = damage(game === 'sr' ? 'sr' : 'gs', avatar, version + stance, team, profileData.avatars, await targetLevel(event, game), cipher, comrade);
 
     const comparison = typeof report === 'string' ? undefined : compareVersion(avatar, report, profileData.avatars);
     const indexed = (n: number) => command(stance, team).replace('伤害 ', '伤害' + n + ' ');
@@ -301,12 +305,14 @@ export default async (e: MiaoEvent) => {
     const partner = [8005, 8006].includes(avatar.id);
     const needsBreak = partner || [1321, 1225].includes(avatar.id);
     const setControls =
-      (![1222, 1303, 1315, 1301].includes(avatar.id) || !!(typeof report !== 'string' && report.weakness)) &&
+      (![1222, 1303, 1315, 1301, 1317].includes(avatar.id) || !!(typeof report !== 'string' && report.weakness)) &&
       game === 'sr' &&
       !!(fireSets(avatar) ?? shieldSet(avatar)) &&
       (!needsBreak || !!(typeof report !== 'string' && report.dance));
     const soulControls =
-      game === 'sr' && ([1304, 1315, 1303, 1222, 1301, 1214].includes(avatar.id) || needsBreak) && avatar.cons >= (partner ? 4 : avatar.id === 1301 ? 6 : 1);
+      game === 'sr' &&
+      hasSoulScenario(avatar.id) &&
+      avatar.cons >= (partner || [8001, 8002].includes(avatar.id) ? 4 : [1301, 1224].includes(avatar.id) ? 6 : 1);
 
     if (setControls || soulControls) {
       modes.length = 0;
@@ -363,7 +369,33 @@ export default async (e: MiaoEvent) => {
         }
         buttons.push(['角色面板', base + charName + '面板 ' + uid]);
       } else {
-        buttons.unshift(['词条对比', indexed(1)]);
+        if (report.dragon?.attacks.length) {
+          for (const value of [2500, 3000, 4000].filter(x => x !== report.dragon?.comrade)) {
+            const target = guardQuery ? guardCommand(stance) : command(stance, team);
+
+            buttons.push(['同袍' + value, target.replace(/(伤害|护盾) (?:同袍攻击\d+ )?/, '$1 同袍攻击' + value + ' ')]);
+          }
+        }
+        if (guardQuery || (report.aid && (supportQuery || !report.rows.length))) {
+          if (report.rows.length) {
+            buttons.unshift(['技能伤害', command(stance, team)]);
+          }
+        } else {
+          if (report.rows.length) {
+            buttons.unshift(['词条对比', indexed(1)]);
+          }
+          if (report.matrix || report.dragon) {
+            const q = report.rows.findIndex(r => r.slot === 'q');
+
+            if (q >= 0) {
+              buttons.splice(1, 0, ['终结技', indexed(q + 1)]);
+            }
+            buttons.unshift([guardKind, guardCommand(stance)]);
+          }
+          if (report.aid) {
+            buttons.unshift(['辅助效果', supportCommand(stance)]);
+          }
+        }
         if (game === 'sr' && (partner || avatar.id === 1321 || avatar.id === 1222)) {
           const barrage = report.rows.findIndex(row => row.title.endsWith('段集火'));
 
@@ -403,10 +435,9 @@ export default async (e: MiaoEvent) => {
       const withSoul = stance.startsWith('星魂');
       const toggle = (soul: boolean, set: boolean, cone: boolean) => (soul ? '星魂' : '') + (set ? '套装' : '') + (cone ? '光锥' : '');
       const switchCommand = (mode: string) => {
-        const target = command(mode, team);
+        const target = guardQuery ? guardCommand(mode) : command(mode, team);
 
-        const removed =
-          avatar.id === 1222 && !mode.startsWith('星魂') && inspection && typeof report !== 'string' && report.rows[inspection.index - 1]?.soulOnly;
+        const removed = !mode.startsWith('星魂') && inspection && typeof report !== 'string' && report.rows[inspection.index - 1]?.soulOnly;
 
         return inspection && !removed ? target.replace('伤害 ', '伤害' + inspection.index + ' ') : target;
       };
@@ -447,15 +478,24 @@ export default async (e: MiaoEvent) => {
     if (typeof report === 'string') {
       return sendRows(event, false, rows, report);
     }
+    const aidView = !!guardQuery || (!!report.aid && (!!supportQuery || !report.rows.length));
     const breakStats = report.burn ?? report.dance;
 
     return sendRows(
       event,
-      renderComponentIsHtmlToBuffer(DamageCard, { data: { uid, avatar, report, inspection, comparison } }),
+      renderComponentIsHtmlToBuffer(DamageCard, { data: { uid, avatar, report, inspection, comparison, aidView } }),
       rows,
       [
-        avatar.name + ' · ' + ([version + stance, team].filter(Boolean).join(' · ') || '静态面板') + '伤害估算',
-        '目标 Lv.' + report.level,
+        avatar.name +
+          ' · ' +
+          ([version + stance, team].filter(Boolean).join(' · ') || '静态面板') +
+          (guardQuery ? guardKind : aidView ? '辅助效果' : '伤害估算'),
+        ...((report.matrix ?? report.dragon ?? report.debuff ?? report.destruction)?.lines.map(x => x.label + ' ' + x.value) ?? []),
+        ...(report.dragon?.attacks.length
+          ? ['同袍攻击 ' + report.dragon.comrade + ' · 基础值', ...report.dragon.attacks.map(x => x.label + ' ' + x.value)]
+          : []),
+        ...(report.aid?.effects.map(x => x.label + ' ' + x.value) ?? []),
+        ...(aidView ? [] : ['目标 Lv.' + report.level]),
         ...report.allies.flatMap(a => [
           a.label + ' Lv.' + a.level + ' · 攻击 ' + Math.round(a.atk) + ' · 引爆基数 ' + Math.round(a.value),
           ...(a.amp ? [a.amp.label] : [])
@@ -510,7 +550,7 @@ export default async (e: MiaoEvent) => {
         ...report.heals.map(h => h.title + (h.lv ? ' Lv.' + h.lv : '') + ' +' + h.value),
         ...(inspection ? [inspection.summary] : []),
         ...report.totals.map(t => t.title + ' · 期望 ' + t.expected),
-        ...report.rows.map(
+        ...(aidView ? [] : report.rows).map(
           (x, i) => i +
             1 +
             ' · ' +

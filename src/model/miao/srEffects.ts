@@ -23,7 +23,7 @@ function matchesSlot(actor: ProfileAvatar, pos: number, id: number) {
 }
 
 export function shieldSet(actor: ProfileAvatar) {
-  if (![1304, 1104, 1001].includes(actor.id)) {
+  if (![1304, 1104, 1001, 8003, 8004, 1414].includes(actor.id)) {
     return;
   }
   const count = (id: number) => [1, 2, 3, 4].filter(pos => matchesSlot(actor, pos, id)).length;
@@ -44,7 +44,7 @@ export function leverage(def: number) {
 
 // Unknown slots and conflicting duplicate slots must not complete a set.
 export function fireSets(actor: ProfileAvatar) {
-  if (![1310, 1321, 1225, 8005, 8006, 1315, 1303, 1222, 1301, 1214].includes(actor.id)) {
+  if (![1310, 1321, 1225, 8005, 8006, 1315, 1303, 1222, 1301, 1214, 1317].includes(actor.id)) {
     return;
   }
   const same = (slots: number[], id: number) => slots.every(pos => matchesSlot(actor, pos, id));
@@ -53,7 +53,7 @@ export function fireSets(actor: ProfileAvatar) {
     return;
   }
   const cavalry = actor.id !== 1214 && same([1, 2, 3, 4], 119);
-  const planar = ([8005, 8006, 1315, 1303, 1214].includes(actor.id) ? [307, 330] : [307, 316, 330]).find(id => same([5, 6], id));
+  const planar = ([8005, 8006, 1315, 1303, 1214, 1317].includes(actor.id) ? [307, 330] : [307, 316, 330]).find(id => same([5, 6], id));
 
   if (cavalry || planar) {
     return { cavalry, planar, planarName: planar ? relics[planar] : undefined };

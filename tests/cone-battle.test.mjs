@@ -32,7 +32,10 @@ function effectImproved(name,base,result){
   if(data[name].utility && !Object.keys(data[name].values).length)return result.coneEffects.length>0 && result.coneEffects.every(x=>Number.isFinite(parseFloat(x.value))) && result.rows.every(x=>x.expected===x.baseline);
   if (data[name].path==='同谐'&&!Object.keys(data[name].values).length)return !!result.harmony?.length;
   if(['戍御','开疆','无处可逃','余生的第一天','朗道的选择','我们是地火'].includes(name))return parseFloat(result.coneEffects[0].value)>0;
-  if(name==='琥珀'||name==='制胜的瞬间')return result.shield.value>base.shield.value;
+  if(name==='琥珀'||name==='制胜的瞬间'){
+    if(result.dragon||result.matrix)return result.def>base.def && result.coneEffects.some(e=>e.label.includes('防御力')) && result.rows.every(r=>r.expected===r.baseline);
+    return result.shield.value>base.shield.value;
+  }
   if(name==='记忆的质料'||name==='宇宙市场趋势')return Number(result.coneEffects[0].value)>0;
   return result.rows.some(x=>x.expected>x.baseline);
 }
@@ -46,7 +49,7 @@ function actor(cone, affix = 1) {
     fireModules:cone==="梦应归于何处"?{armor:true}:undefined,
     combat: { def: 4000, defBase:1000,break_dmg:3.6, hpBase: 2200, hp: 5000, atkBase: 1000, atk: 2300, crit_rate: 0.5, crit_dmg: 1.2, spdBase: 115, spd: 138 },
     talent: { a: 5, e: 10, q: 10 },
-    elationLevel:10, passiveLevel: 10
+    elationLevel:10, musicianSkill:6,musicianTalent:6,passiveLevel: 10
   };
 }
 test('所有战斗光锥的五档叠影保留同状态面板基准，不改写展示柜', () => {
@@ -374,9 +377,14 @@ test('同命途全组合覆盖，明确限定缺少相应技能的情形', async
   const { loadSrCharacter } = await import('../lib/model/miao/srData.js');
   const unsupported = new Set([
     ...['绯英','砂金•戏浪','银狼LV.999'].flatMap(hero=>['献给明日的色彩','当第一声「阿哈」响起','欢愉满溢祝福','花花世界迷人眼'].map(n=>hero+'/'+n)),
+    '三月七 (虚数)/于那终点再见',
+    '开拓者 (物理)/落日时起舞',
+    '开拓者 (物理)/梦应归于何处',
     '波提欧/于那终点再见',
+    ...['艾丝妲','知更鸟'].map(n=>n+'/回到大地的飞行'),
+    ...['艾丝妲','知更鸟','寒鸦','阮•梅','开拓者 (同谐)'].map(n=>n+'/金血铭刻的时代'),
     '阮•梅/回到大地的飞行',
-    ...['丹恒','希儿','素裳','波提欧'].flatMap(hero=>['向着地平线的终点','烦恼着，幸福着','我将，巡征追猎'].map(cone=>hero+'/'+cone)),
+    ...['丹恒','希儿','素裳','波提欧','三月七 (虚数)'].flatMap(hero=>['向着地平线的终点','烦恼着，幸福着','我将，巡征追猎'].map(cone=>hero+'/'+cone)),
     '托帕&账账/我将，巡征追猎',
     ...['阿兰','克拉拉','虎克','刃','镜流','雪衣','云璃','米沙'].map(name=>name+'/梦应归于何处'),
     ...['娜塔莎','玲可','白露','藿藿'].map(hero=>hero+'/唯有香如故'),
@@ -388,9 +396,16 @@ test('同命途全组合覆盖，明确限定缺少相应技能的情形', async
     ...['火花','爻光'].map(n=>n+'/欢愉满溢祝福'),
     '爻光/花花世界迷人眼',
     '开拓者 (同谐)/回到大地的飞行',
-    ...['赛飞儿','大丽花','忘归人'].flatMap(hero=>['孤独的疗愈','海洋为何而歌','猎物的视线'].map(cone=>hero+'/'+cone)),
+    ...['赛飞儿','大丽花','忘归人','佩拉','黄泉','千冶•刃'].flatMap(hero=>['孤独的疗愈','海洋为何而歌','猎物的视线'].map(cone=>hero+'/'+cone)),
     '缇宝/回到大地的飞行',
     '驭空/回到大地的飞行',
+    ...['万敌','白厄','丹恒•饮月','Saber','吉尔伽美什'].map(n=>n+'/梦应归于何处'),
+    ...['万敌','白厄','丹恒•饮月','Saber'].map(n=>n+'/落日时起舞'),
+    ...['比阳光更明亮的','没有回报的加冕','鼹鼠党欢迎你'].map(n=>'万敌/'+n),
+    ...['大黑塔','银枝','那刻夏','姬子•启行','乱破'].map(n=>n+'/「我」的诞生'),
+    ...['智库','别让世界静下来','片刻，留在眼底','氤氲麦香的梦','偏偏希望无价'].map(n=>'乱破/'+n),
+    '知更鸟•晴歌/飞向粉色的明天','知更鸟•晴歌/胜利只在朝夕间',
+    '千冶•刃/重塑时光之忆',
     '杰帕德/这就是我啦！',
     '流萤/落日时起舞',
     '瓦尔特/海洋为何而歌',

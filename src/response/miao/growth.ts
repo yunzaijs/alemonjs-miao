@@ -47,7 +47,7 @@ export default async (e: EventsEnum) => {
   const examples: [string, string][][] = [
     [
       ['胡桃养成', '/原神胡桃养成'],
-      ['克拉拉养成', '/星铁克拉拉养成']
+      ['克拉拉', '/星铁克拉拉养成']
     ]
   ];
 
@@ -67,7 +67,7 @@ export default async (e: EventsEnum) => {
           [
             ['晋阶预算', prefix + '晋阶预算'],
             ['养成材料', prefix + '养成材料'],
-            ['全行迹材料', prefix + '全行迹材料']
+            ['行迹材料', prefix + '全行迹材料']
           ]
         ],
         d
@@ -95,7 +95,7 @@ export default async (e: EventsEnum) => {
         : '81 90 9 9 9');
 
   const switchArgs = [d.from, d.to].map((levels, i) => levels[0] + (d.promoted[i] ? '+' : '') + ' ' + levels[1]).join(' 到 ');
-  const toggle: [string, string] = promotion ? ['含行迹预算', prefix + '养成 ' + switchArgs] : ['仅晋阶', prefix + '晋阶预算 ' + switchArgs];
+  const toggle: [string, string] = promotion ? ['含行迹', prefix + '养成 ' + switchArgs] : ['仅晋阶', prefix + '晋阶预算 ' + switchArgs];
 
   return sendRows(
     event,
@@ -112,7 +112,7 @@ export default async (e: EventsEnum) => {
         ['阶段预算', example],
         ['材料图鉴', prefix + '素材'],
         ...(game === 'sr'
-          ? [['养成材料', prefix + '养成材料'] as [string, string], d.missingTraces ? (['全行迹材料', prefix + '全行迹材料'] as [string, string]) : toggle]
+          ? [['养成材料', prefix + '养成材料'] as [string, string], d.missingTraces ? (['行迹材料', prefix + '全行迹材料'] as [string, string]) : toggle]
           : []),
         ...(personal ? [['更新面板', '/原神更新面板'] as [string, string]] : [])
       ]

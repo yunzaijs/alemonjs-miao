@@ -11,11 +11,11 @@ export default async (e: EventsEnum) => {
     [
       ['历史', '/绝区零卡池历史'],
       ['复刻', '/绝区零复刻统计'],
-      ['卡池公告', '/绝区零卡池'],
+      ['游戏公告', '/绝区零公告'],
       ['帮助', '/喵喵社区帮助']
     ]
   ];
-  const archive = await loadPools();
+  const archive = await loadPools().catch(() => null);
 
   if (!archive) {
     return sendRows(event, false, buttons, '调频档案暂时不可用，请稍后重试。');
@@ -23,10 +23,10 @@ export default async (e: EventsEnum) => {
   const data = poolPage(archive, version || name || '', action === '复刻统计', Number(num || 1));
 
   buttons.unshift([
-    ['S 代理人', '/绝区零S级代理人复刻统计'],
-    ['A 代理人', '/绝区零A级代理人复刻统计'],
-    ['S 音擎', '/绝区零S级音擎复刻统计'],
-    ['A 音擎', '/绝区零A级音擎复刻统计']
+    ['S代理人', '/绝区零S级代理人复刻统计'],
+    ['A代理人', '/绝区零A级代理人复刻统计'],
+    ['S音擎', '/绝区零S级音擎复刻统计'],
+    ['A音擎', '/绝区零A级音擎复刻统计']
   ]);
   const base =
     '/' +

@@ -10,6 +10,8 @@ const aliases: Record<string, string> = {
 const reverse = new Map(Object.entries(aliases).map(([name, key]) => [key, name]));
 
 export const srGuideAliases: Record<string, string> = {
+  丹恒·腾荒: '丹恒•腾荒',
+  丹恒·饮月: '丹恒•饮月',
   阮梅: '阮•梅',
   阮·梅: '阮•梅',
   千冶·刃: '千冶•刃',

@@ -131,7 +131,7 @@ export default async (e: EventsEnum) => {
     }
   }
   if (panel) {
-    const tools: Button[] = [['驱动盘评分', base + '评分' + suffix]];
+    const tools: Button[] = [['驱动评分', base + '评分' + suffix]];
 
     if (['1191', '1091'].includes(panel.id)) {
       tools.push(['满层伤害', base + '满层伤害' + suffix]);

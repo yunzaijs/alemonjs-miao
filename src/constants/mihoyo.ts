@@ -68,7 +68,7 @@ export const miaoRouteRules = {
       ')面板图(?:列表|(?<slot>[1-6])(?: (?<id>[a-f0-9]{16}))?)?$'
   ),
   roleAlias: new RegExp(
-    String.raw`^[/!！#＃*](?!(?:原神|喵喵)?查看)(?:(?:星铁|原神)?喵喵别名(?:原神|星铁|崩铁)?(?:设置|删除|列表|帮助)?(?:\s+.{1,160})?|` +
+    String.raw`^[/!！#＃*](?!(?:原神|星铁|喵喵)?查看)(?:(?:星铁|原神)?喵喵别名(?:原神|星铁|崩铁)?(?:设置|删除|列表|帮助)?(?:\s+.{1,160})?|` +
       String.raw`(?:星铁|原神)?(?:(?:设置|配置)\S{1,32}(?:别名|昵称)(?:\s+.{1,160})?|删除(?:别名|昵称)\s*\S{1,32}|(?!查看|喵喵)\S{1,32}(?:别名|昵称)(?:\s+第\d{1,3}页)?))$`
   ),
   zzzShowcase: new RegExp(
@@ -150,7 +150,17 @@ export const miaoRouteRules = {
   enemyLevel: /^[/!！#＃](?:原神|喵喵)?(?:敌人|怪物)等级\s*(?<value>\d{1,4}|重置|默认)?$/,
   profileList: query(/(?:面板(?:列表)?|(?<refresh>更新面板(?:列表)?|面板更新|全部面板更新|更新全部面板|获取游戏角色详情))/, both, uid),
   panelHelp: /^[/!！#＃](?!喵喵面板帮助$)(?:原神|星铁|喵喵)?(?:角色|换|更换)?面[板版]帮助$/,
-  srSupport: characterQuery(/\s*(?<version>强化|基础版)?(?<stance>光锥)?辅助(?:效果)?/, { games: '星铁', roster: '(?:花火|驭空)', tail: uid }),
+  srDragon: characterQuery(/\s*(?<stance>(?:星魂)?(?:套装)?(?:光锥)?)护盾(?:\s+同袍攻击(?<comrade>[1-9]\d{0,4})(?!\d))?/, {
+    games: '星铁',
+    roster: '丹恒[·•]腾荒',
+    tail: uid
+  }),
+  srMatrix: characterQuery(/\s*(?<stance>(?:星魂)?(?:光锥)?)减伤/, { games: '星铁', roster: '符玄', tail: uid }),
+  srSupport: characterQuery(/\s*(?<version>强化|基础版)?(?<stance>光锥)?辅助(?:效果)?/, {
+    games: '星铁',
+    roster: '(?:花火|驭空|艾丝妲|布洛妮娅|停云|寒鸦|星期日|知更鸟|刻律德菈)',
+    tail: uid
+  }),
   srHealing: characterQuery(
     /\s*(?<version>强化|基础版)?(?<careSoul>星魂)?(?<careCone>光锥)?(?:治疗量?|奶量)(?:\s*(?:目标生命(?<targetHp>[1-9]\d{0,5})|记录治疗量?(?<recorded>[1-9]\d{0,5}))(?!\d))?/,
     { games: '星铁', roster: '(?:罗刹|娜塔莎|加拉赫|灵砂|白露|玲可|藿藿|风堇|真珠)', tail: uid }
@@ -163,9 +173,9 @@ export const miaoRouteRules = {
       String.raw`\s*(?:详细|面[板版]|详情|面板详情|(?<version>强化|基础版)?` +
         String.raw`(?<stance>开E|低血蒸发|低血融化|低血|蒸发|融化|(?:星魂(?:套装)?|套装|队伍易伤后?|烬煨[1-9]层|满层结界|终结技后|吞火[1-4]层|再现加速|再现)(?:光锥)?|光锥)?伤害` +
         String.raw`(?<index>\d{1,3}(?!\d))?(?:\s+(?<team>${dotPattern}|(?:钟离)?(?:夜兰)?万叶(?:\d{1,4}精通)?|钟离夜兰|钟离|夜兰))?` +
-        String.raw`(?:\s+记录值(?<cipherValue>0|[1-9]\d{0,7})\s+目标(?<cipherTargets>[123])(?!\d))?|圣遗物|遗器)`
+        String.raw`(?:\s+(?:同袍攻击(?<comrade>[1-9]\d{0,4})(?!\d)|记录值(?<cipherValue>0|[1-9]\d{0,7})\s+目标(?<cipherTargets>[123])(?!\d)))?|圣遗物|遗器)`
     ),
-    { tail: uid, roster: characters + '|开拓者·欢愉|开拓者·同谐' }
+    { tail: uid, roster: characters + '|开拓者·(?:毁灭|存护|欢愉|同谐|记忆)|仙舟三月七' }
   ),
   artifactList: query(/(?:圣遗物|遗器)(?:列表|总览)/, both, uid),
   rankList: characterQuery(/\s*(?:(?<action>提交排名|退出排名)|(?<metric>分|评分|圣遗物|遗器|双爆|双暴|ACE)?\s*(?:排名|排行)榜?)/),

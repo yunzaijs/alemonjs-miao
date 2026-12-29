@@ -83,6 +83,14 @@ export interface ProfileAvatar {
   ghostLoad?: boolean;
   loomTrace?: boolean;
   bearingTrace?: boolean;
+  aidTraces?: { spark: boolean; ignite: boolean; army: boolean; command: boolean; ward: boolean; arrival: boolean };
+  studyTraces?: string[];
+  musicianSkill?: number;
+  musicianTalent?: number;
+  destructionTraces?: string[];
+  nihilityTraces?: string[];
+  guardTrace?: boolean;
+  fightingSpirit?: boolean;
   plumTrace?: boolean;
   harmonyTraces?: { solo: boolean; toughness: boolean };
   fireModules?: { core: boolean; armor: boolean; shift: boolean };
@@ -506,20 +514,22 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
 
       const raw = Number(ch.id);
       const joy = tables[raw]?.joy;
+      const study = tables[raw]?.study;
       const joyLevel = (id: number, title: string) => ch.skills?.find((x: { id?: number | string; name?: string }) => {
           return x.id === undefined ? x.name === title : Number(x.id) === id;
         })?.level;
       const trace = (text: string) => !!ch.skill_trees?.some((x: { name?: string; level: number }) => x.level > 0 && x.name?.endsWith(text));
       const candidate = tables[raw - 1000]?.enhanced;
       const enhanced = candidate?.proId === raw && (!ch.name || ch.name.replace(/Pro$/, '') === candidate.character);
+      const trailPath = ['毁灭', '存护', '同谐', '记忆', '欢愉'][Math.floor((raw - 8001) / 2)];
       const chName =
-        [8005, 8006].includes(raw) && (!ch.name || ch.name === '开拓者')
-          ? raw === 8005
-            ? '穹·同谐'
-            : '星·同谐'
-          : enhanced
-            ? (candidate.character ?? '')
-            : (ch.name ?? '');
+        trailPath && (!ch.name || ['开拓者', '星', '穹'].includes(ch.name))
+          ? (raw % 2 ? '穹·' : '星·') + trailPath
+          : raw === 1224 && (!ch.name || ch.name === '三月七')
+            ? '三月七·巡猎'
+            : enhanced
+              ? (candidate.character ?? '')
+              : (ch.name ?? '');
 
       avatars.push({
         id: enhanced ? raw - 1000 : raw,
@@ -531,6 +541,20 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
         ghostLoad: raw === 1315 && trace('幽灵装填'),
         loomTrace: raw === 1214 && trace('预兆机杼'),
         bearingTrace: raw === 1214 && trace('摧锋轴承'),
+        aidTraces: tables[raw]?.aid
+          ? { spark: trace('火花'), ignite: trace('点燃'), army: trace('军势'), command: trace('号令'), ward: trace('止厄'), arrival: trace('来者') }
+          : undefined,
+        studyTraces: tables[raw]?.study
+          ? ['饥饿的地景', '冷漠的诚实', '视界外来信', '必要的留白', '质性的嬗变', '勇气', '秉持优雅', '重构谐乐', '偏离和弦', '海鸣', '枯叶'].filter(trace)
+          : undefined,
+        musicianSkill: study?.me ? joyLevel(study.me, '叽叽啾啾四重奏') : undefined,
+        musicianTalent: study?.mt ? joyLevel(study.mt, '扑翅雀跃的和声') : undefined,
+        destructionTraces: tables[raw]?.destruction
+          ? ['龙之骑士', '星之冠冕', '血祥罩衫', '起蛰', '英雄的孤傲', '王霸的竞逐', '身承炎炬万千', '照见英雄本色'].filter(trace)
+          : undefined,
+        nihilityTraces: tables[raw]?.debuff ? ['痛击', '追歼', '秘策', '奈落', '雷心', '盛会的泡沫', '珍珠的琴弦', '万淬心'].filter(trace) : undefined,
+        guardTrace: raw === 1208 ? trace('遁甲星舆') : raw === 1414 && trace('峥嵘'),
+        fightingSpirit: [8001, 8002].includes(raw) && trace('斗志'),
         plumTrace: raw === 1303 && trace('物体呼吸中'),
         harmonyTraces: [8005, 8006].includes(raw) ? { solo: trace('卫我起舞'), toughness: trace('随波逐流') } : undefined,
         fireModules: raw === 1310 || raw === 2310 ? { core: trace('过载核心'), armor: trace('自限装甲'), shift: trace('偏时迸发') } : undefined,

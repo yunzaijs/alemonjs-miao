@@ -9,6 +9,8 @@ const targets: Record<Hit['route'], keyof typeof roleHandlers> = {
   gsRoleGuide: 'communityGuide',
   signature: 'equipmentAlias',
   roleSample: 'roleSample',
+  srDragon: 'profileDetail',
+  srMatrix: 'profileDetail',
   srSupport: 'profileDetail',
   srHealing: 'profileDetail',
   srWeaponDetail: 'profileDetail',

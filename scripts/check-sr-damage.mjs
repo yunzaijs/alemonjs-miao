@@ -1,0 +1,95 @@
+// 只读参考目录中的 JSON。运行前先构建当前 Miao。
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { damage } from '../lib/model/miao/damage.js';
+import { tables } from '../lib/model/miao/damageTables.js';
+import { srTableName } from '../lib/model/miao/srNames.js';
+import { miaoRouteRules } from '../lib/constants/mihoyo.js';
+
+if (!process.argv[2]) throw Error('请提供 miao-plugin/resources 路径');
+const root = join(process.argv[2], 'meta-sr', 'character');
+const entries = new Map();
+for (const [id, table] of Object.entries(tables)) {
+  if (!table.character) continue;
+  for (const [key, spec, enhanced] of [
+    [+id, table, false],
+    [table.enhanced?.proId, table.enhanced, true]
+  ]) {
+    if (!spec) continue;
+    if (!Number.isInteger(key) || entries.has(key)) throw Error('无效或重复的角色编号 ' + key);
+    entries.set(key, { baseId:+id, name: table.character, enhanced, spec });
+  }
+}
+
+const seen = new Set();
+const missing = [];
+const byPath = new Map();
+let aidPages = 0;
+const invalid = [];
+let reference = 0, calculated = 0, rowCount=0;
+for (const file of await readdir(root, { withFileTypes: true })) {
+  if (!file.isDirectory()) continue;
+  const dir = join(root, file.name);
+  const files = await readdir(dir);
+  if (!files.includes('data.json')) continue;
+  const data = JSON.parse(await readFile(join(dir, 'data.json'), 'utf8'));
+  const id = Number(data.id);
+  if (!Number.isInteger(id) || seen.has(id)) throw Error('参考编号异常 ' + file.name);
+  seen.add(id);
+  if (files.includes('calc.js')) reference++;
+  const item = entries.get(id);
+  if (!item) {
+    missing.push(file.name);
+    const path = data.weapon ?? data.path ?? '未知命途';
+    if (!byPath.has(path)) byPath.set(path, []);
+    byPath.get(path).push(file.name);
+    continue;
+  }
+  const label = file.name.replace(/Pro$/, '');
+  const command = '/星铁' + label + (item.enhanced ? '强化' : '') + '伤害';
+  const groups = miaoRouteRules.profileDetail.exec(command)?.groups;
+  const actor={id:item.baseId,name:item.name,level:80,cons:0,passiveLevel:10,talent:{a:6,e:10,q:10},
+    musicianSkill:6,musicianTalent:6,elationLevel:10,
+    combat:{hp:6000,hpBase:2200,def:3000,defBase:1200,atk:2500,atkBase:1100,spd:145,spdBase:100,
+      crit_rate:.5,crit_dmg:1.5,break_dmg:2.4,effect_hit:.9,heal_rate:.3,elation:.45}};
+  const report=damage('sr',actor,item.enhanced?'强化':'');
+  if(typeof report==='string'||!report.rows.length||report.rows.some(row=>!Number.isFinite(row.expected)||row.expected<=0)){
+    invalid.push([id,command,typeof report==='string'?report:'无有效伤害']);
+  }else{
+    calculated++;
+    rowCount+=report.rows.length;
+  }
+  if (item.spec.aid || item.spec.sparkle || item.spec.yukong) {
+    aidPages++;
+    for (const mode of ['', '光锥']) {
+      const aid = '/星铁' + label + (item.enhanced ? '强化' : '') + mode + '辅助';
+      const route = miaoRouteRules.srSupport.exec(aid)?.groups;
+      if (
+        route?.character !== label ||
+        (route?.stance ?? '') !== mode ||
+        (item.enhanced && route?.version !== '强化') ||
+        miaoRouteRules.profileDetail.test(aid)
+      ) {
+        invalid.push([id, file.name, aid]);
+      }
+    }
+  }
+  if (
+    srTableName(label) !== srTableName(item.name) ||
+    groups?.character !== label ||
+    (item.enhanced && groups.version !== '强化') ||
+    !item.spec.skills.length
+  ) {
+    invalid.push([id, file.name, command]);
+  }
+}
+if (!seen.size) throw Error('没有读取到参考角色');
+const stale = [...entries.keys()].filter(id => !seen.has(id));
+console.log('参考角色数据', seen.size, '含 calc.js', reference, '已建表', seen.size - missing.length, '待建表', missing.length);
+console.log('含辅助入口的形态', aidPages);
+console.log('通过模拟面板计算',calculated,'技能行',rowCount);
+for (const [path, names] of byPath) console.log('待补', path, names.length, names.join('、'));
+if (missing.length || invalid.length || stale.length) {
+  console.error('名称、入口或空表异常', invalid, '参考目录缺失编号', stale);
+  process.exitCode = 1;
+}

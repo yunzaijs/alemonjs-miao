@@ -23,10 +23,10 @@ export default async (e: EventsEnum) => {
   const buttons: [string, string][] = [];
 
   if (art.level < 20) {
-    buttons.push(['强化 +4', '/喵喵强化圣遗物'], ['一键 +20', '/喵喵一键强化圣遗物']);
+    buttons.push(['强化+4', '/喵喵强化圣遗物'], ['升满', '/喵喵一键强化圣遗物']);
   }
   buttons.push(
-    ['重刷同部位', '/喵喵刷圣遗物 ' + art.setName + ' ' + slot],
+    ['重刷此位', '/喵喵刷圣遗物 ' + art.setName + ' ' + slot],
     data.domain ? ['重刷副本', '/喵喵刷副本 ' + data.domain + ' ' + slot] : ['随机重刷', '/喵喵刷圣遗物'],
     help
   );

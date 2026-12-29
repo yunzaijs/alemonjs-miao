@@ -45,15 +45,21 @@ export async function sendRows(
   }
   const group = Format.createButtonGroup();
 
-  for (const buttons of rows) {
-    group.addRow();
-    for (const [label, cmd] of buttons) {
-      const link = cmd.startsWith('https://');
+  // 仅旧版 Mhy 缺少 sendMihoyoCard 时使用，按每行两项排版，超过十项时均分到五行。
+  const buttons = rows.flat();
+  const columns = Math.max(2, Math.ceil(buttons.length / 5));
+  const limit = Math.min(4, Math.floor(10 / columns));
 
-      group.addButton(label, cmd, { type: link ? 'link' : 'command', autoEnter: !link, style: 'blue', rawData: {} });
+  buttons.forEach(([label, cmd], index) => {
+    if (index % columns === 0) {
+      group.addRow();
     }
-  }
+    const link = cmd.startsWith('https://');
+    const text = Array.from(label.replace(/\s+/gu, '')).slice(0, limit).join('');
+
+    group.addButton(text, cmd, { type: link ? 'link' : 'command', autoEnter: !link, style: 'blue', rawData: {} });
+  });
   format.addButtonGroup(group);
 
-  return message.send({ format });
+  return message.send({ format, ...(event?.Platform === 'qq-bot' ? { strategy: 'strict' as const } : {}) });
 }

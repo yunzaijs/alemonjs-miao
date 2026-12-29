@@ -110,7 +110,7 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
   if (sync) {
     const buttons: [string, string][] = [
       ['全部统计', prefix + '抽卡统计'],
-      ['角色池记录', prefix + '抽卡记录']
+      ['角色记录', prefix + '抽卡记录']
     ];
 
     if (!result.receipt) {
@@ -123,7 +123,7 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
   }
   const summary = analyzeAllGacha(pools, game, pool);
   const actions: [string, string][] = [
-    [detail ? '全部统计' : '角色池记录', prefix + (detail ? '抽卡统计' : '抽卡记录')],
+    [detail ? '全部统计' : '角色记录', prefix + (detail ? '抽卡统计' : '抽卡记录')],
     ['喵喵帮助', '/喵喵帮助']
   ];
   const analysis = summary.analyses[0];
