@@ -3,6 +3,7 @@
  * 原神: https://enka.network/api/uid/{uid}
  * 星铁: https://api.mihomo.me/sr_info/{uid}
  */
+import { profileSource } from './profileSource';
 import weapons from '@src/assets/gs/weapons.json';
 import { tables } from './damageTables';
 import { getCharacterFace } from '@src/assets/character/index.js';
@@ -232,20 +233,50 @@ export function extractStats(fightProps: Record<string, number>): StatEntry[] {
   return stats;
 }
 
-export async function fetchEnkaGS(uid: string): Promise<ProfileData | null> {
-  // 国服镜像可能返回 424 或仅有玩家摘要。仅在拿不到详情时查主站，总超时仍为 15 秒。
-  const isCN = /^[125]/.test(uid);
-  const deadline = AbortSignal.timeout(15000);
+export function fetchEnkaGS(uid: string): Promise<ProfileData | null> {
+  const primary = profileSource('gs')?.base;
+  const mirror = /^[1-5]\d{8}$/.test(uid) ? ENKA_GS_MIRROR : undefined;
 
-  if (isCN) {
-    const mirror = await readEnka(uid, ENKA_GS_MIRROR, AbortSignal.timeout(4500)).catch(() => null);
+  return loadPublic(uid, primary, mirror, ENKA_GS_URL, readEnka);
+}
 
-    if (mirror?.avatars.length) {
-      return mirror;
-    }
+// 只合并进行中的同服同 UID 请求，不缓存空结果或失败。
+const pending = new Map<string, Promise<ProfileData | null>>();
+
+async function loadPublic(uid: string, custom: string | undefined, mirror: string | undefined, main: string, read: typeof readEnka) {
+  if (!/^\d{9,10}$/.test(uid)) {
+    return null;
   }
+  const sources = [...new Set([custom, mirror].filter((base): base is string => !!base && base !== main)), main];
+  const key = JSON.stringify([uid, sources]);
+  const running = pending.get(key);
 
-  return readEnka(uid, ENKA_GS_URL, deadline).catch(() => null);
+  if (running) {
+    return structuredClone(await running);
+  }
+  const deadline = AbortSignal.timeout(15000);
+  const task = (async () => {
+    for (const source of sources) {
+      if (deadline.aborted) {
+        break;
+      }
+      const signal = source === main ? deadline : AbortSignal.any([deadline, AbortSignal.timeout(4500)]);
+      const result = await read(uid, source, signal).catch(() => null);
+
+      if (result?.avatars.length || source === main) {
+        return result;
+      }
+    }
+
+    return null;
+  })();
+
+  pending.set(key, task);
+  try {
+    return structuredClone(await task);
+  } finally {
+    pending.delete(key);
+  }
 }
 
 async function readEnka(uid: string, baseUrl: string, signal: AbortSignal): Promise<ProfileData | null> {
@@ -430,10 +461,14 @@ const SR_STAT_MAP: Record<string, string> = {
   effect_res: '效果抵抗'
 };
 
-export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
-  const res = await fetch(`${MIHOMO_URL}/${encodeURIComponent(uid)}?lang=cn`, {
+export function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
+  return loadPublic(uid, profileSource('sr')?.base, undefined, MIHOMO_URL, readMihomo);
+}
+
+async function readMihomo(uid: string, baseUrl: string, signal: AbortSignal): Promise<ProfileData | null> {
+  const res = await fetch(`${baseUrl}/${encodeURIComponent(uid)}?lang=cn`, {
     headers: { 'User-Agent': 'alemonjs-miao/1.0' },
-    signal: AbortSignal.timeout(15000)
+    signal
   }).catch(() => null);
 
   if (!res?.ok) {
@@ -442,7 +477,14 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
 
   const json = await res.json().catch(() => null);
 
-  if (!json?.player) {
+  if (
+    !json?.player ||
+    typeof json.player !== 'object' ||
+    Array.isArray(json.player) ||
+    (json.player.uid !== undefined && String(json.player.uid) !== uid) ||
+    (json.uid !== undefined && String(json.uid) !== uid) ||
+    (json.characters !== null && json.characters !== undefined && !Array.isArray(json.characters))
+  ) {
     return null;
   }
 
@@ -545,6 +587,10 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
       }
 
       const raw = Number(ch.id);
+
+      if (!Number.isSafeInteger(raw) || raw <= 0) {
+        return null;
+      }
       const joy = tables[raw]?.joy;
       const study = tables[raw]?.study;
       const memory = tables[raw]?.memory;

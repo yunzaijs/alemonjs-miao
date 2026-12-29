@@ -1,3 +1,4 @@
+import { profileSource } from '@src/model/miao/profileSource';
 import React from 'react';
 import { Page, Section } from './CardKit.js';
 import type { RankConfig } from '@src/model/miao/profileRank';
@@ -16,8 +17,8 @@ export function settingsGroups({ type, rank, inGroup }: AdminSettingsData) {
       title: '角色面板',
       note: '公开展示柜',
       items: [
-        ['原神', 'Enka.Network · 需公开角色详情', '/原神面板'],
-        ['星穹铁道', 'Mihomo · 查看支援和展示角色', '/星铁面板'],
+        ['原神', (profileSource('gs')?.name ?? 'Enka.Network') + ' · 需公开角色详情', '/原神面板'],
+        ['星穹铁道', (profileSource('sr')?.name ?? 'Mihomo') + ' · 查看支援和展示角色', '/星铁面板'],
         ['面板手册', '装备评分、伤害估算与抽卡', '/喵喵面板帮助']
       ]
     },

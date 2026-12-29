@@ -1,15 +1,18 @@
 import React from 'react';
 import { Page, Section, Face } from './CardKit.js';
+import type { Inventory } from '@src/model/miao/growthInventory';
 import type { Growth } from '@src/model/miao/growth.js';
 const num = (n: number) => n.toLocaleString('en-US');
 
 export default function GrowthCard({
   data: d,
+  inventory,
   face,
   example,
   mode,
   origin
 }: {
+  inventory?: Inventory;
   origin?: { personal: boolean; notice: string };
   mode?: 'talent' | 'character';
   data: Growth;
@@ -55,6 +58,7 @@ export default function GrowthCard({
             )}
           </div>
           {d.stageRange && <div className='note'>未指定技能等级，按起点与目标晋阶阶段的技能上限计算。</div>}
+          {inventory?.status === 'unavailable' && <div className='note'>背包数据暂不可用，以下为总需求。</div>}
           {origin && <div className='note'>{origin.notice}</div>}
           {example && (
             <div className='note'>
@@ -65,8 +69,41 @@ export default function GrowthCard({
           )}
         </div>
       </Section>
+      {inventory?.status === 'ok' && (
+        <Section title='扣除背包后还需' extra='米游社 · 角色与天赋'>
+          <div className='paper'>
+            {inventory.rows.length ? (
+              inventory.rows.map((row, i) => {
+                const icon = d.rows.find(r => r.name === row.name)?.icon;
+
+                return (
+                  <div key={i} className='cost'>
+                    {icon && <img src={icon} />}
+                    {row.name}
+                    <b>{num(row.count)}</b>
+                  </div>
+                );
+              })
+            ) : (
+              <div className='note'>材料已备齐</div>
+            )}
+          </div>
+        </Section>
+      )}
       <Section
-        title={d.promotionOnly ? '角色晋阶' : sr ? '晋阶与行迹' : mode === 'talent' ? '天赋升级' : '突破与天赋'}
+        title={
+          inventory?.status === 'ok'
+            ? mode === 'talent'
+              ? '天赋总需求'
+              : '突破与天赋总需求'
+            : d.promotionOnly
+              ? '角色晋阶'
+              : sr
+                ? '晋阶与行迹'
+                : mode === 'talent'
+                  ? '天赋升级'
+                  : '突破与天赋'
+        }
         extra={sr ? d.traceScope : '系列数量按低阶到高阶排列'}
       >
         <div className='paper'>
@@ -92,13 +129,15 @@ export default function GrowthCard({
             </div>
           ))}
           <div className='note'>
-            {mode === 'talent' && !origin?.personal
-              ? '按三项天赋从 1 级起算，未扣除背包库存。'
-              : sr
-                ? d.promotionOnly
-                  ? '仅计晋阶费用，不含经验消耗的货币和行迹。'
-                  : '未计额外能力、属性节点、经验消耗的货币及背包库存。'
-                : '按整级差额估算，未扣除背包库存。'}
+            {inventory?.status === 'ok'
+              ? '本栏为升级总需求，实际缺口见上方「扣除背包后还需」。'
+              : mode === 'talent' && !origin?.personal
+                ? '按三项天赋从 1 级起算，未扣除背包库存。'
+                : sr
+                  ? d.promotionOnly
+                    ? '仅计晋阶费用，不含经验消耗的货币和行迹。'
+                    : '未计额外能力、属性节点、经验消耗的货币及背包库存。'
+                  : '按整级差额估算，未扣除背包库存。'}
           </div>
         </div>
       </Section>

@@ -7,6 +7,7 @@ import { growthRequest } from '@src/model/miao/growthRequest';
 import { latestGrowthAvatar } from '@src/model/miao/gearSnapshot';
 import { profileGrowth } from '@src/model/miao/profileGrowth';
 import { srArtName } from '@src/model/miao/srNames';
+import { inventoryForGrowth } from '@src/model/miao/growthInventory';
 import { growth } from '@src/model/miao/growth';
 import GrowthCard from '@src/img/views/GrowthCard';
 import { sendRows } from './libraryReply';
@@ -76,13 +77,18 @@ export default async (e: EventsEnum) => {
 
     return sendRows(event, false, examples, d);
   }
+  const inventoryUid =
+    game === 'gs' && event.name.startsWith('private.') && typeof Reflect.get(mhy, 'getGsGrowthInventory') === 'function'
+      ? await getUid().catch(() => null)
+      : null;
+  const inventory = await inventoryForGrowth(d, event.UserId, inventoryUid, Reflect.get(mhy, 'getGsGrowthInventory'));
   const portrait: { name: string; icon?: string } = { name: game === 'sr' ? srArtName(name.replace(/Pro$/, '')) : name };
   const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
 
   if (typeof prepare === 'function') {
     await Promise.allSettled([prepare([portrait], game), prepare(d.rows, game === 'gs' ? 'material' : 'railMaterial')]);
   }
-  if (origin?.personal && (await getUid()) !== saved?.uid) {
+  if ((origin?.personal && (await getUid()) !== saved?.uid) || (inventory?.status === 'ok' && (await getUid()) !== inventoryUid)) {
     return sendRows(event, false, examples, '当前 UID 已切换，请重新计算。');
   }
   const example =
@@ -102,6 +108,7 @@ export default async (e: EventsEnum) => {
     render(GrowthCard, {
       data: d,
       mode: input ? (onlySkills ? 'talent' : 'character') : undefined,
+      inventory,
       origin,
       face: portrait.icon,
       example: args === undefined ? example : ''
@@ -120,6 +127,11 @@ export default async (e: EventsEnum) => {
     [
       input || args !== undefined ? text : example,
       ...(origin ? [origin.notice] : []),
+      ...(inventory?.status === 'ok'
+        ? ['扣除背包后还需（角色与天赋）', ...(inventory.rows.length ? inventory.rows.map(row => row.name + ' × ' + row.count) : ['材料已备齐'])]
+        : inventory
+          ? ['背包数据暂不可用，以下为总需求。']
+          : []),
       ...(game === 'sr' ? [d.traceScope] : []),
       ...(d.stageRange ? ['按两端晋阶阶段的技能上限计算。'] : []),
       ...d.labels.flatMap((label, i) => input && (i === 1 || (i === 0 && onlySkills))

@@ -63,3 +63,40 @@ test('国服镜像返回 424 时保留指定 UID，主站的 12 名角色均有�
   assert.equal(result.avatars.length, 12);
   assert.ok(result.avatars.every(a => a.level === 90));
 });
+
+test('9 位 18 为国服，10 位 18 为亚服；合并并发查询且隔离可变字段', async t => {
+  const urls = [];
+  t.mock.method(globalThis, 'fetch', async url => {
+    urls.push(url);
+    return Response.json(profile);
+  });
+  const [a, b] = await Promise.all([fetchEnkaGS('180000001'), fetchEnkaGS('180000001')]);
+  a.avatars[0].level = 1;
+  assert.equal(b.avatars[0].level, 90);
+  await fetchEnkaGS('1800000001');
+  await fetchEnkaGS('180000001');
+  assert.deepEqual(urls, [
+    'https://profile.microgg.cn/api/uid/180000001',
+    'https://enka.network/api/uid/1800000001',
+    'https://profile.microgg.cn/api/uid/180000001'
+  ]);
+});
+test('自定义服务只接收公开 UID，错号回退，禁止含凭据 URL', async t => {
+  const { fetchMihomoSR } = await import('../lib/model/miao/enka.js');
+  const urls = [];
+  const original = process.env.MIAO_SR_PROFILE_URL;
+  t.after(() => {
+    if (original === undefined) delete process.env.MIAO_SR_PROFILE_URL;
+    else process.env.MIAO_SR_PROFILE_URL = original;
+  });
+  process.env.MIAO_SR_PROFILE_URL = 'https://fixture.invalid/sr_info/';
+  t.mock.method(globalThis, 'fetch', async (url, o) => {
+    urls.push(url);
+    assert.deepEqual(Object.keys(o.headers), ['User-Agent']);
+    return Response.json({ player: { uid: url.includes('fixture') ? '100000002' : uid }, characters: [{ id: '1102', level: 80 }] });
+  });
+  assert.equal((await fetchMihomoSR(uid)).avatars.length, 1);
+  process.env.MIAO_SR_PROFILE_URL = 'https://secret@fixture.invalid';
+  await fetchMihomoSR(uid);
+  assert.deepEqual(urls, ['https://fixture.invalid/sr_info/' + uid + '?lang=cn', ...Array(2).fill('https://api.mihomo.me/sr_info/' + uid + '?lang=cn')]);
+});
