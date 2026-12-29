@@ -1,3 +1,4 @@
+import { downloadSources, transferClient, type ReportTransfer } from './materialMirrors.js';
 import published from '../../assets/material-manifests.json';
 import { artKey, faceAliases, libraries, library, type Library, type ArtGame } from './artworkKeys.js';
 import { facePattern, iconPattern, materialFormat, parseCatalog, blobPattern } from './materialFormat.js';
@@ -223,7 +224,7 @@ export function sources(mirrors: unknown) {
   return [...urls];
 }
 
-async function download(pack: Manifest, url: string, dir: string) {
+async function download(pack: Manifest, url: string, dir: string, report?: ReportTransfer) {
   const output = join(dir, 'verified');
 
   if (!url) {
@@ -237,7 +238,7 @@ async function download(pack: Manifest, url: string, dir: string) {
       await copyFile(join(from, path), join(output, path), fs.constants.COPYFILE_FICLONE | fs.constants.COPYFILE_EXCL);
     }
   } else {
-    await clone(pack, url, dir, output);
+    await clone(pack, url, dir, output, report);
   }
   await verify(output, pack);
   await writeFile(join(output, 'complete'), pack.digest);
@@ -339,11 +340,9 @@ export async function checkMaterials(key: Pack) {
 
   return packs[key].label + ' v' + pack.version + ' 完整，共 ' + pack.count + ' 张';
 }
-async function clone(pack: Manifest, url: string, dir: string, output: string) {
+async function clone(pack: Manifest, url: string, dir: string, output: string, report?: ReportTransfer) {
   const git = await import('isomorphic-git');
-  const { request } = await import('isomorphic-git/http/node');
   const { key } = pack;
-  const signal = AbortSignal.timeout(300000);
   const options = { fs, dir, cache: {} };
 
   await git.clone({
@@ -354,7 +353,7 @@ async function clone(pack: Manifest, url: string, dir: string, output: string) {
     singleBranch: true,
     noTags: true,
     noCheckout: true,
-    http: { request: args => request({ ...args, signal }) }
+    http: await transferClient(url, report)
   });
   const oid = await git.resolveRef({ ...options, ref: 'HEAD' });
 
@@ -390,7 +389,7 @@ export function bundled(key: Pack): Manifest | undefined {
     }
   } catch {}
 }
-async function install(key: Pack, mirrors: unknown, update: boolean, repair: boolean) {
+async function install(key: Pack, mirrors: unknown, update: boolean, repair: boolean, options: DownloadOptions) {
   const { label } = packs[key];
   const previous = currentPack(key);
   const exists = installed(key);
@@ -449,12 +448,12 @@ async function install(key: Pack, mirrors: unknown, update: boolean, repair: boo
   await mkdir(root, { recursive: true });
   let reason = '';
 
-  for (const url of [...(local?.digest === pack.digest ? [''] : []), ...sources(mirrors)]) {
+  for await (const url of downloadSources(sources(mirrors), local?.digest === pack.digest, options.automatic !== false)) {
     const dir = await mkdtemp(join(root, '.install-'));
 
     try {
       if (repair || !complete(pack)) {
-        await download(pack, url, dir);
+        await download(pack, url, dir, options.report);
       } else {
         await verify(target(pack), pack);
       }
@@ -538,13 +537,14 @@ export function materialFailure(error: unknown): string {
 
 const pending = new Map<Pack, Promise<string>>();
 
-export function installMaterials(key: Pack, mirrors: unknown = [], update = false, repair = false) {
+type DownloadOptions = { automatic?: boolean; report?: ReportTransfer };
+export function installMaterials(key: Pack, mirrors: unknown = [], update = false, repair = false, options: DownloadOptions = {}) {
   const current = pending.get(key);
 
   if (current) {
     return current;
   }
-  const task = install(key, mirrors, update, repair).finally(() => pending.delete(key));
+  const task = install(key, mirrors, update, repair, options).finally(() => pending.delete(key));
 
   pending.set(key, task);
 

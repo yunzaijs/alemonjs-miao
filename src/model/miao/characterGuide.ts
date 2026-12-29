@@ -107,7 +107,7 @@ export async function characterGuide(
       if (x.icon) {
         continue;
       }
-      x.icon = kind === 'item' ? artwork(game, kind, x.name) : artwork(game, kind, name, x.name);
+      x.icon = (kind === 'item' ? artwork(game, kind, x.name) : artwork(game, kind, name, x.name)) ?? '';
     }
   }
   if (prepare) {

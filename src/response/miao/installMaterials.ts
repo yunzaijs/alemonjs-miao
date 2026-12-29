@@ -1,3 +1,4 @@
+import type { Transfer } from '@src/model/miao/materialMirrors';
 import {
   currentPack,
   materialFailure,
@@ -72,6 +73,12 @@ export function materialBubble(text: string, stage: 'denied' | 'menu' | 'progres
   return format;
 }
 
+export function transferText({ host, bytes, rate }: Transfer) {
+  const source = host === 'github.com' ? 'GitHub 直连' : host;
+
+  return bytes ? source + ' · ' + (bytes / 1048576).toFixed(2) + ' MiB · ' + (rate / 1048576).toFixed(2) + ' MiB/s' : source + ' · 正在连接';
+}
+
 export default async (e: EventsEnum) => {
   const event = createEvent({
     event: e,
@@ -107,10 +114,14 @@ export default async (e: EventsEnum) => {
 
     return;
   }
-  const config = getConfigValue<Record<string, { githubMirrors?: string[] }>>();
+  const config = getConfigValue<Record<string, { githubMirrors?: string[]; autoGithubMirrors?: boolean }>>();
   const results: string[] = [];
 
+  const settings = config?.['alemonjs-miao'];
   let failed = false;
+  let notices = 0;
+  let nextNotice = Date.now() + 8000;
+  let sending: Promise<unknown> | undefined;
 
   await reply('正在' + action + '素材，共 ' + choices.length + ' 包', 'progress');
   for (const key of choices) {
@@ -120,7 +131,25 @@ export default async (e: EventsEnum) => {
       } else if (action === '卸载') {
         results.push(await uninstallMaterials(key));
       } else {
-        results.push(await installMaterials(key, config?.['alemonjs-miao']?.githubMirrors, action === '更新', action === '修复'));
+        let last: Transfer | undefined;
+        const result = await installMaterials(key, settings?.githubMirrors, action === '更新', action === '修复', {
+          automatic: settings?.autoGithubMirrors,
+          report(progress) {
+            last = progress;
+            if (notices >= 2 || !progress.bytes || Date.now() < nextNotice) {
+              return;
+            }
+            notices++;
+            nextNotice = Date.now() + 30000;
+            const text = '下载中 ' + (results.length + 1) + '/' + choices.length + ' · ' + packs[key].label + '\n' + transferText(progress);
+
+            sending = Promise.resolve(sending)
+              .then(() => reply(text, 'progress'))
+              .catch(() => undefined);
+          }
+        });
+
+        results.push(result + (last?.bytes ? '\n' + transferText(last) : ''));
       }
     } catch (error) {
       failed = true;
@@ -128,5 +157,6 @@ export default async (e: EventsEnum) => {
       results.push(packs[key].label + action + '失败 · ' + materialFailure(error) + (action === '检查' ? '，请修复该包' : ''));
     }
   }
+  await sending;
   await reply(results.join('\n'), 'result', action, arg, failed);
 };
