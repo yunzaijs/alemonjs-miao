@@ -140,12 +140,14 @@ type Manifest = {
 };
 export declare function currentPack(key: Pack): Manifest;
 export declare function installed(key: Pack): boolean;
+export declare function publishedPack(key: Pack): Manifest;
 export declare function artwork(game: ArtGame, type: string, name: string, detail?: string): string | undefined;
 export declare function imageData(key: Pack, path: string): string | undefined;
 export declare function resolveIcon(name: string): string;
 export declare function sources(mirrors: unknown): string[];
 export declare function checkMaterials(key: Pack): Promise<string>;
 export declare function bundled(key: Pack): Manifest | undefined;
+export declare function materialFailure(error: unknown): string;
 export declare function installMaterials(key: Pack, mirrors?: unknown, update?: boolean, repair?: boolean): Promise<string>;
 export declare function uninstallMaterials(key: Pack): Promise<string>;
 export declare function materialSelection(action?: string, arg?: string): Pack[];
