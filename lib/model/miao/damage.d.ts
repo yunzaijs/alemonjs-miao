@@ -1,7 +1,7 @@
 import { type StudyTable } from './study';
 import { type DestructionTable } from './destruction';
 import { type DebuffTable } from './nihility';
-import { type MatrixTable, type DragonTable } from './protection';
+import { type IceTable, type MatrixTable, type DragonTable } from './protection';
 import type { ProfileAvatar, TalentData } from './enka';
 import { type AidTable } from './aid';
 import { type WeaknessSpec } from './weakness';
@@ -44,6 +44,7 @@ export interface SkillTable {
     destruction?: DestructionTable;
     debuff?: DebuffTable;
     matrix?: MatrixTable;
+    iceGuard?: IceTable;
     dragon?: DragonTable;
     hpOnly?: boolean;
     defOnly?: boolean;
@@ -76,6 +77,9 @@ export interface SkillTable {
     breakBuff?: number[];
     resDown?: number[];
     ids: number[];
+    huntFinal?: number[];
+    huntSlow?: number[];
+    huntSpeed?: number[];
     stateRates?: number[];
     vulnerability?: number[];
     stackAmp?: number[];
@@ -143,6 +147,15 @@ export declare function damage(game: 'gs' | 'sr', avatar: ProfileAvatar, stance?
     cipher: {
         value: number;
         targets: number;
+    } | undefined;
+    ice: {
+        title: string;
+        extra: string;
+        lines: {
+            label: string;
+            value: string;
+        }[];
+        notes: string[];
     } | undefined;
     dragon: {
         title: string;

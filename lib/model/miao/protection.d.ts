@@ -36,4 +36,14 @@ export declare function dragonState(a: ProfileAvatar, table: DragonTable, soul: 
     attacks: Line[];
     comrade: number;
 };
+export type IceTable = {
+    tick: number[];
+    revive?: number[];
+};
+export declare function iceState(a: ProfileAvatar, table: IceTable, soul: number, def: number, shieldBonus: number): {
+    title: string;
+    extra: string;
+    lines: Line[];
+    notes: string[];
+};
 export {};

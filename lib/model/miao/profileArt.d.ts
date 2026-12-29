@@ -54,6 +54,7 @@ export declare function profileArt(rows: ProfileAvatar[], game: 'gs' | 'sr', gea
     musicianTalent?: number;
     destructionTraces?: string[];
     nihilityTraces?: string[];
+    iceTraces?: string[];
     guardTrace?: boolean;
     fightingSpirit?: boolean;
     plumTrace?: boolean;
@@ -66,6 +67,7 @@ export declare function profileArt(rows: ProfileAvatar[], game: 'gs' | 'sr', gea
         armor: boolean;
         shift: boolean;
     };
+    inductionTrace?: boolean;
     feixiaoTrace?: boolean;
     topazTrace?: boolean;
     tortureTrace?: boolean;

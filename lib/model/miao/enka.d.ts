@@ -78,6 +78,7 @@ export interface ProfileAvatar {
     musicianTalent?: number;
     destructionTraces?: string[];
     nihilityTraces?: string[];
+    iceTraces?: string[];
     guardTrace?: boolean;
     fightingSpirit?: boolean;
     plumTrace?: boolean;
@@ -90,6 +91,7 @@ export interface ProfileAvatar {
         armor: boolean;
         shift: boolean;
     };
+    inductionTrace?: boolean;
     feixiaoTrace?: boolean;
     topazTrace?: boolean;
     tortureTrace?: boolean;

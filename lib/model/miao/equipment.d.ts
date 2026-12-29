@@ -34,7 +34,7 @@ export declare function lookupEquipment(text: string, custom?: Alias[]): Promise
     parts: import("./wiki").Piece[];
     effects: string[];
 }>;
-export declare function equipmentMax(data: Equipment): 90 | 70 | 80;
+export declare function equipmentMax(data: Equipment): 90 | 80 | 70;
 export declare function equipmentPlan(data: Equipment, levels: string): string | {
     promote?: boolean | undefined;
     promoted?: boolean | undefined;
