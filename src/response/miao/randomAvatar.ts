@@ -10,11 +10,16 @@ import { queryMihoyoApi } from 'alemonjs-mhy';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 import type { MiaoEvent } from '../mw.js';
 
-export default async (e: MiaoEvent) => {
+export default async (e: MiaoEvent, next: () => void) => {
   const poke = e.name === 'notice.create' || e.name === 'private.notice.create';
 
   if (poke && (e.value?.sub_type !== 'poke' || !e.BotId || String(e.value.target_id) !== String(e.BotId) || String(e.UserId) === String(e.BotId))) {
-    return;
+    return next();
+  }
+  const choice = Reflect.get(mhy, 'pokeChoice');
+
+  if (poke && typeof choice === 'function' && (await choice(e.UserId)) !== '随机角色') {
+    return next();
   }
   const title = poke ? '戳一戳' : miaoRouteRules.avatarWife.exec(e.MessageText ?? '')?.groups?.relation;
 

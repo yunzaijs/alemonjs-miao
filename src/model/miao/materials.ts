@@ -1,3 +1,4 @@
+import aliases from '../../assets/artworkAliases.json';
 import { downloadSources, transferClient, type ReportTransfer } from './materialMirrors.js';
 import published from '../../assets/material-manifests.json';
 import { artKey, faceAliases, libraries, library, type Library, type ArtGame } from './artworkKeys.js';
@@ -169,10 +170,22 @@ export function artwork(game: ArtGame, type: string, name: string, detail = '') 
     }
   }
 
-  const label = game === 'zzz' && type === 'artifact' ? name.replace(/\s*[[【（(][1-6][\]】）)]$/, '') : name;
+  const raw = String(name).trim();
+  const numeric = /^#?(\d+)$/.exec(raw)?.[1];
+  const canonical =
+    game === 'gs' && type === 'item' && Object.hasOwn(aliases.ores, raw)
+      ? aliases.ores[raw as keyof typeof aliases.ores]
+      : game === 'sr' && numeric && ['artifact', 'part'].includes(type)
+        ? ((aliases.sets as Record<string, string>)[numeric] ?? raw)
+        : raw;
+  const label = game === 'zzz' && type === 'artifact' ? canonical.replace(/\s*[[【（(][1-6][\]】）)]$/, '') : canonical;
   const file =
+    (numeric ? index[artKey(game, type, '#' + numeric, detail)] : undefined) ??
     index[artKey(game, type, label, detail)] ??
-    (game === 'zzz' && type === 'face' && Object.hasOwn(faceAliases, name) ? index[artKey(game, type, faceAliases[name], detail)] : undefined);
+    (label !== raw ? index[artKey(game, type, raw, detail)] : undefined) ??
+    (game === 'zzz' && type === 'face' && Object.hasOwn(faceAliases, numeric ? '#' + numeric : raw)
+      ? index[artKey(game, type, faceAliases[numeric ? '#' + numeric : raw], detail)]
+      : undefined);
 
   if (file) {
     return imageData(key, file);

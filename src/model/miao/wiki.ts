@@ -239,17 +239,20 @@ export function article(channel: Channel, id: number, local = false) {
     local
   );
 }
-export async function syncBooks(channel: 31 | 68) {
+export function syncBooks(channel: 31 | 68) {
+  return syncEntries(channel, (id, local) => article(channel, id, local));
+}
+export async function syncEntries(channel: Channel, read: (id: number, local: boolean) => Promise<unknown>) {
   const rows = await catalog(channel);
   let ok = 0;
   const queue = rows.slice();
 
   async function run() {
     for (let item = queue.shift(); item; item = queue.shift()) {
-      const exists = await article(channel, item.id, true);
+      const exists = await read(item.id, true);
 
       try {
-        if (await article(channel, item.id)) {
+        if (await read(item.id, false)) {
           ok++;
         }
       } catch {

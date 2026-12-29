@@ -2,10 +2,52 @@ import React from 'react';
 import { Page, Section, Face, Metrics } from './CardKit';
 import type { BackupReport } from '@src/model/miao/profileBackup';
 export default function BackupCard({ data: d }: { data: BackupReport & { rows: (BackupReport['rows'][number] & { faceImg?: string })[] } }) {
+  const a = d.rows[0];
+  const g = d.op === '备份配装' ? a?.gear : undefined;
+
+  if (g) {
+    return (
+      <Page
+        game={d.game}
+        uid={d.uid}
+        title={a.name + ' · 备份配装'}
+        kind='profiles'
+        tag={d.page + ' / ' + d.pages}
+        meta={d.at}
+        footer='私人备份 · 恢复仅切换本地版本，不改变游戏数据'
+      >
+        <Section title={g.weapon?.name ?? '未装备'} extra={g.weapon ? 'Lv.' + g.weapon.level + ' · ' + g.weapon.affix + '阶' : ''}>
+          <div className='paper' style={{ padding: 20, fontSize: 22, lineHeight: 1.8 }}>
+            <b>
+              Lv.{a.stats.等级} · {d.game === 'gs' ? '命座' : '星魂'} {a.stats.命座 ?? a.stats.星魂} · 技能 {a.stats.技能}
+            </b>
+            <div>
+              {(g.stats?.length
+                ? g.stats.map(x => x.name + ' ' + x.value)
+                : ['攻击力 ' + a.stats.攻击力, '暴击率 ' + a.stats.暴击率, '暴击伤害 ' + a.stats.暴击伤害]
+              ).join(' · ')}
+            </div>
+            <div>{g.weapon?.stats?.map(x => x.name + ' ' + x.value).join(' · ')}</div>
+          </div>
+        </Section>
+        <Section title={d.game === 'gs' ? '圣遗物' : '遗器与位面饰品'} extra={g.artifacts.length + ' 件'}>
+          {g.artifacts.map(x => (
+            <div className='paper' key={x.pos} style={{ padding: 18, marginBottom: 10, fontSize: 21, lineHeight: 1.7 }}>
+              <b>
+                {x.pos} · {x.name || x.setName} +{x.level} · {x.mainName} {x.mainValue}
+              </b>
+              <div>{x.subStats.map(y => y.name + ' ' + y.value).join(' · ')}</div>
+            </div>
+          ))}
+          {!g.artifacts.length && <div>本版无装备记录</div>}
+        </Section>
+      </Page>
+    );
+  }
   const rail = d.game === 'sr';
 
   return (
-    <Page game={d.game} uid={d.uid} title={d.op} kind='profiles' tag='私人展示柜' meta={d.at} footer='备份保留 30 天 · 恢复只切换对比基准，不改变游戏数据'>
+    <Page game={d.game} uid={d.uid} title={d.op} kind='profiles' tag='私人展示柜' meta={d.at} footer='备份保留 30 天 · 恢复只切换本地版本，不改变游戏数据'>
       <Metrics
         items={[
           ['展示角色', d.total],

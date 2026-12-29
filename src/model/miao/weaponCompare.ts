@@ -32,7 +32,7 @@ export function compareWeapons(avatars: ProfileAvatar[], target: string, index =
     return '没有该技能的伤害数据，当前可计算 ' + base.rows.length + ' 项。';
   }
   const type = getCharacterMeta(actor.id).weaponType;
-  const rows: { name: string; star: number; level: number; one: number; bonus: string; five?: number; current: boolean }[] = [];
+  const rows: { name: string; star: number; level: number; one: number; bonus: string; five?: number; refinements?: number[]; current: boolean }[] = [];
 
   for (const item of weapons.filter(w => w.type === type)) {
     const candidate = stageWeapon(item, 1);
@@ -60,12 +60,26 @@ export function compareWeapons(avatars: ProfileAvatar[], target: string, index =
     }
     const five = item.refinable && weaponBonus({ ...actor.weapon, name: item.name, affix: 5 }).description ? estimate(5) : undefined;
 
+    const refinements = [one];
+
+    if (typeof five === 'number' && five !== one) {
+      for (const rank of [2, 3, 4]) {
+        const value = estimate(rank);
+
+        if (typeof value === 'number') {
+          refinements.push(value);
+        }
+      }
+      refinements.push(five);
+    }
+
     rows.push({
       name: item.name,
       star: item.star,
       bonus: item.key ? labels[item.key] + ' ' + secondary : '—',
       level: item.level,
       one,
+      refinements: refinements.length === 5 ? refinements : undefined,
       five: typeof five === 'number' ? five : undefined,
       current: item.name === actor.weapon.name
     });

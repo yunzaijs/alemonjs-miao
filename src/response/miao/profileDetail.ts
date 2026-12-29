@@ -1,3 +1,4 @@
+import { rankGains } from '@src/model/miao/rankGains';
 import { memoryIds } from '@src/model/miao/memorySouls';
 import { abundanceIds } from '@src/model/miao/abundance';
 import { healingCone, hasHealingCone } from '@src/model/miao/healingCone';
@@ -15,7 +16,7 @@ import { activeCover, coverKey } from '@src/model/miao/panelCover';
 import { autoSnapshot } from '@src/model/miao/gearSnapshot';
 import { compareWeapons } from '@src/model/miao/weaponCompare';
 import WeaponCompareCard from '@src/img/views/WeaponCompareCard';
-import { simulateGear } from '@src/model/miao/gearChange';
+import { simulateGear, coneRanks } from '@src/model/miao/gearChange';
 import GearChangeCard from '@src/img/views/GearChangeCard';
 import { reportArt } from '@src/model/miao/report';
 import ProfileListCard from '@src/img/views/ProfileListCard';
@@ -44,7 +45,12 @@ export default async (e: MiaoEvent) => {
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']
   });
 
-  const game = e.miao?.game === 'sr' ? 'sr' : 'gs';
+  const reload = miaoRouteRules.reload.exec(e.MessageText);
+
+  if (reload && !event.name.startsWith('private.')) {
+    return libraryReply(event, false, [['面板帮助', '/喵喵面板帮助']], '重载本人面板仅限私聊。');
+  }
+  const game = (reload ? reload[1] === '星铁' : e.miao?.game === 'sr') ? 'sr' : 'gs';
   const base = game === 'sr' ? '/星铁' : '/原神';
   const text = game === 'sr' && miaoRouteRules.srWeaponDetail.test(e.MessageText) ? e.MessageText.replace(/武器(?=[\d\s]*$)/, '伤害') : e.MessageText;
   const uid = text.match(/(\d{9,10})\s*$/)?.[1] ?? (await mhy.getUserMainUid(event.UserId, game));
@@ -53,10 +59,33 @@ export default async (e: MiaoEvent) => {
   if (!uid) {
     return missingUidReply(event, game, 'profile');
   }
-  const privateList = event.name.startsWith('private.') && miaoRouteRules.profileList.test(text) && !/\d{9,10}\s*$/.test(text);
-  const profileData = await fetchProfile(uid, game, { view: true, owner: privateList ? profileKey(event, game, uid, 'recent') : undefined }).catch(() => null);
+  const privateList = event.name.startsWith('private.') && (!!reload || miaoRouteRules.profileList.test(text)) && !/\d{9,10}\s*$/.test(text);
+  const refresh = !!miaoRouteRules.profileList.exec(text)?.groups?.refresh;
+  const explicit = /\d{9,10}\s*$/.test(text);
+  const update: [string, string] = ['更新面板', base + '更新面板' + (explicit ? ' ' + uid : '')];
+  let cooldown = 0;
+  const profileData = await fetchProfile(uid, game, {
+    refresh,
+    onCooldown: seconds => {
+      cooldown = seconds;
+    },
+    localOnly: !!reload,
+    view: true,
+    owner: privateList ? profileKey(event, game, uid, 'recent') : undefined
+  }).catch(() => null);
 
-  if (profileData?.stale && (await mhy.getUserMainUid(event.UserId, game)) !== uid) {
+  if (cooldown) {
+    return libraryReply(
+      event,
+      false,
+      [update, ['查看缓存', base + '面板' + (explicit ? ' ' + uid : '')], help],
+      'UID 尾号 ' + uid.slice(-4) + ' · 数据源仍在冷却，本次未更新。请在 ' + cooldown + ' 秒后重试。'
+    );
+  }
+  if (reload && !profileData) {
+    return libraryReply(event, false, [['查询', base + '面板']], '暂无本人私聊缓存，请先查询公开面板。');
+  }
+  if ((privateList || profileData?.stale) && (await mhy.getUserMainUid(event.UserId, game)) !== uid) {
     return libraryReply(event, false, [help], '当前角色已切换，请重新查询。');
   }
   const list: [string, string] = ['面板列表', base + '面板 ' + uid];
@@ -69,11 +98,18 @@ export default async (e: MiaoEvent) => {
       ? target + ' 的展示柜没有返回角色详情。请核对 UID、已展示的角色和角色详情开关。刚修改过设置可稍后重试。'
       : target + ' 的展示柜查询失败，暂时无法判断角色是否公开。请稍后重试。';
 
-    return libraryReply(event, false, [['重试', list[1]], ['我的UID', base + 'uid'], help], hint);
+    return libraryReply(event, false, [['重试', refresh ? update[1] : list[1]], ['我的UID', base + 'uid'], help], (refresh ? '面板更新失败。' : '') + hint);
   }
-  if (game === 'gs' && !profileData.stale && privateList && miaoRouteRules.profileList.exec(text)?.groups?.refresh) {
+  if (game === 'gs' && !profileData.stale && privateList && refresh) {
     await autoSnapshot(event, profileData, () => mhy.getUserMainUid(event.UserId, 'gs')).catch(() => undefined);
   }
+  const source = [
+    profileData.servName,
+    profileData.stale ? '历史缓存' : profileData.cached ? '本地缓存' : '本次拉取',
+    '获取于 ' + profileData.updateTime + ' 北京时间'
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const compare = miaoRouteRules.weaponCompare.exec(text)?.groups;
 
   if (compare && game === 'gs') {
@@ -108,7 +144,10 @@ export default async (e: MiaoEvent) => {
       event,
       renderComponentIsHtmlToBuffer(WeaponCompareCard, { data: { ...data, uid } }),
       buttons,
-      [data.name + ' · ' + data.title + ' · 目标 Lv.' + data.level + ' · 精一估算（仅部分被动）', ...data.items.map(x => x.name + ' ' + x.one)].join('\n')
+      [
+        data.name + ' · ' + data.title + ' · 目标 Lv.' + data.level + ' · 精一估算（仅部分被动）',
+        ...data.items.map(x => x.name + ' ' + (x.refinements ? '精一至精五 ' + x.refinements.join(' / ') : x.one))
+      ].join('\n')
     );
   }
   const change = miaoRouteRules.gearChange.exec(text)?.groups;
@@ -155,7 +194,7 @@ export default async (e: MiaoEvent) => {
   if (!charName) {
     const artifacts = miaoRouteRules.artifactList.test(text);
     const avatars = await profileArt(profileData.avatars, game);
-    const data = { ...profileData, uid, game, avatars };
+    const data = { ...profileData, source, uid, game, avatars, reload: !!reload };
     const choices: [string, string][] = [];
 
     for (const a of avatars) {
@@ -173,9 +212,10 @@ export default async (e: MiaoEvent) => {
     return sendRows(
       event,
       image,
-      [choices, [artifacts ? list : gear, help]].filter(row => row.length),
+      [choices, [update, artifacts ? list : gear, help]].filter(row => row.length),
       [
         base.slice(1) + ' · UID ' + uid,
+        source,
         ...(profileData.stale ? ['服务暂不可用 · 历史数据 ' + profileData.updateTime] : []),
         ...avatars.map(a => a.name + ' Lv.' + a.level)
       ].join('\n')
@@ -304,19 +344,20 @@ export default async (e: MiaoEvent) => {
     const guardKind = avatar.id === 1208 ? '减伤' : '护盾';
     const guardCommand = (mode: string) => base + (avatar.id === 1001 ? '三月七' : charName) + mode + guardKind + ' ' + recordArg + uid;
     const supportCommand = (mode: string, variant = version) => base + charName + variant + mode + '辅助 ' + uid;
-    const report = damage(
-      game === 'sr' ? 'sr' : 'gs',
-      avatar,
-      version + stance,
-      team,
-      profileData.avatars,
-      await targetLevel(event, game),
-      cipher,
-      comrade,
-      accumulated,
-      master
-    );
-
+    const enemy = await targetLevel(event, game);
+    const evaluate = (actor: Parameters<typeof damage>[1], mode = version + stance) => damage(
+        game === 'sr' ? 'sr' : 'gs',
+        actor,
+        mode,
+        team,
+        profileData.avatars.map(x => (x.id === actor.id ? actor : x)),
+        enemy,
+        cipher,
+        comrade,
+        accumulated,
+        master
+      );
+    const report = evaluate(avatar);
     const comparison = typeof report === 'string' ? undefined : compareVersion(avatar, report, profileData.avatars);
     const indexed = (n: number) => command(stance, team).replace('伤害 ', '伤害' + n + ' ');
     const inspection = detail.index && typeof report !== 'string' ? inspectDamage(avatar, report, Number(detail.index), profileData.avatars) : undefined;
@@ -613,9 +654,12 @@ export default async (e: MiaoEvent) => {
     const aidView = !!guardQuery || !!supportQuery || (!!report.aid && !report.rows.length);
     const breakStats = report.burn ?? report.dance;
 
+    const gains = aidView || guardQuery ? [] : rankGains(avatar, report, evaluate).filter(x => !inspection || x.index === inspection.index);
+    const ranks = aidView || guardQuery ? [] : coneRanks(avatar, report, evaluate).filter(x => !inspection || x.index === inspection.index);
+
     return sendRows(
       event,
-      renderComponentIsHtmlToBuffer(DamageCard, { data: { uid, avatar, report, inspection, comparison, aidView } }),
+      renderComponentIsHtmlToBuffer(DamageCard, { data: { uid, avatar, report, inspection, comparison, aidView, ranks, gains } }),
       rows,
       [
         avatar.name +
@@ -628,6 +672,8 @@ export default async (e: MiaoEvent) => {
           : []),
         ...(report.aid?.effects.map(x => x.label + ' ' + x.value) ?? []),
         ...(aidView ? [] : ['目标 Lv.' + report.level]),
+        ...gains.map(r => r.title + (game === 'sr' ? ' · 固定技能等级 0至6魂 ' : ' · 仅天赋加级 0/3/5命 ') + r.hits.map(v => v ?? '—').join(' / ')),
+        ...ranks.map(r => r.title + ' · 叠影一至五 ' + r.hits.join(' / ')),
         ...report.allies.flatMap(a => [
           a.label + ' Lv.' + a.level + ' · 攻击 ' + Math.round(a.atk) + ' · 引爆基数 ' + Math.round(a.value),
           ...(a.amp ? [a.amp.label] : [])
@@ -699,7 +745,7 @@ export default async (e: MiaoEvent) => {
     );
   }
 
-  const buttons: [string, string][] = [list, gear];
+  const buttons: [string, string][] = [update, list, gear];
 
   if (hasDamageTable(avatar.id)) {
     buttons.push(['伤害估算', base + charName + '伤害 ' + uid]);
@@ -713,8 +759,8 @@ export default async (e: MiaoEvent) => {
 
   return libraryReply(
     event,
-    renderComponentIsHtmlToBuffer(ProfileDetailCard, { data: { game, uid, avatar, scene } }),
+    renderComponentIsHtmlToBuffer(ProfileDetailCard, { data: { game, uid, avatar, scene, source } }),
     buttons,
-    avatar.name + ' Lv.' + avatar.level + ' · UID ' + uid + '\n' + (avatar.stats ?? []).map(x => x.name + ' ' + x.value).join('　')
+    avatar.name + ' Lv.' + avatar.level + ' · UID ' + uid + '\n' + source + '\n' + (avatar.stats ?? []).map(x => x.name + ' ' + x.value).join('　')
   );
 };

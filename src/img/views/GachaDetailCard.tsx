@@ -1,3 +1,4 @@
+import { artwork } from '@src/model/miao/materials.js';
 import { PullDistribution } from './PullDistribution';
 import React from 'react';
 import type { GachaAnalysis } from '@src/model/miao/gachaLog.js';
@@ -14,10 +15,22 @@ export interface GachaDetailCardData {
 }
 
 export default function GachaDetailCard({ data: { game, uid, notice, page = 1, pages = 1, distribution, analysis: a } }: { data: GachaDetailCardData }) {
+  const latest = a.fiveStarList[0];
+  const gear = latest?.itemType === '武器' || latest?.itemType === '光锥';
+  const hero = latest && (game === 'gs' || game === 'sr') ? artwork(game, gear ? 'weaponArt' : game === 'gs' ? 'gacha' : 'art', latest.name) : undefined;
   const max = [302, 12, 22].includes(a.gachaType) ? 80 : 90;
 
   return (
     <Page game={game} title={a.gachaTypeName} tag={game === 'sr' ? '跃迁记录' : '祈愿记录'} kind='pulls' uid={uid} meta={notice}>
+      {hero && (
+        <div className='paper' style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 24, padding: 12 }}>
+          <img src={hero} style={{ width: 300, height: 175, objectFit: 'contain' }} />
+          <div>
+            <small>本页最新五星</small>
+            <h3>{latest.name}</h3>
+          </div>
+        </div>
+      )}
       <Metrics
         items={[
           ['总抽数', a.totalCount],

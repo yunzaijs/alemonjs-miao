@@ -20,6 +20,7 @@ export default async (e: EventsEnum) => {
     [
       ['保存备份', base + '备份面板'],
       ['查看备份', base + '面板备份'],
+      ['备份配装', base + '备份配装'],
       ['查看变化', base + '面板变化']
     ],
     [
@@ -50,11 +51,11 @@ export default async (e: EventsEnum) => {
           ['取消', base + '面板备份']
         ]
       ],
-      '将删除 UID ' + d.uid + ' 的两版面板摘要。确认后无法恢复。'
+      '将删除 UID ' + d.uid + ' 的两版面板与配装。确认后无法恢复。'
     );
   }
   const rows = await reportArt(d.rows, game).catch(() => d.rows);
-  const next = base + (op === '面板变化' ? op : '面板备份') + ' 第';
+  const next = base + (op === '面板变化' || op === '备份配装' ? op : '面板备份') + ' 第';
   const nav: [string, string][] = [];
 
   if (d.page > 1) {
@@ -67,10 +68,22 @@ export default async (e: EventsEnum) => {
     menu.unshift(nav);
   }
 
+  const gear = d.op === '备份配装' ? d.rows[0]?.gear : undefined;
+
   return sendRows(
     event,
     renderComponentIsHtmlToBuffer(BackupCard, { data: { ...d, rows } }),
     menu,
-    [op, d.at, ...d.rows.map(a => a.name + ' ' + a.status + ' ' + a.changes.map(c => c.join(' ')).join('，'))].join('\n')
+    [
+      op,
+      d.at,
+      ...(gear
+        ? [
+            gear.weapon?.name ?? '未装备',
+            ...gear.artifacts.map(x => x.setName + ' +' + x.level + ' ' + x.mainName + x.mainValue + ' ' + x.subStats.map(y => y.name + y.value).join(' '))
+          ]
+        : []),
+      ...d.rows.map(a => a.name + ' ' + a.status + ' ' + a.changes.map(c => c.join(' ')).join('，'))
+    ].join('\n')
   );
 };

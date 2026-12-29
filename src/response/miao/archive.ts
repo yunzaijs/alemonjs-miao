@@ -37,11 +37,26 @@ export default async (e: EventsEnum) => {
     buttons.push(['下一页', data.base + ' 第' + (data.page + 1) + '页']);
   }
   if (!data.monster && !data.body && data.progress === undefined) {
-    const prefix = data.title === '敌人图鉴' ? '/原神敌人图鉴 ' : data.game === 'sr' ? '/星铁书籍 ' : '/原神书籍 ';
+    const story = data.title === '故事全文';
+    const prefix = story
+      ? data.game === 'sr'
+        ? '/星铁角色故事 '
+        : '/原神角色故事 '
+      : data.title === '敌人图鉴'
+        ? '/原神敌人图鉴 '
+        : data.game === 'sr'
+          ? '/星铁书籍 '
+          : '/原神书籍 ';
 
     for (const x of data.rows.slice(0, 2)) {
-      buttons.push([x.name.slice(0, 10), prefix + x.id]);
+      buttons.push([x.name.slice(0, 10), prefix + x.id + (story ? ' ' + data.base.slice(data.base.indexOf(' ') + 1).trim() : '')]);
     }
+  }
+  if (data.title === '角色故事') {
+    const name = data.rows[0].name;
+    const game = data.game === 'sr' ? '/星铁' : '/原神';
+
+    buttons.push(['全文', game + '角色故事 ' + name], ['语音', game + name + '语音列表']);
   }
   buttons.push(['喵喵帮助', '/喵喵帮助']);
   const fallback = [

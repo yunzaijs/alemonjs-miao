@@ -1,18 +1,22 @@
 // 本地估算。五星曲线与 genshin/model/gachaLog.js 一致，原神定轨按两把平分 UP 概率建模。
 const role = { base: 0.006, soft: 74, step: 0.06, hard: 90 };
-const pools = {
+
+export const pools = {
   gs: { role: { ...role, rate: 0.55, name: '角色' }, gear: { base: 0.007, soft: 63, step: 0.07, hard: 80, rate: 0.375, name: '定轨武器' } },
   sr: { role: { ...role, rate: 0.5, name: '角色' }, gear: { base: 0.008, soft: 66, step: 0.07, hard: 80, rate: 0.75, name: '光锥' } }
 };
 
 type Pool = typeof pools.gs.role;
+export function chanceAt(pool: Pool, n: number) {
+  return n >= pool.hard ? 1 : Math.min(1, pool.base + pool.step * Math.max(0, n - pool.soft + 1));
+}
 function five(pool: Pool, pity: number) {
   const mass = Array<number>(pool.hard - pity + 1).fill(0);
   let left = 1;
 
   for (let i = 1; i < mass.length; i++) {
     const n = i + pity;
-    const hit = n === pool.hard ? 1 : Math.min(1, pool.base + pool.step * Math.max(0, n - pool.soft + 1));
+    const hit = chanceAt(pool, n);
 
     mass[i] = left * hit;
     left -= mass[i];

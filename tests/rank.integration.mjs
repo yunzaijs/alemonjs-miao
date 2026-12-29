@@ -7,7 +7,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { existsSync } from 'node:fs';
 import Redis from 'ioredis';
 import { zzzBoard, resetZzzRank } from '../lib/model/miao/zzzRank.js';
-import { editRank, getRankList, resetRank, setRankConfig } from '../lib/model/miao/profileRank.js';
+import { refreshBoard, editRank, getRankList, resetRank, setRankConfig } from '../lib/model/miao/profileRank.js';
 test('真实 Redis 群榜提交、切换 UID、关闭和撤回', async t => {
   const dir = await mkdtemp('/tmp/miao-rank-');
   const socket = dir + '/redis.sock';
@@ -39,6 +39,39 @@ test('真实 Redis 群榜提交、切换 UID、关闭和撤回', async t => {
 
   const redis = clients[0];
   globalThis.ioRedis = redis;
+  await t.test('角色图审批绑定具体投稿，未审核不得公开，撤回校验所有者', async () => {
+    const { readArt, reviewArt } = await import('../lib/model/miao/gallery.js');
+    const item = { id: '1234567890ab', owner: 'writer', bytes: 'test', type: 'png' };
+    await redis.set('pic:pending', JSON.stringify(item));
+    assert.equal(await readArt('pic'), undefined);
+    assert.equal(await reviewArt('pic', '通过投稿', 'other', item.id, false), false);
+    assert.equal(await reviewArt('pic', '通过投稿', 'admin', 'old', true), false);
+    assert.equal(await reviewArt('pic', '通过投稿', 'admin', item.id, true), true);
+    assert.deepEqual(await readArt('pic'), item);
+    assert.equal(await readArt('pic', true), undefined);
+    assert.equal(await reviewArt('pic', '撤回投稿', 'other', item.id, false), false);
+    assert.equal(await reviewArt('pic', '撤回投稿', 'writer', item.id, false), true);
+    assert.equal(await readArt('pic'), undefined);
+  });
+  await t.test('探索榜按群、用户、游戏指标隔离，查榜与撤回不查私人数据', async () => {
+    const {exploreBoard,resetExploreRank}=await import('../lib/model/miao/exploreRank.js');
+    const actor={Platform:'qq',BotId:'bot',GuildId:'exploration',UserId:'one'};
+    const other={...actor,UserId:'two'};
+    const submit=(e,uid,score)=>exploreBoard(e,'gsChest','提交排名',async (user,mode)=>({uid,mode,score}));
+    const view=(e=actor,mode='gsChest')=>exploreBoard(e,mode,'排名',()=>assert.fail('查榜不读账号'));
+    assert.equal((await submit(actor,'100000001',123)).mine.label,'123');
+    assert.match(await submit(other,'100000001',456),/其他用户/);
+    const tied=await submit(other,'100000002',123);
+    assert.deepEqual(tied.rows.map(x=>x.rank),[1,1]);
+    assert.doesNotMatch(JSON.stringify(tied),/100000001|100000002/);
+    assert.equal((await view(actor,'gsAchievement')).total,0);
+    assert.equal((await view({...actor,GuildId:'other'})).total,0);
+    assert.equal((await submit(actor,'100000003',42)).mine.rank,2);
+    assert.match(await exploreBoard(actor,'gsChest','退出排名',()=>assert.fail('撤回不读账号')),/撤回/);
+    assert.equal((await view()).total,1);
+    assert.equal(await resetExploreRank(actor),1);
+    assert.equal((await view()).total,0);
+  });
   await t.test('绝区零群榜隔离、并发提交、重置及撤回', async () => {
     const actor = { Platform: 'qq', BotId: 'bot', GuildId: 'zzz-room', UserId: 'one' };
     const different = { ...actor, UserId: 'two' };
@@ -112,6 +145,24 @@ test('真实 Redis 群榜提交、切换 UID、关闭和撤回', async t => {
   assert.deepEqual(results.slice().sort(), ['occupied', 'saved']);
   const [owner, other] = results[0] === 'saved' ? ['a', 'b'] : ['b', 'a'];
   assert.deepEqual(await board(), [{ rank: 1, uid, score: 224.7 }]);
+  const rerun = async uid => {
+    const a = submission(uid).avatar;
+    a.stats[0].value = '55%';
+    return a;
+  };
+  assert.equal((await refreshBoard(group, id, 1, rerun)).updated, 1);
+  assert.equal((await board())[0].score, 219.7);
+  assert.equal(
+    (
+      await refreshBoard(group, id, 1, async u => {
+        await editRank(group, owner, id);
+        return rerun(u);
+      })
+    ).updated,
+    0
+  );
+  assert.deepEqual(await board(), []);
+  assert.equal(await editRank(group, owner, id, submission(uid)), 'saved');
   const incomplete = submission('123456780');
   incomplete.avatar.stats.pop();
   assert.equal(await editRank(group, owner, id, incomplete), 'invalid');

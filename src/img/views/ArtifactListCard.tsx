@@ -7,6 +7,7 @@ export interface ArtifactListData {
   game: string;
   uid: string;
   avatars: ProfileAvatar[];
+  source?: string;
   snapshot?: string;
 }
 
@@ -33,7 +34,7 @@ export default function ArtifactListCard({ data }: Props) {
       title={sr ? '遗器总览' : '圣遗物总览'}
       uid={uid}
       kind='artifacts'
-      footer='加权词条按部位求和 · 总评按已装备部位的平均词条数计算'
+      footer={data.source ?? '加权词条按部位求和 · 总评按已装备部位的平均词条数计算'}
       compact
     >
       <Section title='部位评分' extra={'按总分排序 · ' + scored.length + ' 位'}>

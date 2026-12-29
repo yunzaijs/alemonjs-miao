@@ -1,3 +1,4 @@
+import { readAttachment } from './attachment';
 import { randomBytes } from 'node:crypto';
 import { getIoRedis } from '@alemonjs/db';
 import { Playwright } from 'jsxp';
@@ -15,44 +16,11 @@ export function coverKey(event: Scope, game: string, name: string) {
 
   return role ? 'data:alemonjs-miao:panel-cover:' + JSON.stringify([event.Platform, bot, game, role]) : '';
 }
-const limit = 5 * 1024 * 1024;
 
 export async function attachment(url: string) {
-  const target = new URL(url.startsWith('//') ? 'https:' + url : url);
-
-  if (
-    target.protocol !== 'https:' ||
-    target.username ||
-    target.password ||
-    target.port ||
-    !/(?:^|\.)qpic\.cn$|^(?:multimedia\.nt\.qq\.com|cdn\.discordapp\.com|media\.discordapp\.net|qqbot\.ugc\.qq\.com)$/.test(target.hostname)
-  ) {
-    throw Error('不支持该附件来源');
-  }
-  const response = await fetch(target, { redirect: 'error', signal: AbortSignal.timeout(10000) });
-  const reader = response.body?.getReader();
-
-  if (!reader || !response.ok || Number(response.headers.get('content-length')) > limit) {
-    await reader?.cancel();
-    throw Error('附件无法读取或超过 5 MB');
-  }
-  const pieces: Uint8Array[] = [];
-  let length = 0;
-
-  for (;;) {
-    const chunk = await reader.read();
-
-    if (chunk.done) {
-      break;
-    }
-    length += chunk.value.length;
-    if (length > limit) {
-      await reader.cancel();
-      throw Error('附件超过 5 MB');
-    }
-    pieces.push(chunk.value);
-  }
-  const bytes = Buffer.concat(pieces);
+  return validateArt(await readAttachment(url, 5));
+}
+export async function validateArt(bytes: Buffer, original = false) {
   const type =
     bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
       ? 'png'
@@ -72,7 +40,7 @@ export async function attachment(url: string) {
       await context.setOffline(true);
 
       return page.evaluate(
-        async (src: string) => {
+        async ({ src, original }: { src: string; original: boolean }) => {
           const img = new Image();
 
           img.src = src;
@@ -85,6 +53,9 @@ export async function attachment(url: string) {
 
           if (!w || !h || w * h > 16000000) {
             return '';
+          }
+          if (original) {
+            return 'ok';
           }
           const canvas = document.createElement('canvas');
 
@@ -103,7 +74,7 @@ export async function attachment(url: string) {
 
           return canvas.toDataURL('image/jpeg', 0.86);
         },
-        'data:image/' + type + ';base64,' + bytes.toString('base64')
+        { src: 'data:image/' + type + ';base64,' + bytes.toString('base64'), original }
       );
     });
 
@@ -115,7 +86,7 @@ export async function attachment(url: string) {
       throw Error('图片过大');
     }
 
-    return result;
+    return original ? type : result;
   } finally {
     await renderer.close();
   }

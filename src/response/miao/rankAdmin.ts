@@ -1,3 +1,4 @@
+import { resetExploreRank } from '@src/model/miao/exploreRank';
 /**
  * 排名管理 — 开启/关闭/重置排名 (机器人主人专用)
  * 命令: /喵喵排名开启、/喵喵排名关闭、/喵喵排名重置
@@ -53,7 +54,7 @@ export default async (e: EventsEnum) => {
   const md = Format.createMarkdown();
 
   if (action === '重置') {
-    const count = (await resetRank(guildId, null)) + (await resetZzzRank(event));
+    const count = (await resetRank(guildId, null)) + (await resetZzzRank(event)) + (await resetExploreRank(event));
 
     md.addText(`已重置群内排名数据 (清除 ${count} 个榜单)`);
   } else {

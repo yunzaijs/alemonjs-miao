@@ -1,5 +1,6 @@
+import aliases from '../../assets/artworkAliases.json';
 import relicSets from '../../assets/gs/relicSets.json';
-import { getArtworkLoader } from '@src/model/miao/artwork.js';
+import { reportMissing, getArtworkLoader } from '@src/model/miao/artwork.js';
 import { artwork } from './materials.js';
 import * as mhy from 'alemonjs-mhy';
 import { cached, catalog, pieces } from './wiki';
@@ -28,6 +29,12 @@ export function labels() {
     return Object.fromEntries(Object.entries(table).filter(([, name]) => typeof name === 'string' && name.length < 80)) as Record<string, string>;
   });
 }
+function resolveRail(a: NonNullable<ProfileAvatar['artifacts']>[number]) {
+  const id = a.setId ?? /(?:^|\/)relic\/(\d+)_\d+\.png$/.exec(a.icon ?? '')?.[1];
+  const name = id && (aliases.sets as Record<string, string>)[String(id)];
+
+  return name ? { ...a, setName: name } : a;
+}
 // UI_RelicIcon 的尾号是游戏内部槽位，展示顺序以 Enka 的 equipType 转换出的 pos 为准。
 // 表按套装 ID 存放 [套装名, 花, 羽, 沙, 杯, 冠]，旧面板缓存同样保留了图标路径。
 function resolveRelic(a: NonNullable<ProfileAvatar['artifacts']>[number]) {
@@ -40,27 +47,33 @@ function resolveRelic(a: NonNullable<ProfileAvatar['artifacts']>[number]) {
 
 export async function profileArt(rows: ProfileAvatar[], game: 'gs' | 'sr', gear = true) {
   const sr = game === 'sr';
-  const prepare = getArtworkLoader(mhy);
+  const prepare = getArtworkLoader(mhy, '面板');
   const faces = reportArt(
     rows.map(a => (sr && /^(星|穹)·/.test(a.name) ? { ...a, avatar: a.icon } : a)),
     game
   );
-  const arts = gear ? rows.flatMap(a => (sr ? (a.artifacts ?? []) : (a.artifacts ?? []).map(resolveRelic))) : [];
+  const arts = gear ? rows.flatMap(a => (a.artifacts ?? []).map(sr ? resolveRail : resolveRelic)) : [];
   const weapons = gear ? rows.flatMap(a => (a.weapon ? [a.weapon] : [])) : [];
   const numeric = (s: string) => /^\d+$/.test(String(s));
   const dict = !sr && (arts.some(a => numeric(a.setName)) || weapons.some(w => numeric(w.name))) ? await labels().catch(() => null) : null;
   const label = (s: string) => (numeric(s) ? (dict?.[s] ?? '') : s);
-  const images = weapons.map(w => ({ name: label(w.name), icon: '' }));
+  const images = weapons.map(w => ({ id: w.id, name: label(w.name), icon: '' }));
   const load = async (items: { name: string; icon: string }[], kind?: string) => {
     if (typeof prepare === 'function' && items.length) {
       await prepare(items, kind).catch(() => undefined);
     }
   };
   const weaponTask = load(
-    images.filter(i => i.name),
+    images.filter(i => i.name || i.id),
     sr ? 'lightCone' : 'weapon'
   );
   const localParts = arts.map(a => artwork(game, 'part', label(a.setName), String(a.pos)));
+
+  arts.forEach((a, i) => {
+    if (!localParts[i]) {
+      reportMissing('面板', game, 'part', (label(a.setName) || a.name || '未知套装') + ' 第' + a.pos + '位', a.setId);
+    }
+  });
   const setNames = Array.from(
     new Set(
       arts

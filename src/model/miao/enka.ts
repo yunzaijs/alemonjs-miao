@@ -65,6 +65,7 @@ export interface ProfileAvatar {
   icon: string;
   sideIcon: string;
   weapon?: {
+    id?: number;
     stats?: ArtifactSubstat[];
     name: string;
     icon: string;
@@ -341,6 +342,7 @@ async function readEnka(uid: string, baseUrl: string, signal: AbortSignal): Prom
                     value: fmtArtifactValue(stat.appendPropId, stat.statValue)
                   }))
                 : undefined,
+              id: Number(equip.itemId) || undefined,
               name: weaponNames.get(Number(equip.itemId)) ?? String(equip.flat.nameTextMapHash ?? ''),
               icon: `https://enka.network/ui/${equip.flat.icon}.png`,
               level: equip.weapon?.level ?? 1,
@@ -473,6 +475,7 @@ async function readMihomo(uid: string, baseUrl: string, signal: AbortSignal): Pr
           return null;
         }
         weapon = {
+          id: Number(ch.light_cone.id) || undefined,
           name: ch.light_cone.name ?? '',
           icon: ch.light_cone.icon ?? '',
           level: ch.light_cone.level ?? 1,

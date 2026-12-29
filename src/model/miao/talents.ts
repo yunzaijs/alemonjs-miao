@@ -22,7 +22,19 @@ export function talentReport(roster: AvatarInfo[], details: Detail[], schedule: 
       });
       const sum = levels.every(n => n !== undefined) ? levels.reduce<number>((v, n) => v + (n ?? 0), 0) : 0;
 
-      return [{ name: a.name, icon: a.icon, rarity: a.rarity, level: a.level, book, levels, sum }];
+      return [
+        {
+          name: a.name,
+          weapon: a.weapon?.name ? a.weapon.name + (a.weapon.level ? ' Lv.' + a.weapon.level : '') : '武器未提供',
+          rank: a.actived_constellation_num,
+          icon: a.icon,
+          rarity: a.rarity,
+          level: a.level,
+          book,
+          levels,
+          sum
+        }
+      ];
     })
     .sort((a, b) => b.sum - a.sum || b.level - a.level || a.name.localeCompare(b.name, 'zh'));
   const pages = Math.max(1, Math.ceil(rows.length / 10)),

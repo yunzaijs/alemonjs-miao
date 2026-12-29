@@ -40,8 +40,13 @@ test('同类武器分页、精炼与不可计算条件', () => {
   assert.equal(burst.items.find(x => x.current).one, burst.current);
   const white = rows.find(x => x.name === '白缨枪');
   assert.ok(white.five > white.one);
+  assert.equal(white.refinements.length, 5);
+  assert.equal(white.refinements[0], white.one);
+  assert.equal(white.refinements[4], white.five);
+  for (let i = 1; i < 5; i++) assert.ok(white.refinements[i] > white.refinements[i - 1]);
   const charged = pages.flatMap(p => compareWeapons([role], '胡桃', 2, p.page).items).find(x => x.name === '白缨枪');
   assert.equal(charged.one, charged.five);
+  assert.equal(charged.refinements, undefined);
   assert.match(compareWeapons([role], '胡桃', 90), /没有/);
   assert.match(compareWeapons([{ ...role, weapon: {} }], '胡桃'), /公开/);
   assert.equal(JSON.stringify(role), saved);

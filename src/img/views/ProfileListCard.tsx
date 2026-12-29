@@ -1,9 +1,10 @@
+import { calcRankValues } from '@src/model/miao/profileRank';
 import React from 'react';
 import type { ProfileData } from '@src/model/miao/enka.js';
 import { Page, Section, Face, Gear, Empty } from './CardKit.js';
 
 interface Props {
-  data: ProfileData & { game: string; servName?: string };
+  data: ProfileData & { game: string; source?: string; servName?: string; reload?: boolean };
 }
 
 export default function ProfileListCard({ data: d }: Props) {
@@ -14,11 +15,11 @@ export default function ProfileListCard({ data: d }: Props) {
       uid={d.uid}
       meta={d.level ? 'Lv.' + d.level : undefined}
       kind='profiles'
-      tag={d.stale ? '历史面板' : d.cached ? '缓存面板' : '面板列表'}
-      footer={[d.servName ?? (d.game === 'sr' ? 'Mihomo' : 'Enka'), d.updateTime].filter(Boolean).join(' · ')}
+      tag={d.reload ? '本地重算' : d.stale ? '历史面板' : d.cached ? '缓存面板' : '面板列表'}
+      footer={d.source ?? [d.servName ?? (d.game === 'sr' ? 'Mihomo' : 'Enka'), d.updateTime].filter(Boolean).join(' · ')}
     >
       {d.stale && (
-        <Section title='展示柜暂不可用' extra='历史数据'>
+        <Section title='历史展示柜' extra='历史数据'>
           <div className='paper'>上次成功查询于 {d.updateTime}，以下配装可能已变化。</div>
         </Section>
       )}
@@ -37,6 +38,11 @@ export default function ProfileListCard({ data: d }: Props) {
                   {d.game === 'sr' ? '魂' : '命'}
                 </b>
               </div>
+              {d.reload && a.artifacts?.length ? (
+                <p>
+                  装备评分 {calcRankValues(a).mark?.toFixed(1) ?? '—'} · 双暴 {calcRankValues(a).crit?.toFixed(1) ?? '—'}
+                </p>
+              ) : null}
               <Gear game={d.game} avatar={a} />
             </div>
           </div>

@@ -4,9 +4,12 @@ import { profileSource } from './profileSource';
 type Reader = (uid: string, source: string, signal: AbortSignal) => Promise<ProfileData | null>;
 export interface ProfilePolicy {
   view?: boolean;
+  refresh?: boolean;
+  onCooldown?: (seconds: number) => void;
+  localOnly?: boolean;
   owner?: string;
 }
-type Entry = { owner?: string; data: ProfileData; until: number; discard: number };
+type Entry = { owner?: string; data: ProfileData; until: number; retryAt: number; discard: number };
 const entries = new Map<string, Entry>();
 const health = new Map<string, { failures: number; until: number }>();
 
@@ -92,7 +95,9 @@ async function query(key: string, uid: string, game: 'gs' | 'sr', sources: strin
     if (entries.size >= 256) {
       entries.delete(entries.keys().next().value!);
     }
-    entries.set(key, { data, until: now + ttl * 1000, discard: now + 30 * 60000 });
+    const retryAt = now + (Number.isFinite(data.ttl) && Number(data.ttl) > 0 ? Number(data.ttl) * 1000 : 0);
+
+    entries.set(key, { data, until: Math.max(now + ttl * 1000, retryAt), retryAt, discard: Math.max(now + 30 * 60000, retryAt) });
 
     return data;
   }
@@ -123,7 +128,15 @@ export async function loadPublic(
   }
   const fresh = entries.get(key);
 
-  if (fresh && fresh.until > now && (policy.view || Number(fresh.data.ttl) > 0)) {
+  if (policy.localOnly) {
+    return fresh && policy.owner && fresh.owner === policy.owner ? structuredClone({ ...fresh.data, cached: true, stale: fresh.until <= now }) : null;
+  }
+  if (policy.refresh && fresh && fresh.retryAt > now) {
+    policy.onCooldown?.(Math.ceil((fresh.retryAt - now) / 1000));
+
+    return null;
+  }
+  if (!policy.refresh && fresh && fresh.until > now && (policy.view || Number(fresh.data.ttl) > 0)) {
     return structuredClone({ ...fresh.data, cached: true });
   }
   let task = pending.get(key);
@@ -146,7 +159,7 @@ export async function loadPublic(
   // 只有本人私聊列表可降级。排名、快照、详情和计算调用只接收有效数据。
   const saved = entries.get(key);
 
-  if (policy.owner && saved?.owner === policy.owner && saved.discard > Date.now()) {
+  if (!policy.refresh && policy.owner && saved?.owner === policy.owner && saved.discard > Date.now()) {
     return structuredClone({ ...saved.data, stale: true });
   }
 

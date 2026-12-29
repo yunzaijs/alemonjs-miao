@@ -1,3 +1,4 @@
+import { storyBody } from './stories';
 import { getIoRedis } from '@alemonjs/db';
 import { article, catalog, enemy, type Channel, type Entry } from './wiki';
 import { miaoRouteRules } from '@src/constants/mihoyo';
@@ -90,6 +91,11 @@ function snippet(text: string, pos: number, len: number) {
   return (start ? '…' : '') + text.slice(start, end).replace(/\s+/g, ' ') + (end < text.length ? '…' : '');
 }
 async function fullText(d: ArchiveData, channel: Channel, all: Entry[], term: string) {
+  const stories = channel === 25 || channel === 18;
+
+  if (stories && (!term || term.length > 40)) {
+    throw Error('请提供 1 至 40 字的关键词，例如 /原神故事全文 往生堂');
+  }
   if (!term) {
     throw Error('请提供正文关键词，例如 /原神书籍全文 野猪');
   }
@@ -98,14 +104,14 @@ async function fullText(d: ArchiveData, channel: Channel, all: Entry[], term: st
 
   for (let i = 0; i < all.length; i += 20) {
     const batch = all.slice(i, i + 20);
-    const texts = await Promise.all(batch.map(x => article(channel, x.id, true)));
+    const texts = await Promise.all(batch.map(x => (stories ? storyBody(channel, x.id, '', true) : article(channel, x.id, true))));
 
     texts.forEach((text, j) => {
       if (!text) {
         return;
       }
       count++;
-      const pos = text.indexOf(term);
+      const pos = stories ? text.toLowerCase().indexOf(term.toLowerCase()) : text.indexOf(term);
 
       if (pos >= 0) {
         rows.push({ ...batch[j], note: snippet(text, pos, term.length) });
@@ -113,8 +119,12 @@ async function fullText(d: ArchiveData, channel: Channel, all: Entry[], term: st
     });
   }
   d.meta = '正文已索引 ' + count + ' / ' + all.length + ' · ' + term;
-  d.header = '匹配 ' + rows.length + ' 部';
+  d.header = '匹配 ' + rows.length + (stories ? ' 名角色' : ' 部');
   d.hint = count === all.length ? '没有匹配的正文' : '本地索引未覆盖全部书籍，请先按书名阅读或让管理员运行 wiki:sync';
+
+  if (stories && count < all.length) {
+    d.hint = '仅搜索本地已缓存的故事。可先按角色阅读，或由管理员运行 yarn wiki:stories。';
+  }
 
   return listing(d, rows, 4);
 }
@@ -148,6 +158,42 @@ export async function archiveQuery(text: string, user: string) {
     rows: [],
     hint: '未找到匹配词条，请试试更短的关键词'
   };
+
+  if (mode === '故事全文') {
+    const source = game === 'gs' ? 25 : 18;
+
+    return fullText(d, source, await catalog(source), term);
+  }
+  if (mode === '角色故事') {
+    const source = game === 'gs' ? 25 : 18;
+    const [name, ...words] = term.split(/\s+/);
+
+    if (!name || term.length > 80) {
+      throw Error('请提供角色名和可选关键词，例如 /原神角色故事 胡桃 往生堂');
+    }
+    const entry = (await catalog(source)).find(x => x.name === name || String(x.id) === name);
+
+    if (!entry) {
+      throw Error('请提供百科中的完整角色名。');
+    }
+    const query = words.join(' ');
+    const body = await storyBody(source, entry.id, query);
+
+    if (!body) {
+      throw Error('该角色的故事没有匹配段落，请换一个关键词。');
+    }
+    const pages = readingPages(body);
+
+    d.header = entry.name;
+    d.meta = query ? '匹配段落 · ' + query : '米游社百科';
+    d.rows = [{ ...entry, note: '' }];
+    d.total = 1;
+    d.pages = pages.length;
+    d.page = Math.min(page, d.pages);
+    d.body = pages[d.page - 1];
+
+    return d;
+  }
   const all = await catalog(channel);
 
   if (channel === 252) {
@@ -180,28 +226,8 @@ export async function archiveQuery(text: string, user: string) {
     if (!body) {
       throw Error('正文暂不可用');
     }
-    const chars = Array.from(body.replace(/\n{2,}/g, '\n'));
-    const pages: string[] = [];
-    let part = '',
-      lines = 0,
-      col = 0;
+    const pages = readingPages(body);
 
-    for (const ch of chars) {
-      if (ch === '\n' || col >= 23) {
-        lines++;
-        col = 0;
-      }
-      if (lines >= 19) {
-        pages.push(part);
-        part = '';
-        lines = 0;
-      }
-      part += ch;
-      col++;
-    }
-    if (part) {
-      pages.push(part);
-    }
     d.title = channel === 6 ? '敌人图鉴' : game === 'sr' ? '阅读物' : '提瓦特书架';
     d.header = entry.name;
     d.meta = entry.tags.slice(0, 3).join(' · ') || '米游社百科';
@@ -219,4 +245,31 @@ export async function archiveQuery(text: string, user: string) {
     d,
     found.map(x => ({ ...x, note: x.tags.slice(0, 3).join(' · ') || '米游社百科' }))
   );
+}
+
+function readingPages(body: string) {
+  const chars = Array.from(body.replace(/\n{2,}/g, '\n'));
+  const pages: string[] = [];
+  let part = '',
+    lines = 0,
+    col = 0;
+
+  for (const ch of chars) {
+    if (ch === '\n' || col >= 23) {
+      lines++;
+      col = 0;
+    }
+    if (lines >= 19) {
+      pages.push(part);
+      part = '';
+      lines = 0;
+    }
+    part += ch;
+    col++;
+  }
+  if (part) {
+    pages.push(part);
+  }
+
+  return pages;
 }

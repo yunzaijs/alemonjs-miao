@@ -5,7 +5,7 @@ import { SR_CHARACTER_DATA } from '@src/assets/sr/character/index.js';
 import RankListCard from '@src/img/views/RankListCard';
 import GroupTopCard from '@src/img/views/GroupTopCard';
 import { fetchProfile } from '@src/model/miao/enka';
-import { editRank, getRankList, readRankConfig } from '@src/model/miao/profileRank';
+import { refreshBoard, editRank, getRankList, readRankConfig } from '@src/model/miao/profileRank';
 import { characterMeta, reportArt } from '@src/model/miao/report';
 import type { MiaoEvent } from '../mw.js';
 import { createEvent } from 'alemonjs';
@@ -56,6 +56,31 @@ export default async (e: MiaoEvent) => {
   }
   if (cfg.status !== 0) {
     return reply('本群排名已关闭。', [['排行设置', '/喵喵排行设置'], help]);
+  }
+  if (action?.startsWith('刷新排名')) {
+    if (!event.IsMaster) {
+      return reply('批量刷新仅限机器人主人。');
+    }
+    const page = Number(action.match(/第(\d+)页/)?.[1] ?? 1);
+    const r = await refreshBoard(guild, id, page, async uid => {
+      const panel = await fetchProfile(uid, game);
+
+      return panel && !panel.stale ? panel.avatars.find(a => a.id === id) : undefined;
+    }).catch(() => undefined);
+
+    if (!r) {
+      return reply('请检查页码或稍后重试。');
+    }
+    const nav: [string, string][] = [list, crit];
+
+    if (page < r.pages) {
+      nav.push(['下页', base + '刷新排名第' + (page + 1) + '页']);
+    }
+
+    return reply(
+      name + ' · 第 ' + page + '/' + r.pages + ' 页 · 自愿提交 ' + r.count + ' 人，已更新 ' + r.updated + ' 人，跳过 ' + (r.count - r.updated) + ' 人。',
+      nav
+    );
   }
   if (action === '提交排名') {
     const uid = await getUserMainUid(event.UserId, game);

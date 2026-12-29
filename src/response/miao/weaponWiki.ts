@@ -1,3 +1,4 @@
+import { artwork } from '@src/model/miao/materials';
 import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { signatureAliases } from '@src/model/miao/equipmentAlias';
 import { createEvent, EventsEnum } from 'alemonjs';
@@ -56,7 +57,10 @@ export async function weaponQuery(e: EventsEnum, text: string) {
       buttons.unshift(['满级预算', cmd + '养成'], ['后期预算', cmd + '养成60到' + equipmentMax(data)]);
     }
   }
-  const prepare = getArtworkLoader(mhy);
+  if (data.type !== '圣遗物套装') {
+    data.icon = artwork(data.game, 'weaponArt', data.name) ?? data.icon;
+  }
+  const prepare = getArtworkLoader(mhy, '装备图鉴');
   const materials = plan?.materials ?? data.info?.materials ?? [];
   const items = [data, ...data.parts, ...materials];
 

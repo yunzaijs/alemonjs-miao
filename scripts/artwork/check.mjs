@@ -63,6 +63,14 @@ for (const [pack, x] of Object.entries(result))
   }
 const required = new Set(demand().keys());
 const relicSets = JSON.parse(readFileSync('src/assets/gs/relicSets.json'));
+const aliases = JSON.parse(readFileSync('src/assets/artworkAliases.json'));
+for (const name of [...Object.values(aliases.ores), ...Object.values(aliases.food)]) required.add(artKey('gs', 'item', name));
+if (existsSync('src/assets/gs/food.json'))
+  for (const food of JSON.parse(readFileSync('src/assets/gs/food.json')).foods) for (const item of food.recipe) required.add(artKey('gs', 'item', item.name));
+for (const [id, name] of Object.entries(aliases.sets)) {
+  required.add(artKey('sr', 'artifact', name));
+  for (const pos of Number(id) >= 300 ? [5, 6] : [1, 2, 3, 4]) required.add(artKey('sr', 'part', name, String(pos)));
+}
 const mappedParts = new Set();
 for (const [id, [name, ...slots]] of Object.entries(relicSets)) {
   if (!/^\d+$/.test(id) || slots.length !== 5 || !name) errors.push('圣遗物编号表异常 ' + id);
@@ -89,6 +97,14 @@ if (process.argv.includes('--live')) {
     const sets = (await response.json()).data.items;
     if (!Object.keys(sets).length) throw Error('套装编号表为空');
     for (const [id, set] of Object.entries(sets)) if (relicSets[id]?.[0] !== set.name) errors.push('Enka 套装编号待同步 ' + id + ' ' + set.name);
+    const rail = await fetch('https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/cn/relic_sets.json', {
+      signal: AbortSignal.timeout(12000),
+      redirect: 'error'
+    });
+    if (!rail.ok) throw Error('星铁套装编号表不可用');
+    const railSets = await rail.json();
+    if (!Object.keys(railSets).length) throw Error('星铁套装编号表为空');
+    for (const [id, set] of Object.entries(railSets)) if (aliases.sets[id] !== set.name) errors.push('星铁套装编号待同步 ' + id + ' ' + set.name);
     const root = 'https://static.nanoka.cc/';
     const read = async path => (await fetch(root + path, { signal: AbortSignal.timeout(10000), redirect: 'error' })).json();
     const version = (await read('manifest.json')).zzz.latest;
@@ -107,7 +123,7 @@ if (process.argv.includes('--live')) {
 }
 for (const [g, type, n] of [
   ['gs', 'part', 309],
-  ['sr', 'part', 196]
+  ['sr', 'part', 200]
 ]) {
   const parts = [...all].filter(k => k.startsWith(g + '|' + type + '|'));
   if (process.env.MIAO_REFERENCE) {

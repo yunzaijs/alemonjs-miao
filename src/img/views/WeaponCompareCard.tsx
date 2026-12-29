@@ -13,11 +13,11 @@ export default function WeaponCompareCard({ data: d }: { data: Data }) {
     gap: 8
   };
 
-  const difference = (value: number) => {
-    if (!d.current) {
+  const difference = (value: number, baseline = d.current) => {
+    if (!baseline) {
       return '—';
     }
-    const delta = (value / d.current - 1) * 100;
+    const delta = (value / baseline - 1) * 100;
 
     if (delta !== 0 && Math.abs(delta) < 0.05) {
       return delta > 0 ? '+<0.1%' : '−<0.1%';
@@ -72,17 +72,25 @@ export default function WeaponCompareCard({ data: d }: { data: Data }) {
                 </div>
               </div>
               <span style={{ fontSize: 18, color: '#725c40' }}>{x.bonus}</span>
-              <b>
-                {x.one}
-                {x.five !== undefined && x.one !== x.five && <div style={{ fontSize: 16, color: '#946224' }}>精五 {x.five}</div>}
-              </b>
+              <b>{x.one}</b>
               <span style={{ color: x.one >= d.current ? '#287968' : '#a34c39' }}>{difference(x.one)}</span>
+              {x.refinements && (
+                <div style={{ gridColumn: '1 / -1', display: 'flex', padding: 10, borderRadius: 8, background: '#ebe2d3' }}>
+                  {x.refinements.map((value, i) => (
+                    <div key={i} style={{ flex: 1, textAlign: 'center', borderLeft: i ? '1px solid #d8cab3' : 'none' }}>
+                      <div style={{ fontSize: 16, color: '#765630' }}>精{'一二三四五'[i]}</div>
+                      <b>{value}</b>
+                      <div style={{ fontSize: 16, color: '#287968' }}>{i ? difference(value, x.one) : '基准'}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
           <div style={{ fontSize: 17, lineHeight: 1.65, color: '#786345', marginTop: 10 }}>
             ◆ 当前同名武器 按精一排序，变化相对当前装备。
             <br />
-            计入基础攻击、副属性和部分技能增伤。仅标出可计算且有变化的精五结果，未完整计入武器被动。
+            计入基础攻击、副属性和部分技能增伤。精炼分档相对同武器精一，仅展示有变化的技能，未完整计入武器被动。
           </div>
         </div>
       </Section>

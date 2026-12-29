@@ -12,7 +12,14 @@ function date(v: unknown): v is string {
   return Number.isFinite(t) && new Date(t).toISOString().slice(0, 19).replace('T', ' ') === v;
 }
 export function sameRecord(a: GachaItem, b: GachaItem) {
-  return a.time === b.time && a.rankType === b.rankType && a.name === b.name && a.itemType === b.itemType;
+  return (
+    a.gachaType === b.gachaType &&
+    (!a.itemId || !b.itemId || a.itemId === b.itemId) &&
+    a.time === b.time &&
+    a.rankType === b.rankType &&
+    a.name === b.name &&
+    a.itemType === b.itemType
+  );
 }
 // Accept the list exported by the helper, or the matching game section in a multi-game export.
 // Strip all non-record fields before anything can be persisted or displayed.
@@ -100,7 +107,7 @@ export function parseArchive(text: string, game: 'gs' | 'sr', uid: string, allow
     if (prev && !sameRecord(prev, item)) {
       return '同一记录 ID 存在冲突，整批未导入。';
     }
-    seen.set(pool + ':' + id, item);
+    seen.set(pool + ':' + id, prev?.itemId ? prev : item);
     (result[pool] ??= []).push(item);
   }
 

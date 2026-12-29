@@ -42,6 +42,7 @@ export default async (e: EventsEnum) => {
   }
   const data = {
     ...report,
+    middle: cinema && report.page === 2 ? artwork('zzz', 'cinema2', '#' + agent.data.id) : undefined,
     illustration: cinema
       ? artwork('zzz', report.page === 1 ? 'cinema1' : 'cinema3', '#' + agent.data.id)
       : artwork('zzz', 'button', ['basic', 'dodge', 'assist', 'special', 'chain', 'core'][report.page - 1]),

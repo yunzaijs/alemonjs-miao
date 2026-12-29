@@ -17,6 +17,32 @@ import { sendRows } from './libraryReply';
 export default async (e: EventsEnum) => {
   const event = createEvent({ event: e, selects: ['message.create', 'private.message.create', 'interaction.create', 'private.interaction.create'] });
   const text = e.MessageText.trim();
+
+  if (miaoRouteRules.growthGuide.test(text)) {
+    return sendRows(
+      event,
+      false,
+      [
+        [
+          ['角色', '/养成计算 刻晴'],
+          ['天赋', '/养成计算 胡桃 天赋 9 9 10'],
+          ['武器', '/养成计算 雾切 80']
+        ],
+        [
+          ['阶段', '/星铁绯英养成 60 60 到 80 80'],
+          ['材料', '/胡桃素材']
+        ]
+      ],
+      [
+        '角色养成 · 指令示例',
+        '/养成计算 刻晴 80  目标等级 80',
+        '/养成计算 胡桃 天赋 9 9 10  依次为普攻、战技、爆发',
+        '/养成计算 雾切 80  武器目标等级',
+        '/星铁绯英养成 60 60 到 80 80  前后分别为角色和光锥等级',
+        '/胡桃素材  查看材料清单，通用预算不扣个人库存'
+      ].join('\n')
+    );
+  }
   const input = miaoRouteRules.growthPrefix.test(text) ? growthRequest(text) : undefined;
 
   if (typeof input === 'string') {

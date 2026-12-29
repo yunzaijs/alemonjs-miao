@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseArchive } from '../lib/model/miao/gachaArchive.js';
+import { parseArchive, exportArchive } from '../lib/model/miao/gachaArchive.js';
 import { queryGacha } from '../lib/model/miao/gachaLog.js';
 import { miaoRouteRules } from '../lib/constants/mihoyo.js';
 const uid = '100000001',
@@ -67,7 +67,19 @@ test('离线合并保留授权，重复、切号、冲突和并发变更不覆�
     first.receipt.find(x => x.received),
     { name: '角色活动祈愿', received: 2, added: 1, total: 1 }
   );
+  const rich = { ...row, item_id: '10000046' };
+  const conflict = { ...row, item_id: '10000047' };
+  assert.equal(typeof parse({ uid, list: [rich, row, conflict] }), 'string');
+  const upgraded = await run([rich]);
+  assert.equal(upgraded.receipt.find(x => x.received).added, 0);
+  const [file] = exportArchive(upgraded.pools, 'gs', uid, [301], '1');
+  assert.match(file.name, /^UIGF4/);
+  assert.deepEqual(parse(JSON.parse(file.json))[301], upgraded.pools[301]);
   const saved = raw;
+  for (const bad of [conflict, { ...row, gacha_type: '301' }]) {
+    assert.match((await run([bad])).notice, /冲突/);
+    assert.equal(raw, saved);
+  }
   assert.equal((await run([row])).receipt.find(x => x.received).added, 0);
   const next = { ...row, id: '9' };
   assert.match((await run([next, { ...row, name: '其他' }])).notice, /冲突/);
@@ -75,7 +87,7 @@ test('离线合并保留授权，重复、切号、冲突和并发变更不覆�
   concurrent = true;
   assert.match((await run([next])).notice, /变化/);
   assert.equal(raw, saved);
-  assert.equal(write, 2);
+  assert.equal(write, 3);
   assert.equal(globalThis.fetch.mock.callCount(), 0);
 });
 test('兼容小助手指令，其他消息不接管', () => {

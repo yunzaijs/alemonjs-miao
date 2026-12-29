@@ -1,7 +1,33 @@
-import { artwork } from './materials.js';
+import { library } from './artworkKeys.js';
+import { artwork, installed } from './materials.js';
 import type { ArtGame } from './artworkKeys.js';
 import { catalog } from './wiki.js';
 
+const misses = new Map<string, number>();
+
+export function reportMissing(feature: string, game: ArtGame, type: string, name?: string, id?: string | number) {
+  if (!installed(library(game, type))) {
+    return;
+  }
+  const safe = String(name ?? '').trim();
+  const code = /^\d{1,7}$/.test(String(id)) ? String(id) : '';
+  const title = safe.length <= 48 && !/[:/\\\r\n@]|\d{8}/.test(safe) ? safe : '';
+
+  if (!title && !code) {
+    return;
+  }
+  const key = [feature, game, type, title, code].join('|');
+  const now = Date.now();
+
+  if (now - (misses.get(key) ?? 0) < 600000) {
+    return;
+  }
+  if (misses.size >= 256) {
+    misses.delete(misses.keys().next().value!);
+  }
+  misses.set(key, now);
+  globalThis.logger?.warn('[miao] 本地素材未命中', { feature, game, type, name: title, id: code });
+}
 const types: Record<string, [ArtGame, string]> = {
   gs: ['gs', 'face'],
   sr: ['sr', 'face'],
@@ -25,7 +51,7 @@ type Row = { setName?: string; pos?: number; name?: string; id?: string | number
 const extra = { wEngine: 45, disk: 46, zzzMaterial: 47, zzzMonster: 65, srMonster: 23, artifact: 218, srArtifact: 30 } as const;
 
 // 使用旧版 Mhy 时由喵喵先查对应目录，避免把未知的分类传给旧版。
-export function getArtworkLoader(mhy: object) {
+export function getArtworkLoader(mhy: object, feature = '素材加载') {
   const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
 
   return async (items: Row[], kind?: string) => {
@@ -47,7 +73,7 @@ export function getArtworkLoader(mhy: object) {
             continue;
           }
         }
-        for (const name of [row.name, row.full, row.full_name_mi18n, row.name_mi18n, row.id ? '#' + row.id : '']) {
+        for (const name of [row.id ? '#' + row.id : '', row.name, row.full, row.full_name_mi18n, row.name_mi18n]) {
           if (!name) {
             continue;
           }
@@ -60,6 +86,9 @@ export function getArtworkLoader(mhy: object) {
         }
       }
       if (!row.icon?.startsWith('data:image/')) {
+        if (route) {
+          reportMissing(feature, ...route, row.name, row.id);
+        }
         missing.push(row);
       }
     }

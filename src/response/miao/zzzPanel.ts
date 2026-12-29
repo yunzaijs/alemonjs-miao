@@ -1,4 +1,4 @@
-import { getArtworkLoader } from '@src/model/miao/artwork.js';
+import { reportMissing, getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, type EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
 import { artwork } from '@src/model/miao/materials.js';
@@ -57,7 +57,7 @@ export default async (e: EventsEnum) => {
   if (!source) {
     return hint(source === null ? '读取名单失败，请检查当前登录状态后重试。' : '请先私聊登录当前 UID 所属的米游社账号。');
   }
-  const prepare = getArtworkLoader(mhy);
+  const prepare = getArtworkLoader(mhy, '绝区零面板');
 
   if (batch) {
     const rows = await batchPanels(source, targets(batch.names)).catch(() => null);
@@ -106,7 +106,7 @@ export default async (e: EventsEnum) => {
   const hits = slicePage(dmg.result, Number(g.page), 6);
   const { page, pages } = panel ? hits : roster;
   const agents = (panel ? [panel] : roster.items).map(x => ({ ...x, icon: '' }));
-  const weapon = { name: panel?.weapon?.name, icon: '' };
+  const weapon = { id: panel?.weapon?.id, name: panel?.weapon?.name, icon: '' };
 
   if (typeof prepare === 'function') {
     await Promise.allSettled([prepare(agents, 'zzz'), ...(weapon.name ? [prepare([weapon], 'wEngine')] : [])]);
@@ -169,7 +169,17 @@ export default async (e: EventsEnum) => {
     pages,
     agents,
     panel,
-    diskIcons: Object.fromEntries((panel?.disks ?? []).map(x => [x.name, artwork('zzz', 'artifact', x.name)])),
+    diskIcons: Object.fromEntries(
+      (panel?.disks ?? []).map(x => {
+        const icon = (x.setId ? artwork('zzz', 'artifact', String(x.setId)) : undefined) ?? artwork('zzz', 'artifact', x.name);
+
+        if (!icon) {
+          reportMissing('绝区零面板', 'zzz', 'artifact', x.name, x.setId);
+        }
+
+        return [x.name, icon];
+      })
+    ),
     weaponIcon: weapon.icon,
     hits: hits.items,
     note: [

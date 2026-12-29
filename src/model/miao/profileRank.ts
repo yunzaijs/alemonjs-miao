@@ -241,3 +241,55 @@ export async function resetRank(guildId: string, charId: number | null): Promise
 
   return totalDeleted;
 }
+
+// 结算前再次验证所有权、榜单开关和原得分，避免覆盖撤回或新提交。
+const rescore = `
+local cfg=redis.call('GET',KEYS[4])
+if cfg and cjson.decode(cfg).status~=0 then return 0 end
+if redis.call('HGET',KEYS[3],'uid:'..ARGV[1])~=ARGV[2] or redis.call('HGET',KEYS[3],ARGV[2])~=ARGV[1] then return 0 end
+for i=1,2 do if redis.call('ZSCORE',KEYS[i],ARGV[1])~=ARGV[i+2] then return 0 end end
+for i=1,2 do redis.call('ZADD',KEYS[i],'XX',ARGV[i+4],ARGV[1]) end
+return 1`;
+
+export async function refreshBoard(guild: string, id: number, page: number, load: (uid: string) => Promise<ProfileAvatar | undefined>) {
+  const redis = getIoRedis();
+  const keys = ['mark', 'crit', 'owner'].map(type => rankKey(guild, type, id));
+  const owners = await redis.hgetall(keys[2]);
+  const uids = Object.keys(owners)
+    .filter(k => /^uid:\d{9,10}$/.test(k) && owners[owners[k]] === k.slice(4))
+    .sort()
+    .map(k => k.slice(4));
+  const pages = Math.max(1, Math.ceil(uids.length / 4));
+
+  if (page < 1 || page > pages || !Number.isInteger(page)) {
+    throw Error('page');
+  }
+  const batch = uids.slice((page - 1) * 4, page * 4);
+  const results = await Promise.allSettled(
+    batch.map(async uid => {
+      const old = await Promise.all([redis.zscore(keys[0], uid), redis.zscore(keys[1], uid)]);
+
+      if (old.some(v => v === null)) {
+        return false;
+      }
+      const a = await load(uid);
+
+      if (!a?.artifacts?.length || a.id !== id) {
+        return false;
+      }
+      const next = calcRankValues(a);
+
+      if (!Number.isFinite(next.mark) || !Number.isFinite(next.crit)) {
+        return false;
+      }
+
+      return (
+        Number(
+          await redis.eval(rescore, 4, ...keys, cfgKey(guild), uid, owners['uid:' + uid], String(old[0]), String(old[1]), Number(next.mark), Number(next.crit))
+        ) === 1
+      );
+    })
+  );
+
+  return { pages, count: batch.length, updated: results.filter(x => x.status === 'fulfilled' && x.value).length };
+}

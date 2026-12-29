@@ -3,6 +3,31 @@ import { getIoRedis } from '@alemonjs/db';
 import { fetchProfile, type ProfileAvatar } from './enka';
 type Game = 'gs' | 'sr';
 export type Scope = { Platform: string; BotId?: string; UserId: string };
+function equipment(a: ProfileAvatar) {
+  const w = a.weapon;
+  const stat = ({ key, name, value }: { key: string; name: string; value: string }) => ({ key, name, value });
+
+  return {
+    weapon: w && { name: w.name, level: w.level, affix: w.affix, rarity: w.rarity, promotion: w.promotion, stats: w.stats?.map(stat) },
+    artifacts: (a.artifacts ?? [])
+      .map(({ pos, setId, name, setName, rarity, level, mainKey, mainName, mainValue, subStats }) => ({
+        pos,
+        setId,
+        name,
+        setName,
+        rarity,
+        level,
+        mainKey,
+        mainName,
+        mainValue,
+        subStats: subStats.map(stat)
+      }))
+      .sort((x, y) => x.pos - y.pos),
+    combat: a.combat,
+    stats: a.stats?.map(x => ({ ...stat(x), base: x.base, plus: x.plus })),
+    talent: a.talent
+  };
+}
 function summary(a: ProfileAvatar, game: Game) {
   const c = a.combat ?? {};
   const ratio = (x: number) => (Number.isFinite(x) ? (100 * x).toFixed(1) + '%' : '—');
@@ -25,7 +50,7 @@ function summary(a: ProfileAvatar, game: Game) {
         .join(' ') || '—'
   };
 
-  return { id: a.id, name: a.name.slice(0, 25), rarity: a.rarity, stats };
+  return { id: a.id, name: a.name.slice(0, 25), rarity: a.rarity, stats, gear: equipment(a) };
 }
 type Summary = ReturnType<typeof summary>;
 type Version = { at: string; rows: Summary[] };
@@ -41,6 +66,10 @@ export function compareProfiles(now: Summary[], base?: Summary[]) {
           .filter(key => a.stats[key] !== old.stats[key])
           .map(key => [key, old.stats[key], a.stats[key]])
       : [];
+
+    if (old?.gear && a.gear && !changes.length && JSON.stringify(old.gear) !== JSON.stringify(a.gear)) {
+      changes.push(['配装或属性', '上一版', '已变化，查看备份配装']);
+    }
 
     return { ...a, status: !base ? '已备份' : !old ? '新展示' : changes.length ? '有变化' : '未变化', changes };
   });
@@ -109,7 +138,7 @@ export async function backup(scope: Scope, game: Game, op: string, getUid: () =>
     current = { at: profile.updateTime, rows };
     if (op === '备份面板') {
       if (JSON.stringify(rows) === JSON.stringify(base?.rows)) {
-        return '展示柜摘要未变化，已保留原备份及上一版。';
+        return '展示柜未变化，已保留原备份及上一版。';
       }
       next = JSON.stringify({ current, previous: base });
     }
@@ -125,6 +154,9 @@ export async function backup(scope: Scope, game: Game, op: string, getUid: () =>
     }
     next = '';
   }
+  if (next && Buffer.byteLength(next) > 1024 * 1024) {
+    return '备份超过 1 MB，原备份已保留。';
+  }
   if ((await getUid()) !== uid) {
     return '当前 UID 已切换，请重新操作。';
   }
@@ -137,8 +169,14 @@ export async function backup(scope: Scope, game: Game, op: string, getUid: () =>
   if (!current) {
     return '备份异常。';
   }
-  const all = compareProfiles(current.rows, base?.rows);
-  const pages = Math.ceil(all.length / 4);
+  const detail = op === '备份配装';
+
+  if (detail && !current.rows.every(x => x.gear)) {
+    return '旧版仅有摘要，请先重新备份面板。';
+  }
+  const all = compareProfiles(current.rows, detail ? undefined : base?.rows);
+  const size = detail ? 1 : 4;
+  const pages = Math.ceil(all.length / size);
 
   if (page < 1 || page > pages) {
     return '页码超出范围，共 ' + pages + ' 页。';
@@ -154,7 +192,7 @@ export async function backup(scope: Scope, game: Game, op: string, getUid: () =>
     changed: all.filter(a => !['未变化', '已备份'].includes(a.status)).length,
     page,
     pages,
-    rows: all.slice((page - 1) * 4, page * 4)
+    rows: all.slice((page - 1) * size, page * size)
   };
 }
 export type BackupReport = Extract<Awaited<ReturnType<typeof backup>>, { rows: unknown[] }>;

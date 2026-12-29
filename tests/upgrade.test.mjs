@@ -105,5 +105,63 @@ test('剧诗每月规则区分元素、特邀和开幕，保留不足等级角�
     ['开幕', '元素', '特邀']
   );
   assert.equal(actors.allowed, '火 · 水 · 岩');
-  assert.ok(rules.theaterStage.test('/原神202612剧诗练度统计 第2页'));
+  assert.ok(rules.theaterStage.test('/原神202612剧诗阵容分析 第2页'));
+});
+
+test('私聊存档附件限制来源、体积和格式，兼容 UTF-8 BOM', async t => {
+  const { readArchiveFile } = await import('../lib/model/miao/attachment.js');
+  const file = { Type: 'file', FileName: 'export.JSON', Url: 'https://cdn.discordapp.com/attachments/file' };
+  const fetcher = t.mock.method(globalThis, 'fetch', async (_, o) => {
+    assert.equal(o.redirect, 'error');
+    return new Response('\uFEFF{"list":[]}');
+  });
+  for (const bad of [
+    [],
+    [file, file],
+    [{ ...file, FileSize: 2097153 }],
+    [{ ...file, Url: 'http://localhost/a' }],
+    [{ ...file, Url: 'https://cdn.discordapp.com.invalid/a' }]
+  ])
+    await assert.rejects(readArchiveFile(bad));
+  assert.equal(fetcher.mock.callCount(), 0);
+  assert.equal(await readArchiveFile([file]), '{"list":[]}');
+  fetcher.mock.mockImplementation(async () => new Response('['.repeat(2097153)));
+  await assert.rejects(readArchiveFile([file]));
+});
+
+test('模拟与期望共用五星保底，命定值在切换或跨期时归零，连续模拟不会读写抽卡记录', async () => {
+  const { simulate, banner } = await import('../lib/model/miao/trialPull.js');
+  const b = banner('gs', 'gear', Date.parse('2026-12-29'));
+  const first = simulate(b, undefined, '定轨', b.five[0]);
+  const miss = simulate(b, { ...first.state, pity: 79 }, '单抽', '', () => 0.95);
+  assert.equal(miss.state.fate, true);
+  assert.equal(miss.draws[0].star, 5);
+  assert.equal(simulate(b, miss.state, '定轨', b.five[1]).state.fate, false);
+  assert.equal(simulate({ ...b, key: 'new' }, miss.state, '记录').state.fate, false);
+  assert.equal(simulate(b, miss.state, '取消定轨').state.fate, false);
+  const hit = simulate(b, miss.state, '单抽', '', () => 0);
+  assert.equal(hit.draws[0].name, b.five[0]);
+  assert.equal(hit.state.fate, false);
+  assert.equal(simulate(b, hit.state, '十连').state.total, 12);
+  assert.equal(miss.state.total, 1);
+  assert.match('/喵喵星铁模拟光锥十连', rules.trialPull);
+});
+test('地图单项失效不影响其他区域，有过期与容量上限', async () => {
+  const { saveMap, mapEntry, clearMap } = await import('../lib/model/miao/mapCache.js');
+  for (let i = 0; i <= 64; i++) saveMap(String(i), Buffer.from('image'), 10);
+  assert.equal(mapEntry('0', 11), undefined);
+  assert.equal(clearMap('1'), true);
+  assert.ok(mapEntry('2', 11));
+  assert.equal(mapEntry('2', 10 + 21600000), undefined);
+  assert.match('/喵喵确认清理地图缓存 甜甜花', rules.mapManage);
+  assert.match('/喵喵养成帮助', rules.growthGuide);
+  assert.match('/喵喵重载星铁面板', rules.reload);
+  assert.match('/原神胡桃刷新排名第2页', rules.rankList);
+});
+test('料理数量、模糊菜名和摹本页码', async () => {
+  const { cook } = await import('../lib/model/miao/recipe.js');
+  assert.equal(cook('甜甜花酿鸡', 3).items[0].num, 6);
+  assert.match(cook('甜甜花酿', 1), /完整菜名/);
+  assert.match('/喵喵摹本预算 123456789012 第2页', rules.recipe);
+  assert.doesNotMatch('/喵喵家具预算 361122 0', rules.recipe);
 });

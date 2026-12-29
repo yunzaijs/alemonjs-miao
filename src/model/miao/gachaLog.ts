@@ -310,6 +310,9 @@ export async function queryGacha(userId: string, uid: string, game: Game, access
           if (!sameRecord(old, item)) {
             return { pools, notice: '历史记录与已有存档冲突，整批未导入。' };
           }
+          if (!old.itemId && item.itemId) {
+            merged.set(item.id, { ...old, itemId: item.itemId });
+          }
           continue;
         }
         if (!merged.has(item.id)) {

@@ -6,9 +6,9 @@ export type AgentRow = { id: string; name: string; full: string; level: string; 
 type Stat = { rolls?: number; id?: string; base?: string; name: string; value: string };
 export type Panel = AgentRow & {
   properties: Stat[];
-  weapon: { name: string; level: string; star: string; stats: Stat[] } | null;
+  weapon: { id?: number; name: string; level: string; star: string; stats: Stat[] } | null;
   skills: { type: string; level: string }[];
-  disks: { rarity?: string; name: string; slot: string; level: string; main: Stat[]; subs: Stat[] }[];
+  disks: { setId?: number; rarity?: string; name: string; slot: string; level: string; main: Stat[]; subs: Stat[] }[];
 };
 export type PanelSource = { rows: AgentRow[]; current: () => Promise<boolean>; detail: (id: string) => Promise<Panel> };
 export function resolveAgent(rows: AgentRow[], name: string) {

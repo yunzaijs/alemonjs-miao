@@ -95,13 +95,7 @@ export function simulateGear(game: Game, avatars: ProfileAvatar[], target: strin
   return calculateGear(game, actor, selected, candidate, enemy);
 }
 
-export function calculateGear(
-  game: Game,
-  actor: ProfileAvatar,
-  selected: Map<number, ProfileAvatar>,
-  candidate?: ProfileAvatar['weapon'],
-  enemy = defaultEnemy
-) {
+function prepareGear(game: Game, actor: ProfileAvatar, selected: Map<number, ProfileAvatar>, candidate?: ProfileAvatar['weapon']) {
   const old = actor.combat;
 
   if (!old) {
@@ -228,6 +222,61 @@ export function calculateGear(
 
     metrics.push({ name: name ?? key, before: fmt(before), after: fmt(combat[key]), delta: (n > 0 ? '+' : '') + fmt(n) });
   }
+
+  return { after, swaps, metrics, weapon };
+}
+
+export function coneRanks(actor: ProfileAvatar, current: import('./damage.js').DamageReport, evaluate: (a: ProfileAvatar) => ReturnType<typeof damage>) {
+  const w = actor.weapon;
+
+  if (!w || !current.coneMode || current.game !== 'sr' || !current.rows.length) {
+    return [];
+  }
+  const reports: (typeof current)[] = [];
+
+  for (let affix = 1; affix <= 5; affix++) {
+    if (affix === w.affix) {
+      reports.push(current);
+      continue;
+    }
+    const gear = prepareGear('sr', actor, new Map(), { ...w, affix });
+
+    if (typeof gear === 'string') {
+      return [];
+    }
+    const next = evaluate(gear.after);
+
+    if (typeof next === 'string' || !next.coneMode) {
+      return [];
+    }
+    reports.push(next);
+  }
+
+  return current.rows.flatMap((row, i) => {
+    const values = reports.map(r => r.rows[i]);
+
+    if (values.some(x => !x || x.title !== row.title || x.slot !== row.slot || !Number.isFinite(x.expected))) {
+      return [];
+    }
+    const hits = values.map(x => x.expected);
+
+    return new Set(hits).size > 1 ? [{ title: row.title, index: i + 1, hits }] : [];
+  });
+}
+
+export function calculateGear(
+  game: Game,
+  actor: ProfileAvatar,
+  selected: Map<number, ProfileAvatar>,
+  candidate?: ProfileAvatar['weapon'],
+  enemy = defaultEnemy
+) {
+  const prepared = prepareGear(game, actor, selected, candidate);
+
+  if (typeof prepared === 'string') {
+    return prepared;
+  }
+  const { after, swaps, metrics, weapon } = prepared;
   const first = damage(game, actor, '', '', [], enemy),
     last = damage(game, after, '', '', [], enemy);
   const hits =

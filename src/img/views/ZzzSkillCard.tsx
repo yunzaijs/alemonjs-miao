@@ -1,7 +1,11 @@
 import React from 'react';
 import { Page, Section } from './CardKit';
 import type { skillPage } from '@src/model/miao/zzzSkill';
-export default function ZzzSkillCard({ data: d }: { data: ReturnType<typeof skillPage> & { version: string; icon: string; illustration?: string } }) {
+export default function ZzzSkillCard({
+  data: d
+}: {
+  data: ReturnType<typeof skillPage> & { version: string; icon: string; middle?: string; illustration?: string };
+}) {
   return (
     <Page
       game='zzz'
@@ -17,6 +21,7 @@ export default function ZzzSkillCard({ data: d }: { data: ReturnType<typeof skil
       footer={d.cinema ? '意象影画 · 资料仅供参考' : '技能等级可指定 · 未计入个人装备及队伍加成'}
     >
       <Section title={d.cinema ? '意象影画' : d.section} extra={d.cinema ? (d.page === 1 ? '01 — 03' : '04 — 06') : d.level}>
+        {d.middle && <img src={d.middle} style={{ display: 'block', width: '100%', maxHeight: 230, objectFit: 'contain', margin: '0 auto 10px' }} />}
         {d.illustration && (
           <img
             src={d.illustration}

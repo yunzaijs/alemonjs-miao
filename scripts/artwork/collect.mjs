@@ -1,3 +1,4 @@
+import { supplements } from './supplements.mjs';
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -134,6 +135,7 @@ for (const [id, row] of need) {
   if (!existsSync(file)) writeFileSync(file, execFileSync('git', ['show', 'materials:' + row.legacy]));
   add(row.game, row.type, row.name, file, row.detail);
 }
+await supplements(cache, add);
 const missing = [...need].filter(([id, row]) => !entries.has(id)).map(([id]) => id);
 const wikiMiss = [...expected].filter(k => !entries.has(k));
 const summary = {};

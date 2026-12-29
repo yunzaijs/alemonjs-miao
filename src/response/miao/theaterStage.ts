@@ -18,7 +18,7 @@ export default async (e: EventsEnum) => {
   }
   const buttons: [string, string][] = [];
 
-  if (e.MessageText.includes('练度统计')) {
+  if (e.MessageText.includes('阵容分析')) {
     const userId = event.UserId;
     const response = await mhy.queryMihoyoApi({ game: 'gs', userId, api: 'character', body: {} });
 
@@ -28,7 +28,7 @@ export default async (e: EventsEnum) => {
     const page = Number(miaoRouteRules.theaterStage.exec(e.MessageText)?.groups?.page ?? 1);
     const data = eligibleActors(d, cardAvatars('gs', response.data), page);
     const nav: [string, string][] = [];
-    const base = '/原神' + d.month + '剧诗练度统计 第';
+    const base = '/原神' + d.month + '剧诗阵容分析 第';
 
     if (data.page > 1) {
       nav.push(['上页', base + (data.page - 1) + '页']);
@@ -57,7 +57,7 @@ export default async (e: EventsEnum) => {
       d.month + ' · 达标 ' + data.ready + '/' + data.total + '\n' + data.items.map(a => a.name + ' Lv.' + a.level).join('、')
     );
   }
-  buttons.push(['练度', '/原神' + d.month + '剧诗练度统计']);
+  buttons.push(['练度', '/原神' + d.month + '剧诗阵容分析']);
   if (d.previous) {
     buttons.push(['上期', '/原神' + d.previous + '剧诗舞台']);
   }

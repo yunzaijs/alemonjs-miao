@@ -6,11 +6,13 @@ import type { ProfileAvatar } from '@src/model/miao/enka';
 const pct = (n: number) => (n * 100).toFixed(1) + '%';
 
 export default function DamageCard({
-  data: { uid, avatar: a, report: d, snapshot, inspection: detail, comparison, aidView }
+  data: { uid, avatar: a, report: d, snapshot, inspection: detail, comparison, aidView, ranks, gains }
 }: {
   data: {
     uid: string;
     aidView?: boolean;
+    gains?: ReturnType<typeof import('@src/model/miao/rankGains').rankGains>;
+    ranks?: ReturnType<typeof import('@src/model/miao/gearChange').coneRanks>;
     snapshot?: string;
     inspection?: DamageInspection;
     comparison?: VersionComparison;
@@ -422,6 +424,57 @@ export default function DamageCard({
                 <b style={{ fontSize: 26, color: gold }}>{effect.value}</b>
               </div>
             ))}
+          </div>
+        </Section>
+      )}
+      {!!gains?.length && (
+        <Section title={rail ? '星魂效果 · 固定技能等级' : '命座加级 · 仅天赋等级'} extra='期望伤害'>
+          <div style={panel}>
+            {gains.map(r => (
+              <div key={r.index} style={{ padding: '12px 0' }}>
+                <b>{r.title}</b>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(' + r.levels.length + ',1fr)', marginTop: 8 }}>
+                  {r.hits.map((v, i) => (
+                    <div key={i} style={{ textAlign: 'center', background: i % 2 ? '#fff' : '#eee3ce', padding: '8px 0', fontSize: 17 }}>
+                      <div>
+                        {r.levels[i]}
+                        {rail ? '魂' : '命'}
+                      </div>
+                      <b>{v ?? '—'}</b>
+                      <div style={{ fontSize: 15, color: '#75592e' }}>
+                        {v === null || !r.hits[0] ? '—' : !i ? '基准' : ((v / r.hits[0] - 1) * 100).toFixed(1) + '%'}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div style={{ fontSize: 17, paddingBottom: 10 }}>
+              {rail
+                ? '固定当前面板与技能等级，仅比较已建模的星魂效果。横线表示该条件不可比。'
+                : '以展示柜基础天赋为准，只模拟三命、五命的等级提升，不含其他命座效果。'}
+            </div>
+          </div>
+        </Section>
+      )}
+      {!!ranks?.length && (
+        <Section title='光锥叠影 · 期望伤害' extra={'当前叠影 ' + a.weapon?.affix}>
+          <div style={panel}>
+            {ranks.map(r => (
+              <div key={r.index} style={{ padding: '12px 0' }}>
+                <b>{r.title}</b>
+                <div style={{ display: 'flex', marginTop: 8 }}>
+                  {r.hits.map((hit, i) => (
+                    <div key={i} style={{ flex: 1, textAlign: 'center', padding: '8px 0', background: i + 1 === a.weapon?.affix ? '#efdfbd' : '#fff' }}>
+                      <div style={{ fontSize: 17 }}>叠{'一二三四五'[i]}</div>
+                      <b style={{ fontSize: 21 }}>{hit}</b>
+                      <div style={{ fontSize: 16, color: '#735727' }}>{!i ? '基准' : r.hits[0] ? ((hit / r.hits[0] - 1) * 100).toFixed(1) + '%' : '—'}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div style={{ fontSize: 17, paddingBottom: 10 }}>同等级光锥，增幅相对叠一。仅列当前条件下期望伤害有变化的技能。</div>
           </div>
         </Section>
       )}

@@ -116,6 +116,7 @@ export function convertEnka(a: RawAgent, d: Dict): Panel {
       throw Error('音擎资料缺失');
     }
     weapon = {
+      id: w.Id,
       name: zh[item.ItemName] || String(w.Id),
       level: String(lv),
       star: String(num(w.UpgradeLevel ?? 1, 5)),
@@ -159,6 +160,7 @@ export function convertEnka(a: RawAgent, d: Dict): Panel {
       slot: String(slot),
       rarity: String(item.Rarity),
       level: String(lv),
+      setId: item.SuitId,
       name: zh[suit.Name] || String(item.SuitId),
       main: main.map(p => stat(p, 1 + scale * lv)),
       subs: (e.RandomPropertyList ?? []).map(p => ({ ...stat(p, num(p.PropertyLevel ?? 1, 6)), rolls: p.PropertyLevel ?? 1 }))

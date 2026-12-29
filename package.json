@@ -25,6 +25,7 @@
     "artwork:build": "node --import tsx scripts/artwork/sync.mjs",
     "test:rank": "yarn build && node --test tests/rank.integration.mjs",
     "panel:convert": "yarn build && node scripts/convert-panel.mjs",
+    "wiki:stories": "node scripts/sync-stories.mjs",
     "wiki:sync": "node scripts/sync-books.mjs",
     "app": "node index.js",
     "app:local": "node --import ./scripts/local-mhy.mjs index.js",

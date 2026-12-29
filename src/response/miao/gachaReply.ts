@@ -58,7 +58,7 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
   const text = e.MessageText ?? '';
   const sync = miaoRouteRules.gachaSync.exec(text)?.groups;
   const payload = sync?.payload ?? text;
-  const archive = sync?.payload && (payload.startsWith('[') || payload.startsWith('{')) ? payload : undefined;
+  let archive = sync?.payload && (payload.startsWith('[') || payload.startsWith('{')) ? payload : undefined;
   const importing = /^https?:/i.test(payload);
 
   if (importing || archive) {
@@ -89,7 +89,7 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
       [
         guide,
         '1. 先绑定对应 UID，仅在私聊操作。',
-        '2. ' + base + '校验抽卡记录 后粘贴 JSON，核对新增、重复数量。',
+        '2. ' + base + '校验抽卡记录 后附 JSON 文件或粘贴文本，核对新增、重复数量。',
         '3. ' + base + '导入抽卡记录 后粘贴同一份 JSON。每批最多 5000 条、2 MB，平台可能有更短的消息限制。',
         '4. ' + base + '全量同步抽卡记录 仅补齐官方仍可查询的记录。'
       ].join('\n')
@@ -170,8 +170,22 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
   const preview = command.includes('校验');
   const full = command.includes('全量同步');
 
+  const files = 'MessageMedia' in event ? event.MessageMedia : undefined;
+
+  if (sync && files?.length && (preview || command.includes('导入'))) {
+    if (event.name !== 'private.message.create' || sync.payload) {
+      return hint('请在私聊只附带一个 JSON 文件。');
+    }
+    try {
+      const { readArchiveFile } = await import('@src/model/miao/attachment');
+
+      archive = await readArchiveFile(files);
+    } catch {
+      return hint('无法读取附件，请在私聊附带一个 2 MB 以内的 JSON 文件，或直接粘贴 JSON 文本。');
+    }
+  }
   if (preview && !archive) {
-    return hint('请在校验指令后附带 JSON 文本。');
+    return hint('请在校验指令后附带 JSON 文件或文本。');
   }
   if (full && archive) {
     return hint('全量同步仅使用官方链接，请用导入指令合并历史 JSON。');

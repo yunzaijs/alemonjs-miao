@@ -1,3 +1,4 @@
+import { mapEntry, loadMap, clearMap } from '@src/model/miao/mapCache';
 import { libraryReply } from './libraryReply';
 /**
  * 地图资源查询 — 查询原神大地图资源位置
@@ -42,7 +43,8 @@ export default async (e: EventsEnum) => {
 
   const text = e.MessageText;
 
-  const query = parseMapQuery(text);
+  const manage = miaoRouteRules.mapManage.exec(text);
+  const query = manage ? { name: manage[2], refresh: false } : parseMapQuery(text);
 
   const urlMap = 'https://act.mihoyo.com/ys/app/interactive-map/index.html';
   const buttons: [string, string][] = [
@@ -63,22 +65,36 @@ export default async (e: EventsEnum) => {
 
   const url = `https://map.minigg.cn/map/get_map?resource_name=${encodeURIComponent(resource)}&is_cluster=false${mapParam}`;
 
+  const cached = mapEntry(url);
+
+  if (manage) {
+    if (!event.IsMaster) {
+      return libraryReply(event, false, buttons, '地图缓存仅限机器人主人管理。');
+    }
+    if (!cached) {
+      return libraryReply(event, false, buttons, '当前实例无该资源缓存。');
+    }
+    if (manage[1] === '确认清理') {
+      clearMap(url);
+
+      return libraryReply(event, false, buttons, '已清理「' + query.name + '」的单张地图。');
+    }
+    const msg = '当前实例 · ' + query.name + ' · 1 张地图 · ' + Math.ceil(cached.length / 1024) + ' KB';
+
+    return libraryReply(event, false, manage[1] === '清理' ? [['确认清理', '/喵喵确认清理地图缓存 ' + query.name]] : buttons, msg);
+  }
+  if (cached && !query.refresh) {
+    return libraryReply(event, Promise.resolve(cached), buttons, urlMap);
+  }
   try {
-    const res = await fetch(url, { method: 'get', signal: AbortSignal.timeout(15000) });
-    const contentType = res.headers.get('content-type') ?? '';
-
-    if (!res.ok || !/^image\/(png|jpeg|webp|gif)(;|$)/i.test(contentType)) {
-      throw new Error('地图接口未返回有效图片');
-    }
-    // 返回图片数据
-    const buffer = Buffer.from(await res.arrayBuffer());
-
-    if (!buffer.length) {
-      throw new Error('地图图片为空');
-    }
+    const buffer = await loadMap(url);
 
     return libraryReply(event, Promise.resolve(buffer), buttons, '在原神官方地图搜索「' + resource + '」 ' + urlMap);
   } catch {
+    if (cached) {
+      return libraryReply(event, Promise.resolve(cached), buttons, urlMap);
+    }
+
     return libraryReply(
       event,
       renderComponentIsHtmlToBuffer(MapGuideCard, { resource: resource.slice(0, 40), users: await reportArt(mapUsers(resource)) }),

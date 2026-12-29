@@ -41,3 +41,22 @@ test('晋阶前后、常驻攻击、固定攻击与百分比遗器使用换装�
   const unknown = { ...actor, weapon: { name: '于夜色中', affix: 1, level: 70 } };
   assert.match(simulateGear('sr', [unknown], '希儿', '星海巡航'), /晋阶/);
 });
+
+import { coneRanks } from '../lib/model/miao/gearChange.js';
+import { damage } from '../lib/model/miao/damage.js';
+test('希儿叠影逐档重算常驻暴击和速度被动，保留当前档和原面板', () => {
+  const a = { ...actor, combat: { ...actor.combat, spd: 160, crit_rate: 0.77 }, weapon: { ...actor.weapon, affix: 3 } };
+  const raw = JSON.stringify(a);
+  const calc = x => damage('sr', x, '光锥');
+  const base = calc(a);
+  assert.notEqual(typeof base, 'string', String(base));
+  const rows = coneRanks(a, base, calc);
+  assert.ok(rows.length >= 3);
+  for (let i = 0; i < 5; i++) {
+    const manual = calc({ ...a, combat: { ...a.combat, crit_rate: 0.71 + i * 0.03 }, weapon: { ...a.weapon, affix: i + 1 } });
+    for (const row of rows) assert.equal(row.hits[i], manual.rows[row.index - 1].expected);
+  }
+  assert.deepEqual(coneRanks(a, damage('sr', a), calc), []);
+  assert.deepEqual(coneRanks(a, base, () => '缺少属性'), []);
+  assert.equal(JSON.stringify(a), raw);
+});

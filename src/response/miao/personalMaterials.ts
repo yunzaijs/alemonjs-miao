@@ -23,7 +23,13 @@ export default async (e: EventsEnum) => {
       s
     );
 
-  if (typeof schedule !== 'function') {
+  const own = text.includes('本人面板');
+  const update = text.includes('更新本人面板');
+
+  if (own && !event.name.startsWith('private.')) {
+    return fail('本人面板仅限私聊查看。');
+  }
+  if (!own && typeof schedule !== 'function') {
     return fail('请更新米哈游插件以读取秘境日程。');
   }
   const userId = event.UserId;
@@ -32,7 +38,17 @@ export default async (e: EventsEnum) => {
   if (!uid) {
     return fail('请先私聊机器人扫码登录并绑定原神角色。');
   }
-  const reply = await mhy.queryMihoyoApi({ userId, game: 'gs', api: 'character', body: {} });
+  const refresh = Reflect.get(mhy, 'refreshOwnCharacters');
+
+  if (own && typeof refresh !== 'function') {
+    return fail('请先更新米哈游插件。');
+  }
+  const fresh = own ? await refresh(userId, '', update) : undefined;
+
+  if (own && !fresh?.list) {
+    return fail(fresh?.message ?? '未取得本人面板。');
+  }
+  const reply = fresh ? { success: true, uid: fresh.uid, data: fresh.roster } : await mhy.queryMihoyoApi({ userId, game: 'gs', api: 'character', body: {} });
 
   if (!reply.success) {
     return fail(reply.message ?? '角色列表暂不可用。');
@@ -42,22 +58,24 @@ export default async (e: EventsEnum) => {
   if (!roster.length) {
     return fail('暂未获取到角色，请检查登录状态。');
   }
-  if (text.includes('天赋分布')) {
+  if (own || text.includes('天赋分布')) {
     const filtered = /今日|明日/.test(text);
-    const base = '/喵喵' + (filtered ? day : '') + '天赋分布';
+    const base = own ? '/喵喵本人面板' : '/喵喵' + (filtered ? day : '') + '天赋分布';
     const characterIds = roster.map(a => a.id).filter(id => Number.isSafeInteger(id) && id > 0);
 
     if (!characterIds.length || (reply.uid && reply.uid !== uid)) {
       return fail('无法确认角色列表，请刷新后重试。');
     }
-    const detail = await mhy.queryMihoyoApi({ userId, game: 'gs', api: 'characterDetail', body: { character_ids: characterIds } });
+    const detail = fresh
+      ? { success: true, uid: fresh.uid, fetchedAt: fresh.at, data: { list: fresh.list } }
+      : await mhy.queryMihoyoApi({ userId, game: 'gs', api: 'characterDetail', body: { character_ids: characterIds } });
 
     if (!detail.success) {
       return fail(detail.message ?? '暂时无法获取天赋数据。');
     }
     const list = detail.data?.list;
     const data = talentReport(roster, Array.isArray(list) ? list : [], filtered ? schedule(day) : undefined, Number(text.match(/第(\d+)页/)?.[1] ?? 1));
-    const prepare = getArtworkLoader(mhy);
+    const prepare = getArtworkLoader(mhy, '个人秘境');
 
     if (prepare) {
       await prepare(
@@ -73,7 +91,9 @@ export default async (e: EventsEnum) => {
     if (data.page < data.pages) {
       nav.push(['下一页', base + ' 第' + (data.page + 1) + '页']);
     }
-    const image = await renderComponentIsHtmlToBuffer(TalentReport, { data: { ...data, day: filtered ? day : '' } }).catch(() => false);
+    const at =
+      'fetchedAt' in detail && typeof detail.fetchedAt === 'number' ? new Date(detail.fetchedAt + 28800000).toISOString().slice(5, 16).replace('T', ' ') : '';
+    const image = await renderComponentIsHtmlToBuffer(TalentReport, { data: { ...data, own, at, day: filtered ? day : '' } }).catch(() => false);
 
     if ((detail.uid && detail.uid !== uid) || (await mhy.getUserMainUid(userId, 'gs')) !== uid) {
       return fail('当前角色已切换，请重新查询。');
@@ -83,18 +103,23 @@ export default async (e: EventsEnum) => {
       event,
       image ? Promise.resolve(image) : false,
       [
-        [
-          ['全部', '/喵喵天赋分布'],
-          ['今日', '/喵喵今日天赋分布'],
-          ['明日', '/喵喵明日天赋分布']
-        ],
+        own
+          ? [
+              ['刷新', '/喵喵更新本人面板'],
+              ['天赋', '/喵喵天赋分布']
+            ]
+          : [
+              ['全部', '/喵喵天赋分布'],
+              ['今日', '/喵喵今日天赋分布'],
+              ['明日', '/喵喵明日天赋分布']
+            ],
         nav
       ],
       data.items.map(a => a.name + ' ' + a.levels.map(n => n ?? '—').join('/')).join('\n') || '未匹配到对应角色。'
     );
   }
   const data = personalMaterials(schedule(day) as Schedule, roster, Number(text.match(/第(\d+)页/)?.[1] ?? 1));
-  const prepare = getArtworkLoader(mhy);
+  const prepare = getArtworkLoader(mhy, '个人秘境');
 
   if (typeof prepare === 'function') {
     await Promise.allSettled([
