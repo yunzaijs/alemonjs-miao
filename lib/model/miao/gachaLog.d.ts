@@ -1,4 +1,5 @@
 export interface GachaItem {
+    itemId?: string;
     id: string;
     name: string;
     itemType: string;
@@ -21,6 +22,8 @@ export type ImportRow = {
     total: number;
 };
 export type SyncOptions = {
+    preview?: boolean;
+    full?: boolean;
     archive?: string;
     reader?: GachaReader;
     local?: boolean;
@@ -48,9 +51,7 @@ export declare function queryGacha(userId: string, uid: string, game: Game, acce
     notice: string;
     receipt?: undefined;
 } | {
-    pools: {
-        [x: number]: GachaItem[];
-    };
+    pools: Pools;
     receipt: ImportRow[];
     notice: string;
 }>;

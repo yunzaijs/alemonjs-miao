@@ -49,10 +49,15 @@
 
 ### 配置 GitHub 镜像
 
-在机器人使用的 AlemonJS YAML 配置中，按优先级填写支持 Git Smart HTTP 的 HTTPS 代理前缀。以下域名是示例，请替换为可用的服务。未配置时直连 GitHub。
+默认启用加速，无需配置。先用匹配清单的离线包，再按顺序尝试自定义镜像。仍需下载时，并发探测 gh-proxy.com、gh-proxy.org、ghproxy.net，按读取 Git 分支列表的耗时从短到长尝试，最后直连 GitHub。测速结果缓存两分钟。网络探测只请求公开仓库，镜像可以看到请求方 IP 和仓库地址。
+
+下载气泡显示包序号、来源、已接收的 Git 数据量和平均传输速度。长任务最多追加两条进度消息，结果中保留各包下载统计。传输量包含 Git 协议数据，和安装后图片大小有差异。清单仍从官方渠道获取或使用内置版本，图片通过 SHA-256 校验后才启用。
+
+可在 AlemonJS YAML 配置中设置自定义镜像。下方示例关闭了内置镜像，保留自定义镜像和 GitHub 直连。仅需直连时同时移除 `githubMirrors`。
 
 ```yaml
 alemonjs-miao:
+  autoGithubMirrors: false
   githubMirrors:
     - https://mirror-a.example.org
     - https://mirror-b.example.org/proxy/

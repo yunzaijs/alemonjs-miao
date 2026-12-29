@@ -25,6 +25,7 @@ export declare function frequencyReport(pools: Record<number, GachaItem[]>, text
         partial: boolean | undefined;
         gap: number;
         grade: string;
+        itemId?: string;
         id: string;
         name: string;
         itemType: string;

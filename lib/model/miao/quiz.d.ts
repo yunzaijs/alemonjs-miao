@@ -1,3 +1,4 @@
+import { loadVoices } from './voice';
 import { type Puzzle } from './birthdayQuiz';
 import { type IntelView } from './intel';
 import { type QuizRankData } from './quizRank';
@@ -20,11 +21,12 @@ export interface Session {
     };
 }
 type Prompt = {
+    audio?: string;
     puzzle?: Puzzle;
     portrait?: string;
     hints?: string[];
     filter?: string;
-    kind: Kind;
+    kind: Kind | 'audio';
     clue: string;
     solution: string;
     hint: string;
@@ -33,6 +35,7 @@ type Prompt = {
 };
 export declare const rules: string[];
 export type QuizView = {
+    audio?: string;
     game: Game;
     puzzle?: Puzzle;
     portrait?: string;
@@ -72,5 +75,5 @@ export declare function question(game: Game, mode: string, filter?: string, role
     lines: string[];
     stats: string[];
 }[]): Prompt | undefined;
-export declare function quiz(e: Session, text: string): Promise<QuizView | string>;
+export declare function quiz(e: Session, text: string, source?: typeof loadVoices): Promise<QuizView | string>;
 export {};

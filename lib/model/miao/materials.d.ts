@@ -1,3 +1,4 @@
+import { type ReportTransfer } from './materialMirrors.js';
 import { type ArtGame } from './artworkKeys.js';
 export declare const packs: {
     gs: {
@@ -148,7 +149,11 @@ export declare function sources(mirrors: unknown): string[];
 export declare function checkMaterials(key: Pack): Promise<string>;
 export declare function bundled(key: Pack): Manifest | undefined;
 export declare function materialFailure(error: unknown): string;
-export declare function installMaterials(key: Pack, mirrors?: unknown, update?: boolean, repair?: boolean): Promise<string>;
+type DownloadOptions = {
+    automatic?: boolean;
+    report?: ReportTransfer;
+};
+export declare function installMaterials(key: Pack, mirrors?: unknown, update?: boolean, repair?: boolean, options?: DownloadOptions): Promise<string>;
 export declare function uninstallMaterials(key: Pack): Promise<string>;
 export declare function materialSelection(action?: string, arg?: string): Pack[];
 export {};

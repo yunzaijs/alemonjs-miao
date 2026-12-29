@@ -2,7 +2,7 @@
 
 # 养成计算与材料缺口
 
-使用 `/我的今日素材` 或 `/我的明日素材` 查看适用于自己原神角色的天赋书、已装备且未满级武器的突破材料。秘境按国服凌晨四点换日。卡片按材料系列汇总，不代表实际库存缺口。公共日程仍由米哈游助手的 `/原神今日素材` 提供。
+使用 `/喵喵我的今日素材` 或 `/喵喵我的明日素材` 查看适用于自己原神角色的天赋书、已装备且未满级武器的突破材料。秘境按国服凌晨四点换日。卡片按材料系列汇总，不代表实际库存缺口。公共日程仍由米哈游助手的 `/原神今日素材` 提供。
 
 | 目标                   | 示例                                      | 需要提供什么                 |
 | ---------------------- | ----------------------------------------- | ---------------------------- |
@@ -64,3 +64,5 @@
 ## 经验数据来源
 
 经验数表取自 [原神角色](https://github.com/DimbreathBot/AnimeGameData/blob/master/ExcelBinOutput/AvatarLevelExcelConfigData.json)、[原神武器](https://github.com/DimbreathBot/AnimeGameData/blob/master/ExcelBinOutput/WeaponLevelExcelConfigData.json)、[星铁角色](https://github.com/DimbreathBot/TurnBasedGameData/blob/main/ExcelOutput/ExpType.json)和[光锥](https://github.com/DimbreathBot/TurnBasedGameData/blob/main/ExcelOutput/EquipmentExpType.json)。[原神天赋用量核对](https://detourgaming.com/genshin-impact/talents/)。
+
+使用 `/喵喵天赋分布`、`/喵喵今日天赋分布` 或 `/喵喵明日天赋分布`，查看主动天赋等级、缺失项及当日秘境适用角色。等级按账号接口返回值统计，可能包含命座加成。

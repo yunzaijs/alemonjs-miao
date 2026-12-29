@@ -14,6 +14,7 @@ export declare const miaoRouteRules: {
     readonly quiz: RegExp;
     readonly domains: RegExp;
     readonly simulator: RegExp;
+    readonly enemyValues: RegExp;
     readonly archive: RegExp;
     readonly filterHelp: RegExp;
     readonly personalMaterials: RegExp;
@@ -21,6 +22,7 @@ export declare const miaoRouteRules: {
     readonly installMaterials: RegExp;
     readonly help: RegExp;
     readonly voice: RegExp;
+    readonly rotation: RegExp;
     readonly gearSnapshot: RegExp;
     readonly profileBackup: RegExp;
     readonly enemyLevel: RegExp;

@@ -20,15 +20,16 @@ type Info = {
         }[];
     };
 };
+export declare function allowed(value?: string): string;
 export declare function parseVoices(game: Game, info: Info): {
     rows: Line[];
     names: Partial<Record<"日" | "中" | "英" | "韩", string>>;
 };
-declare function load(game: Game, name: string): Promise<{
+export declare function loadVoices(game: Game, name: string): Promise<{
     rows: Line[];
     names: Partial<Record<"日" | "中" | "英" | "韩", string>>;
 } | null>;
-export declare function voice(text: string, source?: typeof load): Promise<string | {
+export declare function voice(text: string, source?: typeof loadVoices): Promise<string | {
     game: Game;
     name: string;
     star: number;
