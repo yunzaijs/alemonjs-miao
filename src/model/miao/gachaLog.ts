@@ -8,6 +8,7 @@ import { getCharacterFace } from '@src/assets/character/index.js';
 // ─── 抽卡记录数据结构 ────────────────────────────────
 
 export interface GachaItem {
+  itemId?: string;
   id: string;
   name: string;
   itemType: string; // "角色" | "武器" | "光锥"
@@ -48,7 +49,7 @@ const names = (game: string) => (game === 'zzz' ? ZZZ_GACHA_TYPES : game === 'sr
 
 export type GachaReader = { page: (type: number, cursor: string) => Promise<GachaItem[]>; current: () => Promise<boolean> };
 export type ImportRow = { name: string; received: number; added: number; total: number };
-export type SyncOptions = { archive?: string; reader?: GachaReader; local?: boolean; current?: () => Promise<boolean> };
+export type SyncOptions = { preview?: boolean; full?: boolean; archive?: string; reader?: GachaReader; local?: boolean; current?: () => Promise<boolean> };
 
 type Pools = Record<number, GachaItem[]>;
 const types = (game: Game) => Object.keys(names(game)).map(Number);
@@ -118,12 +119,12 @@ const expired = new Error('授权失效');
 const mismatch = new Error('角色不匹配');
 const invalid = new Error('记录不完整');
 
-async function fetchPool(access: Access, uid: string, type: number, signal: AbortSignal) {
+async function fetchPool(access: Access, uid: string, type: number, signal: AbortSignal, full = false) {
   const items = new Map<string, GachaItem>();
   const cursors = new Set(['0']);
   let cursor = '0';
 
-  for (let page = 1; page <= 101; page++) {
+  for (let page = 1; page <= (full ? 251 : 101); page++) {
     const params = new URLSearchParams({
       authkey_ver: '1',
       sign_type: '2',
@@ -199,6 +200,7 @@ async function fetchPool(access: Access, uid: string, type: number, signal: Abor
         throw invalid;
       }
       items.set(row.id, {
+        ...(typeof row.item_id === 'string' && /^[1-9]\d{0,19}$/.test(row.item_id) ? { itemId: row.item_id } : {}),
         id: row.id,
         name: row.name,
         time: row.time,
@@ -260,6 +262,9 @@ export async function queryGacha(userId: string, uid: string, game: Game, access
 
   const reader = options.reader;
 
+  if (options.preview && !options.archive) {
+    return { pools, notice: '校验需要附带 JSON 记录。' };
+  }
   if (options.local) {
     return { pools, notice: '' };
   }
@@ -281,13 +286,17 @@ export async function queryGacha(userId: string, uid: string, game: Game, access
   }
   try {
     const next = { ...pools };
-    const signal = AbortSignal.timeout(90000);
+    const signal = AbortSignal.timeout(options.full ? 240000 : 90000);
     let count = 0;
     let added = 0;
     const receipt: ImportRow[] = [];
 
     for (const type of pool && !access ? [pool] : types(game)) {
-      const incoming = archive ? (archive[type] ?? []) : reader ? await readChannel(reader, type, signal) : await fetchPool(credential!, uid, type, signal);
+      const incoming = archive
+        ? (archive[type] ?? [])
+        : reader
+          ? await readChannel(reader, type, signal)
+          : await fetchPool(credential!, uid, type, signal, options.full);
 
       count += incoming.length;
       const merged = new Map((pools[type] ?? []).map(item => [item.id, item]));
@@ -317,6 +326,9 @@ export async function queryGacha(userId: string, uid: string, game: Game, access
     if ((reader && !(await reader.current())) || (options.current && !(await options.current()))) {
       throw mismatch;
     }
+    if (options.preview) {
+      return { pools, receipt, notice: '只读预检，未修改存档。' };
+    }
     const ok = await redis.eval(commit, 2, scope, auth, raw ?? '', saved ?? '', JSON.stringify(next), access ? JSON.stringify(access) : '');
 
     if (!ok) {
@@ -327,7 +339,7 @@ export async function queryGacha(userId: string, uid: string, game: Game, access
   } catch (error) {
     const reason = error === expired ? '授权已过期，请私聊发送新链接' : error === mismatch ? '链接角色与当前 UID 不一致' : '抽卡查询未完成，请稍后重试';
 
-    return { pools, notice: reason + (raw ? ' · 保留上次记录' : '') };
+    return { pools, notice: (options.full ? '全量同步中止，未写入。' : '') + reason + (raw ? ' · 保留上次记录' : '') };
   }
 }
 // ─── 数据分析 ────────────────────────────────────────

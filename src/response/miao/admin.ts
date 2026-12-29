@@ -1,3 +1,6 @@
+import { getUserMainUid } from 'alemonjs-mhy';
+import { panelDiagnostics, clearOwnedPanels } from '@src/model/miao/profileCache';
+import { profileKey } from '@src/model/miao/profileBackup';
 import { readRankConfig } from '@src/model/miao/profileRank';
 import { libraryReply } from './libraryReply';
 import { release } from '@src/model/miao/release';
@@ -26,6 +29,35 @@ export default async (e: EventsEnum) => {
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']
   });
 
+  if (e.MessageText.endsWith('面板诊断')) {
+    const lines = panelDiagnostics();
+
+    return libraryReply(
+      event,
+      false,
+      [
+        ['来源', '/喵喵面板设置'],
+        ['帮助', '/喵喵面板帮助']
+      ],
+      ['面板来源 · 本进程 · 北京时间', ...(lines.length ? lines : ['暂未请求展示柜。'])].join('\n')
+    );
+  }
+  if (e.MessageText.endsWith('面板缓存')) {
+    const game = e.MessageText.includes('星铁') ? 'sr' : 'gs';
+    const help: [string, string] = ['面板帮助', '/喵喵面板帮助'];
+
+    if (!event.name.startsWith('private.')) {
+      return libraryReply(event, false, [help], '请私聊清理本人的面板缓存。');
+    }
+    const uid = await getUserMainUid(event.UserId, game);
+
+    if (!uid) {
+      return libraryReply(event, false, [help], '当前游戏未绑定 UID。');
+    }
+    const count = clearOwnedPanels(profileKey(event, game, uid, 'recent'));
+
+    return libraryReply(event, false, [help], '已清除本人当前角色的 ' + count + ' 份面板缓存，备份与快照保留。');
+  }
   if (e.MessageText.endsWith('更新日志')) {
     return libraryReply(
       event,
@@ -60,6 +92,7 @@ export default async (e: EventsEnum) => {
         ]
       : type === 'profile'
         ? [
+            ['诊断', '/喵喵面板诊断'],
             ['原神面板', '/原神面板'],
             ['星铁面板', '/星铁面板'],
             ['面板帮助', '/喵喵面板帮助']

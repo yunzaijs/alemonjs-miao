@@ -9,6 +9,9 @@ export interface ProfilePolicy {
 type Entry = { owner?: string; data: ProfileData; until: number; discard: number };
 const entries = new Map<string, Entry>();
 const health = new Map<string, { failures: number; until: number }>();
+
+type Activity = { name: string; state: string; ok?: number; until: number };
+const activity = new Map<string, Activity>();
 const pending = new Map<string, Promise<ProfileData | null>>();
 
 export async function requestProfile(url: string, signal: AbortSignal) {
@@ -38,6 +41,9 @@ async function query(key: string, uid: string, game: 'gs' | 'sr', sources: strin
       continue;
     }
     const main = source === sources.at(-1);
+    const provider = source === profileSource(game)?.base ? '自定义' : main ? (game === 'gs' ? 'Enka.Network' : 'Mihomo') : '镜像';
+    const name = (game === 'gs' ? '原神' : '星铁') + ' · ' + provider;
+    const update = (state: string, until = 0, success = false) => activity.set(name, { name, state, until, ok: success ? Date.now() : activity.get(name)?.ok });
     const signal = main ? deadline : AbortSignal.any([deadline, AbortSignal.timeout(4500)]);
     let data: ProfileData | null;
 
@@ -45,6 +51,7 @@ async function query(key: string, uid: string, game: 'gs' | 'sr', sources: strin
       data = await read(uid, source, signal);
     } catch (error) {
       if (error instanceof Error && error.message === 'unavailable-role') {
+        update('角色不可用');
         entries.delete(key);
         if (main) {
           return null;
@@ -53,16 +60,21 @@ async function query(key: string, uid: string, game: 'gs' | 'sr', sources: strin
       }
       const failures = (health.get(service)?.failures ?? 0) + 1;
 
-      health.set(service, { failures, until: failures >= 3 ? Date.now() + 30000 : 0 });
+      const until = failures >= 3 ? Date.now() + 30000 : 0;
+
+      health.set(service, { failures, until });
+      update(signal.aborted ? '连接超时' : error instanceof Error && error.message === 'source-outage' ? '限频或服务异常' : '读取失败', until);
       continue;
     }
     if (!data) {
+      update('无有效响应');
       if (main) {
         entries.delete(key);
       }
       continue;
     }
     health.delete(service);
+    update(data.avatars.length ? '正常' : '展示为空', 0, true);
     if (!data.avatars.length) {
       entries.delete(key);
       if (main) {
@@ -139,4 +151,26 @@ export async function loadPublic(
   }
 
   return null;
+}
+
+// 清理仅限当前用户私聊产生的降级快照。备份、排行和历史装备快照使用独立存储。
+export function clearOwnedPanels(owner: string) {
+  let count = 0;
+
+  for (const [key, entry] of entries) {
+    if (entry.owner === owner) {
+      entries.delete(key);
+      count++;
+    }
+  }
+
+  return count;
+}
+export function panelDiagnostics(now = Date.now()) {
+  return [...activity.values()].map(s => {
+    const time = s.ok ? new Date(s.ok + 28800000).toISOString().slice(5, 16).replace('T', ' ') : '暂无';
+    const wait = s.until > now ? '，冷却 ' + Math.ceil((s.until - now) / 1000) + ' 秒' : '';
+
+    return s.name + ' · ' + s.state + wait + '\n最近成功 ' + time;
+  });
 }

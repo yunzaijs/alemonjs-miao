@@ -5,9 +5,9 @@ import { analyzeGacha } from '../lib/model/miao/gachaLog.js';
 import { personalMaterials } from '../lib/model/miao/personalMaterials.js';
 test('个人素材与分布入口唯一，公共日程归 Mhy', () => {
   const hits = t => router.current[0].children.filter(r => r.regular.test(t)).length;
-  for (const t of ['/我的今日素材', '/原神我的明日材料 第2页', '/原神抽卡分析', '/星铁跃迁分析', '/原神出金分布', '/绝区零调频分析', '/绝区零出金分布'])
+  for (const t of ['/喵喵我的今日素材', '/喵喵我的明日材料 第2页', '/原神抽卡分析', '/星铁跃迁分析', '/原神出金分布', '/绝区零调频分析', '/绝区零出金分布'])
     assert.equal(hits(t), 1, t);
-  assert.equal(hits('/原神今日素材'), 0);
+  for (const text of ['/原神今日素材','/我的今日素材','/原神我的明日材料 第2页','/原神天赋统计']) assert.equal(hits(text), 0);
 });
 test('同池完整间隔排除首段、尾段，并保留垫抽下界', () => {
   for (const [game, type, rank] of [

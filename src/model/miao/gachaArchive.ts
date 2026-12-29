@@ -86,7 +86,15 @@ export function parseArchive(text: string, game: 'gs' | 'sr', uid: string, allow
     ) {
       return '记录字段不完整，请检查字符串 ID、时间、物品名称、类别和星级。';
     }
-    const item = { name: name.trim(), time, id, itemType: kind, rankType: rank, gachaType: type };
+    const item = {
+      ...(typeof row.item_id === 'string' && /^[1-9]\d{0,19}$/.test(row.item_id) ? { itemId: row.item_id } : {}),
+      name: name.trim(),
+      time,
+      id,
+      itemType: kind,
+      rankType: rank,
+      gachaType: type
+    };
     const prev = seen.get(pool + ':' + id);
 
     if (prev && !sameRecord(prev, item)) {
@@ -97,4 +105,51 @@ export function parseArchive(text: string, game: 'gs' | 'sr', uid: string, allow
   }
 
   return result;
+}
+
+// 老档案可能缺少物品 ID，不能伪造 v4 必填字段。分卷需同时满足导入的条数和字节限制。
+export function exportArchive(pools: Archive, game: 'gs' | 'sr', uid: string, allowed: number[], version: string, now = Date.now()) {
+  const items = Object.values(pools).flat();
+
+  if (!items.length) {
+    return [];
+  }
+  const timezone = uid.startsWith('6') ? -5 : uid.startsWith('7') ? 1 : 8;
+  const timestamp = Math.floor(now / 1000);
+  const common = { export_app: 'alemonjs-miao', export_app_version: version, export_timestamp: timestamp };
+  const files: { name: string; json: string }[] = [];
+  const v4 = items.every(r => /^[1-9]\d{0,19}$/.test(r.itemId ?? ''));
+
+  for (let i = 0; i < items.length; i += 2000) {
+    const list = items.slice(i, i + 2000).map(r => ({
+      id: r.id,
+      gacha_type: String(r.gachaType),
+      time: r.time,
+      name: r.name,
+      item_type: r.itemType,
+      rank_type: String(r.rankType),
+      count: '1',
+      ...(game === 'gs' ? { uigf_gacha_type: r.gachaType === 400 ? '301' : String(r.gachaType) } : {}),
+      ...(r.itemId && /^[1-9]\d{0,19}$/.test(r.itemId) ? { item_id: r.itemId } : {}),
+      ...(!v4 ? { uid, lang: 'zh-cn' } : {})
+    }));
+    const info = {
+      ...common,
+      uid,
+      lang: 'zh-cn',
+      export_time: new Date(now + timezone * 3600000).toISOString().slice(0, 19).replace('T', ' '),
+      ...(game === 'gs' ? { uigf_version: 'v2.3' } : { srgf_version: 'v1.0' })
+    };
+    const json = JSON.stringify(
+      v4 ? { info: { ...common, version: 'v4.0' }, [game === 'gs' ? 'hk4e' : 'hkrpg']: [{ uid, lang: 'zh-cn', timezone, list }] } : { info, list }
+    );
+    const parsed = parseArchive(json, game, uid, allowed);
+
+    if (typeof parsed === 'string' || Object.values(parsed).flat().length !== list.length) {
+      throw new Error('存档未通过回读校验');
+    }
+    files.push({ name: (v4 ? 'UIGF4' : game === 'gs' ? 'UIGF2' : 'SRGF') + '-' + game + '-' + timestamp + '-' + (files.length + 1) + '.json', json });
+  }
+
+  return files;
 }

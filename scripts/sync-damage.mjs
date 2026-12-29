@@ -5,6 +5,10 @@ import { format } from 'prettier';
 const root = process.argv[2];
 if (!root) throw Error('请提供 miao-plugin/resources 路径');
 const gs = {
+  钟离: ['一段伤害', '长按伤害', '技能伤害'],
+  夜兰: ['', '技能伤害', '技能伤害 玄掷玲珑伤害'],
+  枫原万叶: ['一段伤害', '点按技能伤害 长按技能伤害', '斩击伤害 持续伤害'],
+  行秋: ['一段伤害', '技能伤害', '剑雨伤害'],
   胡桃: ['一段伤害 重击伤害', '血梅香伤害', '技能伤害 低血量时技能伤害'],
   甘雨: ['霜华矢命中伤害 霜华矢·霜华绽发伤害', '技能伤害', '冰棱伤害'],
   雷电将军: ['一段伤害', '技能伤害 协同攻击伤害', '梦想一刀基础伤害'],
@@ -183,7 +187,7 @@ for (const game of ['gs', 'sr']) {
       const rows = swan
         ? [[t.name, t.tables['1'].values]]
         : game === 'gs'
-          ? gs[name][index].split(' ').map(key => [key, d.talentData[slot][key]])
+          ? gs[name][index].split(' ').filter(Boolean).map(key => [key, d.talentData[slot][key]])
           : Object.values(t.tables)
               .filter(
                 x =>
@@ -511,6 +515,7 @@ for (const game of ['gs', 'sr']) {
       if (name === '三月七') special.iceGuard = { tick: read('冻结回合开始伤害', 1, d.talent.q) };
       if (name === '杰帕德') special.iceGuard = { tick: read('附加伤害', 1, d.talent.e), revive: read('回复比例', 1, d.talent.t) };
     }
+    if (name === '夜兰') special.hpOnly = true;
     const ids = game === 'gs' ? [...'aeq'].map(k => Number(Object.keys(d.talentId).find(id => d.talentId[id] === k))) : [];
     if (ids.some(x => !x) || !skills.length || element.includes('undefined')) throw Error(name);
     const stateRates =

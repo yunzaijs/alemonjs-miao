@@ -128,6 +128,9 @@ export default async (e: EventsEnum) => {
     if (!data.portrait && (!seen || seen < (data.totalHints ?? 0))) {
       controls.push([seen ? '下一条提示' : '提示', prefix + '猜角色提示' + (seen + 1) + suffix]);
     }
+    if (data.audio) {
+      controls.unshift(['试听', data.audio]);
+    }
     controls.push(['揭晓', prefix + '看答案' + suffix]);
 
     const answers = [...'ABCDEF'].slice(0, data.options.length).map((x): [string, string] => [x, prefix + '答题 ' + x + suffix]);

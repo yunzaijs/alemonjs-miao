@@ -1,3 +1,4 @@
+import { allowed, loadVoices, languages } from './voice';
 import { choosePuzzle, type Puzzle } from './birthdayQuiz';
 import { languageQuestion, specialRoles } from './quizSpecial';
 import { playIntel, profiles, type IntelView, type IntelRound } from './intel';
@@ -22,11 +23,12 @@ export interface Session {
   Target?: { scope: string; targetId: string; BotId?: string };
 }
 type Prompt = {
+  audio?: string;
   puzzle?: Puzzle;
   portrait?: string;
   hints?: string[];
   filter?: string;
-  kind: Kind;
+  kind: Kind | 'audio';
   clue: string;
   solution: string;
   hint: string;
@@ -48,6 +50,7 @@ export const rules = [
   '发送 /原神猜角色排名 或 /星铁猜角色排名 查看本群周榜，可切换日、月、年榜。'
 ];
 export type QuizView = {
+  audio?: string;
   game: Game;
   puzzle?: Puzzle;
   portrait?: string;
@@ -154,7 +157,7 @@ function mix<T>(items: T[]) {
   return items;
 }
 type Role = ReturnType<typeof characterTable>[number];
-function hintPlan(game: Game, answer: Role, options: Role[], kind: Kind, easy = false) {
+function hintPlan(game: Game, answer: Role, options: Role[], kind: Prompt['kind'], easy = false) {
   const fields: [string, (x: Role) => string][] = [
     ['星级', x => (x.star ? x.star + ' 星' : '')],
     [game === 'gs' ? '元素' : '属性', x => (x.tags[0] === 'multi' ? '多元素' : x.tags[0])],
@@ -302,7 +305,7 @@ export function question(game: Game, mode: string, filter = '', roles = characte
   return { ...chosen, filter, hints, options };
 }
 
-export async function quiz(e: Session, text: string): Promise<QuizView | string> {
+export async function quiz(e: Session, text: string, source = loadVoices): Promise<QuizView | string> {
   const [, prefix, input, letter, id] = miaoRouteRules.quiz.exec(text) ?? [];
   const [mode, ...terms] = (input ?? '').trim().split(/ +/);
   const filter = terms.join(' ');
@@ -341,7 +344,8 @@ export async function quiz(e: Session, text: string): Promise<QuizView | string>
     return { game, status: '排名', mode, clue: '', options: [], id: '', seconds: 0, ranking: await quizRank(key, e.UserId, mode.slice(5)) };
   }
   const db = getIoRedis();
-  const start = mode === '猜生日贺图' || mode?.endsWith('猜角色') || mode?.endsWith('困难') || mode?.endsWith('普通') || mode.endsWith('简单');
+  const start =
+    mode.endsWith('猜语音') || mode === '猜生日贺图' || mode?.endsWith('猜角色') || mode?.endsWith('困难') || mode?.endsWith('普通') || mode.endsWith('简单');
   let raw = await db.get(key);
 
   if (!raw && start && mode !== '结束猜角色' && !id) {
@@ -352,6 +356,38 @@ export async function quiz(e: Session, text: string): Promise<QuizView | string>
       const table = profiles(game);
 
       data = { ...meta, mode, solution: table[randomInt(table.length)].name, guesses: [] };
+    } else if (mode.endsWith('猜语音')) {
+      const lang = languages.find(x => mode.startsWith(x)) ?? '中';
+      const table = characterTable(game);
+      let prompt: Prompt | undefined;
+
+      for (const role of mix([...table]).slice(0, 3)) {
+        const pack = await source(game, role.name).catch(() => null);
+        const clips = pack?.rows.filter(x => allowed(x.links[lang]) && !/初次见面|自我介绍/.test(x.title));
+
+        if (!clips?.length) {
+          continue;
+        }
+        const clip = clips[randomInt(clips.length)];
+        const options = mix([role, ...mix(table.filter(r => r.name !== role.name)).slice(0, 3)]);
+        const hints = hintPlan(game, role, options, 'audio').slice(0, 2);
+
+        prompt = {
+          kind: 'audio',
+          audio: clip.links[lang],
+          clue: '点击「试听」后，选出说话的角色。',
+          solution: role.name,
+          options: options.map(r => r.name),
+          hints,
+          hint: hints[0] ?? '排除 ' + options.find(r => r !== role)?.name,
+          detail: lang + '文语音 · ' + clip.title
+        };
+        break;
+      }
+      if (!prompt) {
+        return '暂时没有可试听的语音，请切换语言或稍后重试。';
+      }
+      data = { ...prompt, ...meta, mode, expires: Date.now() + lifetime * 1000 };
     } else if (mode === '猜生日贺图') {
       const table = characterTable('gs');
       const chosen = await choosePuzzle(new Set(table.map(r => r.name)));
@@ -432,6 +468,7 @@ export async function quiz(e: Session, text: string): Promise<QuizView | string>
     return '当前是选择题，请按字母作答。';
   }
   const topic = {
+    audio: '听音辨人',
     dish: '特色料理',
     greeting: '生日贺图',
     language: '多语言',
@@ -451,12 +488,13 @@ export async function quiz(e: Session, text: string): Promise<QuizView | string>
     status: '出题',
     mode: round.mode,
     filter: round.filter,
+    audio: allowed(round.audio) || undefined,
     puzzle: round.puzzle,
-    topic: round.puzzle || voice || birthday || dish || language ? topic : undefined,
+    topic: round.audio || round.puzzle || voice || birthday || dish || language ? topic : undefined,
     portrait: round.portrait,
     dish: dish ? clue : undefined,
     clue:
-      language || round.puzzle
+      language || round.audio || round.puzzle
         ? clue
         : birthday
           ? '谁的生日是 ' + clue + '？'
@@ -525,16 +563,18 @@ export async function quiz(e: Session, text: string): Promise<QuizView | string>
     status: mode === '答题' ? '答对了' : '答案',
     hint: round.detail + (points ? ' · 本题 +' + points + ' 分' : ''),
     answer: round.solution,
-    lookup: round.puzzle
-      ? round.solution + '图鉴'
-      : language
-        ? round.portrait + '图鉴'
-        : dish
-          ? round.solution + '图鉴'
-          : birthday
-            ? '生日查询 ' + clue
-            : voice
-              ? '声优查询 ' + (round.kind === 'jp' ? '日配 ' : '中配 ') + clue
-              : undefined
+    lookup: round.audio
+      ? round.solution + '语音列表'
+      : round.puzzle
+        ? round.solution + '图鉴'
+        : language
+          ? round.portrait + '图鉴'
+          : dish
+            ? round.solution + '图鉴'
+            : birthday
+              ? '生日查询 ' + clue
+              : voice
+                ? '声优查询 ' + (round.kind === 'jp' ? '日配 ' : '中配 ') + clue
+                : undefined
   };
 }

@@ -8,7 +8,10 @@ import GachaStatCard from '@src/img/views/GachaStatCard';
 import * as mhy from 'alemonjs-mhy';
 import { prepareGachaArt, analyzeAllGacha, parseGachaLink, queryGacha } from '@src/model/miao/gachaLog.js';
 import type { MiaoEvent } from '../mw.js';
-import { createEvent } from 'alemonjs';
+import { exportArchive } from '@src/model/miao/gachaArchive';
+import { release } from '@src/model/miao/release';
+import { GS_GACHA_TYPES, SR_GACHA_TYPES } from '@src/model/miao/gachaLog';
+import { createEvent, Format, useMessage } from 'alemonjs';
 
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 import { missingUidReply, libraryReply } from './libraryReply.js';
@@ -64,8 +67,36 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
   const event = createEvent({ event: e, selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create'] });
   const hint = (msg: string) => libraryReply(event, false, [['喵喵帮助', '/喵喵帮助']], msg);
 
+  if (sync && !sync.payload && text.includes('抽卡导入帮助')) {
+    const base = sync.game === '星铁' ? '/星铁' : '/原神';
+    const cmd = base + '抽卡导入帮助';
+    const guide = text.endsWith('安卓')
+      ? '安卓 · 从文件管理打开已导出的 JSON，用文本编辑器复制完整内容。'
+      : text.endsWith('苹果')
+        ? '苹果 · 在“文件”中打开已导出的 JSON，复制完整文本。'
+        : text.endsWith('电脑')
+          ? '电脑 · 用文本编辑器打开已有的 UTF-8 JSON，复制全部内容，保留长 ID 的引号。'
+          : '支持原神和星铁。可在私聊直接发送自己的官方抽卡记录链接，或导入历史 JSON。';
+
+    return libraryReply(
+      event,
+      false,
+      [
+        ['安卓', cmd + '安卓'],
+        ['苹果', cmd + '苹果'],
+        ['电脑', cmd + '电脑']
+      ],
+      [
+        guide,
+        '1. 先绑定对应 UID，仅在私聊操作。',
+        '2. ' + base + '校验抽卡记录 后粘贴 JSON，核对新增、重复数量。',
+        '3. ' + base + '导入抽卡记录 后粘贴同一份 JSON。每批最多 5000 条、2 MB，平台可能有更短的消息限制。',
+        '4. ' + base + '全量同步抽卡记录 仅补齐官方仍可查询的记录。'
+      ].join('\n')
+    );
+  }
   if (sync && !event.name.startsWith('private.')) {
-    return hint('仅支持私聊更新抽卡记录。如已发送链接或记录，请撤回。');
+    return hint('仅支持私聊更新抽卡记录或导出。如已发送链接或记录，请撤回。');
   }
   if (importing && e.name !== 'private.message.create') {
     return hint('抽卡链接含有授权信息，请撤回并仅在私聊中发送。');
@@ -103,7 +134,49 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
     return hint('当前游戏没有此卡池，请核对游戏名称。');
   }
   const current = async () => (await mhy.getUserMainUid(event.UserId, game)) === uid;
-  const result = await queryGacha(event.UserId, uid, game, access ?? undefined, pool, { archive, current });
+
+  if (sync && command.includes('导出')) {
+    if (sync.payload || event.name !== 'private.message.create') {
+      return hint('请在私聊中单独发送 ' + prefix + '导出抽卡记录。');
+    }
+    const [message] = useMessage(event);
+    let sent = 0;
+
+    try {
+      const local = await queryGacha(event.UserId, uid, game, undefined, undefined, { local: true });
+      const files = exportArchive(local.pools, game, uid, Object.keys(game === 'gs' ? GS_GACHA_TYPES : SR_GACHA_TYPES).map(Number), release.version);
+
+      if (!files.length) {
+        return hint('当前 UID 暂无本地记录，请先私聊更新抽卡记录。');
+      }
+      for (const file of files) {
+        if (!(await current())) {
+          return hint('角色已切换，已停止导出。');
+        }
+        const format = Format.create().addAttachment('base64://' + Buffer.from(file.json).toString('base64'), { filename: file.name });
+        const result = await message.send({ format });
+
+        if (result && typeof result === 'object' && 'code' in result && Number(result.code) !== 0) {
+          throw new Error('attachment');
+        }
+        sent++;
+      }
+
+      return;
+    } catch {
+      return hint('导出中止，已提交 ' + sent + ' 个分卷。请检查本地记录和平台附件支持。');
+    }
+  }
+  const preview = command.includes('校验');
+  const full = command.includes('全量同步');
+
+  if (preview && !archive) {
+    return hint('请在校验指令后附带 JSON 文本。');
+  }
+  if (full && archive) {
+    return hint('全量同步仅使用官方链接，请用导入指令合并历史 JSON。');
+  }
+  const result = await queryGacha(event.UserId, uid, game, access ?? undefined, pool, { archive, current, preview, full });
 
   if (!(await current())) {
     return hint('绑定角色已变化，请重新查询。');
@@ -120,6 +193,19 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
       return libraryReply(event, false, buttons, notice || '请私聊发送完整官方记录链接，或在导入指令后粘贴含 UID 的历史 JSON。');
     }
     const rows = result.receipt;
+
+    if (preview) {
+      return libraryReply(
+        event,
+        false,
+        buttons,
+        [
+          '只读预检 · 未写入存档',
+          ...rows.filter(r => r.received).map(r => r.name + ' · 新增 ' + r.added + ' · 重复 ' + (r.received - r.added) + ' · 导入后 ' + r.total),
+          '确认后私聊发送 ' + prefix + '导入抽卡记录 并附同一份 JSON。'
+        ].join('\n')
+      );
+    }
     const fallback = rows.map(r => r.name + ' · 读取 ' + r.received + ' · 新增 ' + r.added + ' · 累计 ' + r.total).join('\n');
 
     return libraryReply(event, renderComponentIsHtmlToBuffer(GachaReceipt, { data: { uid, game, archive: !!archive, rows } }), buttons, fallback);

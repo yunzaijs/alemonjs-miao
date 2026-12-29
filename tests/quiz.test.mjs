@@ -263,3 +263,20 @@ test('多语言选项属于六名不同角色，料理只取符合题名的官�
   assert.equal(foodUrl(html, '幽幽大行军'), '');
   assert.equal(foodUrl(html + img('幽幽大行军', url), '幽幽大行军'), url);
 });
+test('语音题复用会话与结算，官方白名单、语言筛选与无音频回退',async t=>{
+ const store=redis(t);
+ const key=quizKey(event,'sr');
+ const link='https://uploadstatic.mihoyo.com/sr-wiki/2025/clip.mp3';
+ const source=async()=>({rows:[{title:'闲聊',links:{日:link,中:'https://example.org/a.mp3'}}]});
+ assert.match(await quiz(event,'/星铁猜语音',source),/没有可试听/);
+ assert.equal(store.has(key),false);
+ const q=await quiz(event,'/星铁日猜语音',source);
+ assert.equal(q.audio,link);
+ assert.equal(q.options.length,4);
+ assert.equal(q.answer,undefined);
+ assert.equal((await quiz(bob,'/星铁猜角色')).audio,link);
+ const answer=JSON.parse(store.get(key)).solution;
+ const result=await quiz(bob,'/星铁答题 '+'ABCD'[q.options.indexOf(answer)]+' @'+q.id);
+ assert.equal(result.answer,answer);
+ assert.equal(result.lookup,answer+'语音列表');
+});

@@ -1,4 +1,4 @@
-// Public enemy previews only. Optional argument is a directory of archived API responses.
+// Public enemy previews and roster rules. Optional argument is a directory of archived API responses.
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 const dir = process.argv[2];
@@ -30,7 +30,19 @@ for (const [id, entry] of Object.entries(list)) {
     }
   }
   if (rows.length < 3) throw Error('Missing enemy data ' + month);
-  data[month] = { difficulty, rows };
+  const elements = stage.avatar_config.element_list.filter(Boolean);
+  const invited = stage.avatar_config.invite_avatar_list.filter(Boolean);
+  const opening = stage.avatar_config.buff_avatar_list.map(x => x.id).filter(Boolean);
+  const minimum = cfg.minimum_avatar_level;
+  if (
+    !elements.length ||
+    elements.some(i => !Number.isInteger(i) || i < 2 || i > 8) ||
+    ![...invited, ...opening].every(Number.isSafeInteger) ||
+    !Number.isInteger(minimum) ||
+    minimum < 1
+  )
+    throw Error('Invalid roster rules ' + month);
+  data[month] = { difficulty, rows, eligibility: { elements, invited, opening, minimum } };
   count += rows.length;
 }
 const url = new URL('../src/assets/gs/theaterStages.json', import.meta.url);

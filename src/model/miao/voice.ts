@@ -47,7 +47,7 @@ const norm = (s: string) => s
     .replace(/[·•。….\s]/g, '')
     .toLowerCase();
 
-function allowed(value?: string) {
+export function allowed(value?: string) {
   return typeof value === 'string' && /^https:\/\/(?:uploadstatic|act-upload)\.mihoyo\.com\/(?:ys-obc|sr-wiki)\/[\w/-]+\.(?:mp3|wav|ogg|m4a)$/i.test(value)
     ? value
     : '';
@@ -102,7 +102,7 @@ export function parseVoices(game: Game, info: Info) {
 
   return { rows, names };
 }
-async function load(game: Game, name: string) {
+export async function loadVoices(game: Game, name: string) {
   const channel = game === 'gs' ? 25 : 18;
   const entry = (await catalog(channel)).find(x => x.name === name);
 
@@ -121,7 +121,7 @@ async function load(game: Game, name: string) {
     return result;
   });
 }
-export async function voice(text: string, source = load) {
+export async function voice(text: string, source = loadVoices) {
   const q = miaoRouteRules.voice.exec(text)?.groups;
 
   if (!q || (q.langPrefix && q.language)) {
