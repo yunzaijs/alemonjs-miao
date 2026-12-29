@@ -53,7 +53,7 @@
     "@alemonjs/onebot": "^2.1.11",
     "@alemonjs/qq-bot": "^2.1.57",
     "@eslint/js": "^9.18.0",
-    "alemonjs": "^2.1.143",
+    "alemonjs": "^2.1.145",
     "cssnano": "^7.0.6",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.1.8",
