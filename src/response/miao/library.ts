@@ -38,6 +38,13 @@ export default async (e: EventsEnum) => {
   if (data.mode === '角色筛选') {
     buttons.push(['筛选帮助', data.game === 'gs' ? '/原神角色筛选帮助' : '/星铁角色筛选帮助']);
   }
+  if (data.railMaterials) {
+    for (const item of data.items.slice(0, 2)) {
+      if (item.guide) {
+        buttons.push([item.guide + '材料', '/星铁' + item.guide + '全行迹材料']);
+      }
+    }
+  }
   buttons.push(['喵喵帮助', '/喵喵帮助']);
   const fallback = data.total
     ? [
@@ -49,7 +56,8 @@ export default async (e: EventsEnum) => {
     data.items.map(x => x.role),
     data.game
   );
-  const image = renderComponentIsHtmlToBuffer(LibraryCard, { data, faces: faces.map(x => x.faceImg) }).catch(() => false);
+  const materialIcon = data.singleMaterial ? (await reportArt([{ name: data.singleMaterial }], 'railMaterial'))[0].faceImg : undefined;
+  const image = renderComponentIsHtmlToBuffer(LibraryCard, { data, materialIcon, faces: faces.map(x => x.faceImg) }).catch(() => false);
 
   return libraryReply(event, image, buttons, fallback);
 };

@@ -26,6 +26,8 @@ export default defineRouter([
       { regular: miaoRouteRules.zzzRank, handler: lazy(() => import('@src/response/miao/zzzRank')) },
       { regular: miaoRouteRules.voice, handler: lazy(roleHandlers.voice) },
       { regular: miaoRouteRules.gearSnapshot, handler: lazy(() => import('@src/response/miao/gearSnapshot')) },
+      { regular: miaoRouteRules.srSupport, handler: lazy(roleHandlers.profileDetail) },
+      { regular: miaoRouteRules.srHealing, handler: lazy(roleHandlers.profileDetail) },
       { regular: miaoRouteRules.srWeaponDetail, handler: lazy(roleHandlers.profileDetail) },
       { regular: miaoRouteRules.roleSample, handler: lazy(roleHandlers.roleSample) },
       { regular: miaoRouteRules.weaponCompare, handler: lazy(roleHandlers.profileDetail) },
@@ -128,6 +130,7 @@ export default defineRouter([
         regular: miaoRouteRules.growth,
         handler: lazy(roleHandlers.growth)
       },
+      { regular: miaoRouteRules.srPromotion, handler: lazy(roleHandlers.growth) },
       { regular: miaoRouteRules.growthHelp, handler: lazy(roleHandlers.growth) },
       {
         regular: miaoRouteRules.charWiki,

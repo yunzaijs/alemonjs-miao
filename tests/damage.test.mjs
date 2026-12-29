@@ -57,12 +57,64 @@ test('已收录角色在相同装备属性下按每条倍率独立回归', () =>
       level: gs ? 90 : 80,
       passiveLevel: 1,
       talent: { a: 1, e: 1, q: 1 },
-      combat: { atk: 2000, cpct: 0.4, cdmg: 1.5, crit_rate: 0.4, crit_dmg: 1.5 }
+      combat: { def: 3000, atk: 2000, hp: 4000, atkBase: 1000, cpct: 0.4, cdmg: 1.5, crit_rate: 0.4, crit_dmg: 1.5 }
     };
     const r = damage(gs ? 'gs' : 'sr', a);
     assert.equal(r.rows.length, spec.skills.length, id);
     for (const [i, x] of r.rows.entries()) {
       const skill = spec.skills[i];
+      // 生命倍率与转魄按一级技能、4000 生命、1000 基础攻击独立验算。
+      if(+id===1225){
+        assert.equal(x.expected,Math.round([1000,500,2000][i]/1.92*1.6));
+        continue;
+      }
+      if(+id===1315||+id===1303){
+        const base=+id===1315?[2200,4800][i]:1000;
+        assert.equal(x.expected,Math.round(base*0.5*1.15*1.6));
+        continue;
+      }
+      const pursuit = {
+        1015: [[1000,3600,12000,5760,7920,2000], 0.5],
+        1406: [[1000,2000,1600,1000,400,1500], 0.5],
+        1321: [[1000,1600,3600,300,1500], 1/1.92],
+        1504: [[1000,2000,4000,1000,2000,4000], 1/1.8],
+        1403: [[600,600,300,360], 0.5*1.12*1.15]
+      }[id];
+      if(pursuit){
+        assert.equal(x.expected,Math.round(pursuit[0][i]*pursuit[1]*1.6),id);
+        continue;
+      }
+      if(+id===1511){
+        const ratio=[0.25,0.25,3][i];
+        assert.equal(x.expected,Math.round(7535.11*ratio*(1+100/260)*0.5*1.6));
+        continue;
+      }
+      if(+id===1503){
+        assert.equal(x.expected,1080);
+        continue;
+      }
+      if (+id === 1304) {
+        const hit = [1500, 4860, 375, 2625][i];
+        assert.equal(x.expected, Math.round(hit * 0.5 * (1 + 0.4 * (i === 1 ? 1.59 : 1.5))));
+        continue;
+      }
+      if (+id === 1205) {
+        const hits = [1000, 2400, 2640, 2880, 5040];
+        assert.equal(x.expected, Math.round(hits[i] * (i ? 1.12 : 1) * 0.5 * 1.6));
+        continue;
+      }
+      if (+id === 1212 && i >= 3) {
+        assert.equal(x.expected, Math.round(((2900 * skill.rates[0]) / 100) * 0.5 * 2.2));
+        continue;
+      }
+      if ([1110,1407,1409,1413,1415].includes(+id)) {
+        assert.equal(x.expected,800);
+        continue;
+      }
+      if (+id === 1217) {
+        assert.equal(x.expected, 800);
+        continue;
+      }
       // 七层及以上奥迹自然结算无视 20% 防御。按双方 80 级独立核算。
       const factor = gs ? 9 : +id === 1307 && skill.layers >= 7 ? (20 * 100) / 180 : 10;
       // 独立使用一级技能表数值，避免与生成器共享状态增益的实现。

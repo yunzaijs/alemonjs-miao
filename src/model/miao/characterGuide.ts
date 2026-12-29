@@ -1,3 +1,7 @@
+import { resolveIcon } from './materials.js';
+import { trainingGroups } from './srTraining.js';
+import items from '@src/assets/sr/items/index.js';
+import { srArtName, srGuideAliases } from './srNames';
 import { fillSkillIcons } from './skillIcons.js';
 import { miaoRouteRules as rules } from '@src/constants/mihoyo';
 import { getCharacterFace, SR_FACE } from '@src/assets/character/index.js';
@@ -17,7 +21,7 @@ export function guideRequest(text: string) {
   if (!groups?.character) {
     return null;
   }
-  const input = groups.character;
+  const input = Object.hasOwn(srGuideAliases, groups.character) ? srGuideAliases[groups.character] : groups.character;
   const sr = SR_FACE.has(input);
   const gs = roster.find(c => c.name === input) ?? roster.find(c => c.abbr === input);
   const game = /^.星铁/.test(text) ? 'sr' : /^.原神/.test(text) ? 'gs' : sr ? 'sr' : 'gs';
@@ -26,31 +30,38 @@ export function guideRequest(text: string) {
     return null;
   }
   const name = game === 'gs' ? gs!.name : input;
-  const section = groups.section ?? '图鉴';
+  const personal = game === 'sr' && (groups.progress !== undefined || ['材料缺口', '全行迹缺口'].includes(groups.section));
+  const section = personal ? (groups.section === '全行迹缺口' ? '全行迹材料' : '养成材料') : (groups.section ?? '图鉴');
   let tab = section;
 
   if (/配装统计|武器使用率|圣遗物使用率/.test(section)) {
     tab = '配装统计';
   } else if (/命座|命之座|星魂/.test(section)) {
     tab = game === 'sr' ? '星魂' : '命座';
+  } else if (game === 'sr' && section === '全行迹材料') {
+    tab = section;
   } else if (/天赋|技能|行迹/.test(section)) {
     tab = game === 'sr' ? '行迹' : '天赋';
+  } else if (game === 'sr' && section === '养成材料') {
+    tab = '养成材料';
   } else if (/素材|材料/.test(section)) {
     tab = '素材';
   } else if (game === 'sr') {
     tab = '图鉴';
   }
   const prefix = game === 'sr' ? '/星铁' : '/原神';
-  const tabs = game === 'sr' ? ['图鉴', '行迹', '星魂', '素材'] : ['图鉴', '资料', '天赋', '命座', '素材'];
+  const tabs = game === 'sr' ? ['图鉴', '行迹', '星魂', '素材', '养成材料'] : ['图鉴', '资料', '天赋', '命座', '素材'];
   const buttons: [string, string][] = tabs.filter(t => t !== tab).map(t => [t, prefix + name + t]);
 
   if (game === 'gs' && tab === '图鉴') {
     buttons.push(['配装统计', prefix + name + '配装统计']);
-  } else if (tab !== '配装统计') {
+  } else if (game === 'sr' && tab === '养成材料') {
+    buttons.push(['全行迹材料', prefix + name + '全行迹材料']);
+  } else if (tab !== '配装统计' && tab !== '全行迹材料') {
     buttons.push(['资料帮助', '/喵喵资料帮助']);
   }
 
-  return { game, name, tab, buttons, gs: game === 'gs' ? gs : undefined } as const;
+  return { game, name, tab, buttons, personal, progress: groups.progress?.trim(), gs: game === 'gs' ? gs : undefined } as const;
 }
 
 export async function characterGuide(
@@ -61,8 +72,16 @@ export async function characterGuide(
   const { name, game, tab, gs } = request;
   const gsData = game === 'gs' ? (loadGsCharacter(name) ?? undefined) : undefined;
   const srData = game === 'sr' ? (loadSrCharacter(name) ?? undefined) : undefined;
-  const portrait: Icon = { name: game === 'sr' ? name.replace(/Pro$/, '') : name, icon: getCharacterFace(game, name) };
+  const portrait: Icon = { name: game === 'sr' ? srArtName(name.replace(/Pro$/, '')) : name, icon: getCharacterFace(game, name) };
   const materials: Icon[] = [];
+  const training =
+    game === 'sr' && (tab === '养成材料' || tab === '全行迹材料')
+      ? trainingGroups(name, tab === '全行迹材料').map(series => series.map(x => ({ ...x, icon: resolveIcon(items[x.id].icon ?? '') })))
+      : undefined;
+
+  if (training) {
+    materials.push(...training.flat());
+  }
 
   if (tab === '图鉴' || tab === '素材') {
     if (gsData) {
@@ -110,6 +129,7 @@ export async function characterGuide(
     game,
     gsData,
     srData,
+    training,
     materialIcons,
     faceImg: portrait.icon,
     element: gs?.element ?? srData?.element,

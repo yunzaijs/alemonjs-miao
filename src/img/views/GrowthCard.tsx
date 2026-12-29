@@ -41,7 +41,7 @@ export default function GrowthCard({
       </style>
       <Section title='培养目标'>
         <div className='paper'>
-          <div className='steps'>
+          <div className='steps' style={d.labels.length > 6 ? { display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', rowGap: 14 } : undefined}>
             {d.labels.map((l, i) => mode && (i === 1 || (i === 0 && mode === 'talent')) ? null : (
                 <div key={l}>
                   {l}
@@ -54,6 +54,7 @@ export default function GrowthCard({
               )
             )}
           </div>
+          {d.stageRange && <div className='note'>未指定技能等级，按起点与目标晋阶阶段的技能上限计算。</div>}
           {origin && <div className='note'>{origin.notice}</div>}
           {example && (
             <div className='note'>
@@ -64,15 +65,18 @@ export default function GrowthCard({
           )}
         </div>
       </Section>
-      <Section title={sr ? '晋阶与行迹' : mode === 'talent' ? '天赋升级' : '突破与天赋'} extra={sr ? '仅含四项主行迹' : '系列数量按低阶到高阶排列'}>
+      <Section
+        title={d.promotionOnly ? '角色晋阶' : sr ? '晋阶与行迹' : mode === 'talent' ? '天赋升级' : '突破与天赋'}
+        extra={sr ? d.traceScope : '系列数量按低阶到高阶排列'}
+      >
         <div className='paper'>
-          {mode !== 'talent' && (
+          {mode !== 'talent' && (!sr || d.exp > 0) && (
             <div className='cost'>
               角色经验<b>{num(d.exp)}</b>
             </div>
           )}
           <div className='cost'>
-            {sr ? '晋阶与行迹信用点' : mode === 'talent' ? '天赋升级摩拉' : '升级、突破与天赋摩拉'}
+            {d.promotionOnly ? '晋阶信用点' : sr ? '晋阶与行迹信用点' : mode === 'talent' ? '天赋升级摩拉' : '升级、突破与天赋摩拉'}
             <b>{num(sr ? d.money : d.totalMora)}</b>
           </div>
           {!sr && d.exp > 0 && (
@@ -91,12 +95,14 @@ export default function GrowthCard({
             {mode === 'talent' && !origin?.personal
               ? '按三项天赋从 1 级起算，未扣除背包库存。'
               : sr
-                ? '费用不含经验消耗的货币，未扣除背包库存。'
+                ? d.promotionOnly
+                  ? '仅计晋阶费用，不含经验消耗的货币和行迹。'
+                  : '未计额外能力、属性节点、经验消耗的货币及背包库存。'
                 : '按整级差额估算，未扣除背包库存。'}
           </div>
         </div>
       </Section>
-      {!mode && (
+      {!mode && (!sr || d.gear.some(Boolean)) && (
         <Section title={d.labels[1] + '经验'} extra='按星级任选一列'>
           <div className='paper steps'>
             {d.gear.map((v, i) => (

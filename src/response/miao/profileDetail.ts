@@ -1,6 +1,12 @@
+import { healingCone, hasHealingCone } from '@src/model/miao/healingCone';
+import { healingBreak } from '@src/model/miao/weakness';
+import { healing } from '@src/model/miao/healing';
+import HealingCard from '@src/img/views/HealingCard';
+import { srTableName } from '@src/model/miao/srNames';
 import { detonationControls } from '@src/model/miao/dotSources';
 import { detonationOptions, hasTeamAmp } from '@src/model/miao/dotTeam';
-import { inspectDamage } from '@src/model/miao/damageIndex';
+import { inspectDamage, compareVersion } from '@src/model/miao/damageIndex';
+import { fireSets, shieldSet } from '@src/model/miao/srEffects';
 import { hasConeScenario } from '@src/model/miao/coneBattle';
 import { signatureAliases } from '@src/model/miao/equipmentAlias';
 import { activeCover, coverKey } from '@src/model/miao/panelCover';
@@ -19,7 +25,7 @@ import { profileArt } from '@src/model/miao/profileArt';
  */
 import DamageCard from '@src/img/views/DamageCard';
 import { targetLevel } from '@src/model/miao/enemyLevel';
-import { damage, stances, hasDamageTable } from '@src/model/miao/damage';
+import { damage, stances, hasDamageTable, hasEnhancedTable } from '@src/model/miao/damage';
 import { missingUidReply, libraryReply, sendRows } from './libraryReply';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import ProfileDetailCard from '@src/img/views/ProfileDetailCard';
@@ -124,7 +130,9 @@ export default async (e: MiaoEvent) => {
       fallback
     );
   }
-  const detail = miaoRouteRules.profileDetail.exec(text)?.groups;
+  const careQuery = game === 'sr' ? miaoRouteRules.srHealing.exec(text)?.groups : undefined;
+  const supportQuery = game === 'sr' ? miaoRouteRules.srSupport.exec(text)?.groups : undefined;
+  const detail = careQuery ?? supportQuery ?? miaoRouteRules.profileDetail.exec(text)?.groups;
   const charName = detail?.character;
 
   if (!charName) {
@@ -152,20 +160,103 @@ export default async (e: MiaoEvent) => {
       [base.slice(1) + ' · UID ' + uid, ...avatars.map(a => a.name + ' Lv.' + a.level)].join('\n')
     );
   }
-  const matches = profileData.avatars.filter(a => a.name === charName || a.abbr === charName);
+  const matches = profileData.avatars.filter(
+    a => a.name === charName || a.abbr === charName || (game === 'sr' && srTableName(a.name) === srTableName(charName))
+  );
 
   if (matches.length !== 1) {
     return libraryReply(event, false, [list, help], '展示柜中没有唯一匹配的「' + charName + '」，可查询 ' + profileData.avatars.map(a => a.name).join('、'));
   }
-  const calculate = !!detail && text.includes('伤害');
+  const calculate = !!detail && (!!supportQuery || text.includes('伤害'));
   const [avatar] = await profileArt(matches, game, !calculate);
 
+  if (careQuery) {
+    const prefix = base + charName;
+    const version = careQuery.version ?? (avatar.enhanced ? '强化' : '');
+    const hp = careQuery.targetHp ? Number(careQuery.targetHp) : undefined;
+    const recorded = careQuery.recorded ? Number(careQuery.recorded) : undefined;
+    const active = !!careQuery.careCone || hp !== undefined || recorded !== undefined;
+    const canSoul = (avatar.id === 1222 || (avatar.id === 1301 && avatar.cons === 6)) && Number.isInteger(avatar.cons) && avatar.cons >= 1 && avatar.cons <= 6;
+    const soul = careQuery.careSoul ? avatar.cons : 0;
+
+    if (careQuery.careSoul && !canSoul) {
+      return libraryReply(event, false, [list, help], '星魂治疗需要已解锁星魂的灵砂或六魂加拉赫。');
+    }
+    const command = (on: boolean, v = version, target?: number, record?: number, simulate = !!soul) => prefix +
+      v +
+      (simulate ? '星魂' : '') +
+      (on ? '光锥' : '') +
+      '治疗量' +
+      (on && target ? ' 目标生命' + target : on && record ? ' 记录治疗' + record : '') +
+      ' ' +
+      uid;
+    const extra = healingBreak(avatar, soul);
+    const coneActor =
+      extra && avatar.combat && avatar.combat.break_dmg >= 0 ? { ...avatar, combat: { ...avatar.combat, break_dmg: avatar.combat.break_dmg + extra } } : avatar;
+    const cone = active ? healingCone(coneActor, hp, recorded) : undefined;
+
+    if (typeof cone === 'string') {
+      return sendRows(event, false, [[['基础治疗', command(false)], list, help]], cone);
+    }
+    const report = healing(avatar, version === '强化', cone, soul);
+    const actions: [string, string][] = [['技能伤害', prefix + version + (soul ? '星魂' : '') + '伤害 ' + uid], ['角色面板', prefix + '面板 ' + uid], help];
+
+    if (hasEnhancedTable(avatar.id)) {
+      actions.unshift([report?.enhanced ? '基础版' : '强化版', command(active, report?.enhanced ? '基础版' : '强化', hp, recorded)]);
+    }
+    if (hasHealingCone(avatar)) {
+      actions.unshift([active ? '关闭光锥' : '开启光锥', command(!active)]);
+    }
+    if (canSoul) {
+      actions.unshift([soul ? '关闭星魂' : '开启星魂', command(active, version, hp, recorded, !soul)]);
+    }
+    if (!report?.heals.length && !report?.extra.length) {
+      return sendRows(event, false, [[list, help]], '暂无对应版本的治疗数据，请确认公开面板的属性及技能等级。');
+    }
+    const targets: [string, string][] = cone?.target ? [4000, 6000, 8000].filter(x => x !== hp).map(x => ['生命' + x, command(true, version, x)]) : [];
+
+    if (cone?.record) {
+      for (const value of Array.from(new Set(report.records.map(x => x.value))).slice(0, 4)) {
+        if (value !== recorded) {
+          targets.push(['治疗' + value, command(true, version, undefined, value)]);
+        }
+      }
+    }
+    if (active && hasConeScenario(avatar)) {
+      targets.push(['光锥伤害', prefix + version + (soul ? '星魂' : '') + '光锥伤害 ' + uid]);
+    }
+    if ((cone?.target && hp) || (cone?.record && recorded)) {
+      targets.push([cone.record ? '技能对照' : '多档对照', command(true)]);
+    }
+    const lines = [
+      avatar.name + ' · 治疗量',
+      ...(cone
+        ? [cone.name + ' · 叠影 ' + cone.affix + ' · ' + cone.label + (cone.slots ? ' · 治疗 +' + Number((cone.bonus * 100).toFixed(2)) + '%' : '')]
+        : []),
+      ...report.heals.map(h => h.title + ' +' + h.value + (h.before !== undefined ? '（原 ' + h.before + '）' : '') + (h.low ? ' / 低血 +' + h.low : '')),
+      ...report.effects.map(x => x.label + ' · ' + x.value),
+      ...report.extra.map(h => h.title + ' ' + h.hp + ' 生命 +' + h.value + (h.low ? ' / 低血 +' + h.low : '')),
+      ...report.notes
+    ];
+
+    return sendRows(
+      event,
+      renderComponentIsHtmlToBuffer(HealingCard, { data: { uid, avatar, report } }),
+      targets.length ? [actions, targets] : [actions],
+      lines.join('\n')
+    );
+  }
   if (calculate) {
+    const version = detail.version ?? (avatar.enhanced ? '强化' : '');
     const stance = (detail.stance ?? '').replace('队伍易伤后', '队伍易伤');
     const team = detail.team ?? '';
-    const command = (mode: string, allies: string) => base + charName + (mode === '队伍易伤' ? '队伍易伤后' : mode) + '伤害 ' + (allies ? allies + ' ' : '') + uid;
-    const report = damage(game === 'sr' ? 'sr' : 'gs', avatar, stance, team, profileData.avatars, await targetLevel(event, game));
+    const cipher = detail.cipherValue === undefined ? undefined : { value: Number(detail.cipherValue), targets: Number(detail.cipherTargets) };
+    const recordArg = cipher ? '记录值' + cipher.value + ' 目标' + cipher.targets + ' ' : '';
+    const command = (mode: string, allies: string, variant = version) => base + charName + variant + (mode === '队伍易伤' ? '队伍易伤后' : mode) + '伤害 ' + (allies ? allies + ' ' : '') + recordArg + uid;
+    const supportCommand = (mode: string, variant = version) => base + charName + variant + mode + '辅助 ' + uid;
+    const report = damage(game === 'sr' ? 'sr' : 'gs', avatar, version + stance, team, profileData.avatars, await targetLevel(event, game), cipher);
 
+    const comparison = typeof report === 'string' ? undefined : compareVersion(avatar, report, profileData.avatars);
     const indexed = (n: number) => command(stance, team).replace('伤害 ', '伤害' + n + ' ');
     const inspection = detail.index && typeof report !== 'string' ? inspectDamage(avatar, report, Number(detail.index), profileData.avatars) : undefined;
 
@@ -207,10 +298,27 @@ export default async (e: MiaoEvent) => {
         modes.push('再现光锥', '再现加速光锥');
       }
     }
+    const partner = [8005, 8006].includes(avatar.id);
+    const needsBreak = partner || [1321, 1225].includes(avatar.id);
+    const setControls =
+      (![1222, 1303, 1315, 1301].includes(avatar.id) || !!(typeof report !== 'string' && report.weakness)) &&
+      game === 'sr' &&
+      !!(fireSets(avatar) ?? shieldSet(avatar)) &&
+      (!needsBreak || !!(typeof report !== 'string' && report.dance));
+    const soulControls =
+      game === 'sr' && ([1304, 1315, 1303, 1222, 1301, 1214].includes(avatar.id) || needsBreak) && avatar.cons >= (partner ? 4 : avatar.id === 1301 ? 6 : 1);
+
+    if (setControls || soulControls) {
+      modes.length = 0;
+    }
     for (const mode of modes) {
       if (mode !== stance) {
         const label = isDebuff && usingCone ? (mode.endsWith('光锥') ? mode.slice(0, -2) || '清除易伤' : '关闭光锥') : mode;
 
+        if (supportQuery) {
+          buttons.unshift([mode ? '开启光锥' : '关闭光锥', supportCommand(mode)]);
+          continue;
+        }
         buttons.unshift([label || (team ? '基础状态' : '静态面板'), command(mode, team)]);
       }
     }
@@ -256,26 +364,150 @@ export default async (e: MiaoEvent) => {
         buttons.push(['角色面板', base + charName + '面板 ' + uid]);
       } else {
         buttons.unshift(['词条对比', indexed(1)]);
+        if (game === 'sr' && (partner || avatar.id === 1321 || avatar.id === 1222)) {
+          const barrage = report.rows.findIndex(row => row.title.endsWith('段集火'));
+
+          if (barrage >= 0) {
+            buttons.splice(1, 0, [partner ? '战技集火' : avatar.id === 1222 ? '四段集火' : '追击集火', indexed(barrage + 1)]);
+          }
+        }
+        if (report.defOnly) {
+          const ult = report.rows.findIndex(row => row.slot === 'q');
+          const follow = report.rows.map(row => row.slot).lastIndexOf('t');
+
+          if (ult > 0) {
+            buttons.splice(1, 0, ['终结技', indexed(ult + 1)]);
+          }
+          if (follow > 0) {
+            buttons.splice(1, 0, [report.rows[follow].title.endsWith('十段集火') ? '十段集火' : '七段集火', indexed(follow + 1)]);
+          }
+        }
       }
+    }
+    if (game === 'sr' && avatar.id === 1406 && !inspection && typeof report !== 'string') {
+      const current = command(stance, team);
+
+      if (cipher) {
+        for (const n of [1, 2, 3]) {
+          if (n !== cipher.targets) {
+            buttons.splice(1, 0, [n + '个目标', current.replace(recordArg, '记录值' + cipher.value + ' 目标' + n + ' ')]);
+          }
+        }
+        buttons.splice(3, 0, ['仅直伤', current.replace(recordArg, '')]);
+      } else if (avatar.talent?.q) {
+        buttons.splice(1, 0, ['示例 · 10万记录', current.replace('伤害 ', '伤害 记录值100000 目标3 ')]);
+      }
+    }
+    if (setControls || soulControls) {
+      const withSet = stance.includes('套装');
+      const withSoul = stance.startsWith('星魂');
+      const toggle = (soul: boolean, set: boolean, cone: boolean) => (soul ? '星魂' : '') + (set ? '套装' : '') + (cone ? '光锥' : '');
+      const switchCommand = (mode: string) => {
+        const target = command(mode, team);
+
+        const removed =
+          avatar.id === 1222 && !mode.startsWith('星魂') && inspection && typeof report !== 'string' && report.rows[inspection.index - 1]?.soulOnly;
+
+        return inspection && !removed ? target.replace('伤害 ', '伤害' + inspection.index + ' ') : target;
+      };
+
+      if (setControls) {
+        buttons.splice(1, 0, [withSet ? '关闭套装' : '开启套装', switchCommand(toggle(withSoul, !withSet, usingCone))]);
+      }
+      if (soulControls) {
+        buttons.splice(1, 0, [withSoul ? '关闭星魂' : '开启星魂', switchCommand(toggle(!withSoul, withSet, usingCone))]);
+      }
+      if (usingCone || hasConeScenario(avatar)) {
+        buttons.splice(2, 0, [usingCone ? '关闭光锥' : '开启光锥', switchCommand(toggle(withSoul, withSet, !usingCone))]);
+      }
+    }
+    if (game === 'sr' && hasEnhancedTable(avatar.id)) {
+      const next = version === '强化' ? (avatar.enhanced ? '基础版' : '') : '强化';
+      const target = supportQuery ? supportCommand(stance, next) : command(stance, team, next);
+      const keep = inspection && comparison?.rows[inspection.index - 1]?.index;
+
+      buttons.splice(1, 0, [next === '强化' ? '强化版' : '基础版', keep ? target.replace('伤害 ', '伤害' + keep + ' ') : target]);
+      if (buttons.length > 10) {
+        const helpIndex = buttons.findIndex(b => b[0] === '喵喵帮助');
+
+        buttons.splice(helpIndex < 0 ? 9 : helpIndex, 1);
+      }
+    }
+    if (typeof report !== 'string' && report.heals.length) {
+      if (usingCone && hasHealingCone(avatar) && buttons.length < 9) {
+        buttons.unshift([
+          '光锥治疗',
+          base + charName + version + ([1222, 1301].includes(avatar.id) && stance.startsWith('星魂') ? '星魂' : '') + '光锥治疗量 ' + uid
+        ]);
+      }
+      buttons.unshift(['治疗量', base + charName + version + ([1222, 1301].includes(avatar.id) && stance.startsWith('星魂') ? '星魂' : '') + '治疗量 ' + uid]);
     }
     const rows = [buttons.slice(0, 3), buttons.slice(3, 6), buttons.slice(6, 10)].filter(row => row.length);
 
     if (typeof report === 'string') {
       return sendRows(event, false, rows, report);
     }
+    const breakStats = report.burn ?? report.dance;
 
     return sendRows(
       event,
-      renderComponentIsHtmlToBuffer(DamageCard, { data: { uid, avatar, report, inspection } }),
+      renderComponentIsHtmlToBuffer(DamageCard, { data: { uid, avatar, report, inspection, comparison } }),
       rows,
       [
-        avatar.name + ' · ' + ([stance, team].filter(Boolean).join(' · ') || '静态面板') + '伤害估算',
+        avatar.name + ' · ' + ([version + stance, team].filter(Boolean).join(' · ') || '静态面板') + '伤害估算',
         '目标 Lv.' + report.level,
         ...report.allies.flatMap(a => [
           a.label + ' Lv.' + a.level + ' · 攻击 ' + Math.round(a.atk) + ' · 引爆基数 ' + Math.round(a.value),
           ...(a.amp ? [a.amp.label] : [])
         ]),
         ...report.notes,
+        ...(report.weakness?.rows.map(
+          r => r.label + ' · ' + r.amounts.map((amount, i) => '韧性 ' + report.weakness!.targets[i] + ' / ' + amount).join(' · ')
+        ) ?? []),
+        ...(report.weakTotals ? [(avatar.id === 1301 ? '含强化普攻' : '含终结技') + '直伤期望 · ' + report.weakTotals.join(' / ')] : []),
+        ...(report.yukong
+          ? ['攻击力', '暴击率', '暴击伤害'].map((label, i) => {
+              const stat = [report.yukong?.attack, report.yukong?.rate, report.yukong?.cd][i];
+
+              return '鸣弦号令 · ' + label + ' ' + (stat === undefined ? '—' : '+' + Number((stat * 100).toFixed(2)) + '%');
+            })
+          : []),
+        ...(report.elation ?? report.harmony ?? []).map(x => x.label + ' ' + x.value),
+        ...(breakStats?.sets
+          ? [
+              (breakStats.sets.planarName ?? '位面饰品') +
+                ' · 击破特攻 +' +
+                (breakStats.planar * 100).toFixed(1) +
+                '% · 铁骑超击破无视防御 ' +
+                (breakStats.ignore * 100).toFixed(1) +
+                '%'
+            ]
+          : []),
+        ...(report.burn ? ['完全燃烧 · 击破特攻 ' + (report.burn.total * 100).toFixed(2) + '%'] : []),
+        ...(report.support
+          ? [
+              '指定队友行动提前 50%',
+              '战技暴伤 ' + (report.support.crit === undefined ? '—' : (report.support.crit * 100).toFixed(2) + '%') + ' · ' + report.support.turns + ' 回合',
+              report.support.label +
+                ' · 谜诡满层 ' +
+                (report.support.ult === undefined ? '—' : (report.support.ult * 100).toFixed(2) + '%') +
+                ' · 回复战技点 ' +
+                (report.support.points ?? '—')
+            ]
+          : []),
+        ...report.coneEffects.map(x => x.label + ' ' + x.value),
+        ...(report.shield
+          ? [
+              report.shield.title +
+                ' Lv.' +
+                report.shield.lv +
+                ' · 单次护盾 ' +
+                report.shield.value +
+                (report.shield.cap ? ' · 叠加上限 ' + report.shield.cap : '')
+            ]
+          : []),
+        ...(report.shield?.bingo ? ['宾果！每人补盾 ' + report.shield.bingo.each + ' · 最低盾目标合计 ' + report.shield.bingo.lowest] : []),
+        ...report.heals.map(h => h.title + (h.lv ? ' Lv.' + h.lv : '') + ' +' + h.value),
         ...(inspection ? [inspection.summary] : []),
         ...report.totals.map(t => t.title + ' · 期望 ' + t.expected),
         ...report.rows.map(
@@ -286,6 +518,8 @@ export default async (e: MiaoEvent) => {
             (x.contributions ? ' ' + x.contributions.map(a => a.name + ' ' + a.amount).join(' / ') : team ? ' 单人 ' + x.solo : '') +
             ' 期望 ' +
             x.expected +
+            (x.trueDamage === undefined ? '' : ' · 含真伤 ' + x.trueDamage) +
+            (x.superBreak === undefined ? '' : ' · 含超击破 ' + x.superBreak) +
             (x.dot ? ' · 不暴击' + (x.trigger ? ' · ' + x.trigger : '') : ' · 暴击 ' + x.critical)
         )
       ].join('\n')

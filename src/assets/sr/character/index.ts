@@ -80,7 +80,15 @@ import d78 from '@src/assets/sr/character/黑塔/data.json';
 import d79 from '@src/assets/sr/character/黑天鹅/data.json';
 
 /** 角色名 → data.json 内容 */
+import atlas from '../atlas.json';
+
+const { 星·欢愉: stelle, 穹·欢愉: caelus, ...newCharacters } = atlas;
+
+export const trailblazerForms: Record<string, typeof stelle | typeof caelus> = { 星·欢愉: stelle, 穹·欢愉: caelus };
+
 export const SR_CHARACTER_DATA: Record<string, any> = {
+  ...newCharacters,
+  '开拓者 (欢愉)': { ...stelle, name: '开拓者 (欢愉)' },
   万敌: d0,
   '三月七 (冰)': d1,
   '三月七 (虚数)': d2,

@@ -1,3 +1,4 @@
+import { srGuideAliases } from '../model/miao/srNames.js';
 import { dotPattern } from '../model/miao/dotSources.js';
 import { GS_FACE, SR_FACE } from '../assets/character/index.js';
 import { GS_CHARACTERS } from '../model/miao/characters.js';
@@ -28,7 +29,7 @@ function names(values: Iterable<string>) {
     .join('|');
 }
 const gsNames = names([...GS_FACE, ...Object.values(GS_CHARACTERS).flatMap(c => [c.name, c.abbr])]);
-const srNames = names(SR_FACE);
+const srNames = names([...SR_FACE, ...Object.keys(srGuideAliases)]);
 const characters = gsNames + '|' + srNames;
 const srCharacter = new RegExp(prefix + '(?:喵喵)?(?:群内|群)?(?:最强|最高|极限|第一)?(?:' + srNames + ')');
 
@@ -56,7 +57,8 @@ function characterQuery(suffix: RegExp | null, options: { games?: string; roster
   );
 }
 const gsOnly = { games: '原神', roster: gsNames };
-const guideSuffix = /(?<section>资料|天赋|技能|行迹|命座|命之座|星魂|升级材料|素材|材料)/;
+const guideSuffix =
+  /(?<section>资料|天赋|技能|行迹|命座|命之座|星魂|升级材料|剩余缺口(?<progress>(?:\s+[\d+，, 到至\t]{1,60})?)|材料缺口|全行迹缺口|全行迹材料|养成材料|素材|材料)/;
 
 export const miaoRouteRules = {
   panelCover: new RegExp(
@@ -148,15 +150,22 @@ export const miaoRouteRules = {
   enemyLevel: /^[/!！#＃](?:原神|喵喵)?(?:敌人|怪物)等级\s*(?<value>\d{1,4}|重置|默认)?$/,
   profileList: query(/(?:面板(?:列表)?|(?<refresh>更新面板(?:列表)?|面板更新|全部面板更新|更新全部面板|获取游戏角色详情))/, both, uid),
   panelHelp: /^[/!！#＃](?!喵喵面板帮助$)(?:原神|星铁|喵喵)?(?:角色|换|更换)?面[板版]帮助$/,
+  srSupport: characterQuery(/\s*(?<version>强化|基础版)?(?<stance>光锥)?辅助(?:效果)?/, { games: '星铁', roster: '(?:花火|驭空)', tail: uid }),
+  srHealing: characterQuery(
+    /\s*(?<version>强化|基础版)?(?<careSoul>星魂)?(?<careCone>光锥)?(?:治疗量?|奶量)(?:\s*(?:目标生命(?<targetHp>[1-9]\d{0,5})|记录治疗量?(?<recorded>[1-9]\d{0,5}))(?!\d))?/,
+    { games: '星铁', roster: '(?:罗刹|娜塔莎|加拉赫|灵砂|白露|玲可|藿藿|风堇|真珠)', tail: uid }
+  ),
   srWeaponDetail: characterQuery(/\s*武器(?<index>\d{1,3}(?!\d))?/, { games: '星铁', roster: srNames, tail: uid }),
   weaponCompare: characterQuery(/\s*武器(?:对比|比较)?(?<index>\d{1,3}(?!\d))?(?:\s+第(?<page>\d{1,2})页)?/, { ...gsOnly, tail: uid }),
   gearChange: characterQuery(/\s*(?:面板|详情|圣遗物|遗器|伤害)?\s*换(?<changes>(?:(?!\d{3})[^\r\n]){2,90}?)/, { tail: uid }),
   profileDetail: characterQuery(
     new RegExp(
-      String.raw`\s*(?:详细|面[板版]|详情|面板详情|(?<stance>开E|低血蒸发|低血融化|低血|蒸发|融化|(?:队伍易伤后?|烬煨[1-9]层|满层结界|终结技后|吞火[1-4]层|再现加速|再现)(?:光锥)?|光锥)?伤害` +
-        String.raw`(?<index>\d{1,3}(?!\d))?(?:\s+(?<team>${dotPattern}|(?:钟离)?(?:夜兰)?万叶(?:\d{1,4}精通)?|钟离夜兰|钟离|夜兰))?|圣遗物|遗器)`
+      String.raw`\s*(?:详细|面[板版]|详情|面板详情|(?<version>强化|基础版)?` +
+        String.raw`(?<stance>开E|低血蒸发|低血融化|低血|蒸发|融化|(?:星魂(?:套装)?|套装|队伍易伤后?|烬煨[1-9]层|满层结界|终结技后|吞火[1-4]层|再现加速|再现)(?:光锥)?|光锥)?伤害` +
+        String.raw`(?<index>\d{1,3}(?!\d))?(?:\s+(?<team>${dotPattern}|(?:钟离)?(?:夜兰)?万叶(?:\d{1,4}精通)?|钟离夜兰|钟离|夜兰))?` +
+        String.raw`(?:\s+记录值(?<cipherValue>0|[1-9]\d{0,7})\s+目标(?<cipherTargets>[123])(?!\d))?|圣遗物|遗器)`
     ),
-    { tail: uid }
+    { tail: uid, roster: characters + '|开拓者·欢愉|开拓者·同谐' }
   ),
   artifactList: query(/(?:圣遗物|遗器)(?:列表|总览)/, both, uid),
   rankList: characterQuery(/\s*(?:(?<action>提交排名|退出排名)|(?<metric>分|评分|圣遗物|遗器|双爆|双暴|ACE)?\s*(?:排名|排行)榜?)/),
@@ -169,7 +178,8 @@ export const miaoRouteRules = {
   }),
   theaterStage: /^[/!！#＃](?:原神|喵喵)?(?<month>20\d{4}|上期|本期)?(?:幻想真境剧诗|真境剧诗|剧诗|幻想)(?:舞台|敌人|首领|怪物)(?:一览|资料|列表)?$/,
   growthPrefix: /^[/!！#＃](?:原神|喵喵)?(?:养成|培养)计算\s*(?<input>[^\r\n]{0,80})$/,
-  growth: characterQuery(/\s*(?:养成计算|养成|计算)(?<args>[\d\s，,到至]*)/),
+  srPromotion: characterQuery(/\s*晋阶预算(?<args>[\d\s，,到至+]*)/, { games: '星铁', roster: srNames }),
+  growth: characterQuery(/\s*(?:养成计算|养成|计算)(?<args>[\d\s，,到至+]*)/),
   growthHelp: new RegExp(prefix + '(?:喵喵|原神|星铁)?角色(?:养成计算|养成|计算)$'),
   charWiki: characterQuery(/(?<section>资料|天赋|技能|命座|命之座|配装统计|武器使用率|圣遗物使用率)/, gsOnly),
   rerun: new RegExp(

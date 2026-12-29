@@ -7,7 +7,8 @@ export interface AtlasCardData {
   name: string;
   game: 'gs' | 'sr';
   materialIcons?: Record<string, string>;
-  section?: '星魂' | '行迹' | '培养材料';
+  training?: { id: string; name: string; num: number; extra?: number; icon?: string }[][];
+  section?: '全行迹材料' | '养成材料' | '星魂' | '行迹' | '培养材料';
   element?: string;
   rarity?: number;
   weaponType?: string;
@@ -80,6 +81,34 @@ export default function AtlasCard({ data: d }: { data: AtlasCardData }) {
           </div>
         </Section>
       )}
+      {d.training && (
+        <>
+          {['晋阶与周本', '行迹材料', '常规掉落'].map((title, i) => {
+            const groups = d.training!;
+            const materials = i === 0 ? [...groups[0], ...groups[3], ...groups[4]] : groups[i === 1 ? 2 : 1];
+
+            return (
+              <Section key={title} title={title} extra={i ? '低阶 → 高阶' : d.section === '全行迹材料' ? '含额外能力与属性节点' : '不含额外能力与属性节点'}>
+                <div className='paper' style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 14 }}>
+                  {materials.map(x => (
+                    <div key={x.id} style={{ textAlign: 'center', padding: '8px 0' }}>
+                      {x.icon ? (
+                        <img style={{ width: 66, height: 66, margin: '0 auto 6px', objectFit: 'contain' }} src={x.icon} />
+                      ) : (
+                        <div style={{ height: 66, lineHeight: '66px', marginBottom: 6, color: '#a68b60', fontSize: 30 }}>◇</div>
+                      )}
+                      <div style={{ fontSize: 18, lineHeight: 1.5 }}>{x.name}</div>
+                      <b style={{ fontSize: 30, color: '#956626' }}>×{x.num}</b>
+                      {d.section === '全行迹材料' && <div style={{ fontSize: 16, color: '#675c50' }}>{x.extra ? '其中解锁 ×' + x.extra : '仅晋阶'}</div>}
+                    </div>
+                  ))}
+                </div>
+              </Section>
+            );
+          })}
+          <div style={{ fontSize: 17, color: '#625b55', marginTop: 18 }}>含角色晋阶材料，无需重复相加。未计经验、信用点和背包库存。</div>
+        </>
+      )}
       {(!d.section || d.section === '培养材料') && (!!g || !!s) && (
         <Section title={s ? '角色晋阶材料' : '培养材料'} extra={s ? '各阶段合计' : undefined}>
           <div className='paper resources'>
@@ -139,9 +168,26 @@ export function Lore({ title, items }: { title: string; items: { name: string; d
                 <h3>{x.name}</h3>
                 {x.label && <em>{x.label}</em>}
               </div>
-              {x.desc.map((p, j) => (
-                <p key={j}>{clean(p)}</p>
-              ))}
+              {x.desc.map((p, j) => {
+                const lines = clean(p).split('\n');
+
+                if (!lines.some(line => line.includes(' · 欢愉万相★'))) {
+                  return <p key={j}>{clean(p)}</p>;
+                }
+
+                return lines.map((line, k) => {
+                  const end = line.indexOf('：');
+
+                  return end > 0 && line.includes(' · 欢愉万相★') ? (
+                    <div key={j + '-' + k} style={{ marginTop: 14 }}>
+                      <small>{line.slice(0, end)}</small>
+                      <p>{line.slice(end + 1)}</p>
+                    </div>
+                  ) : (
+                    <p key={j + '-' + k}>{line}</p>
+                  );
+                });
+              })}
               {x.tableNames?.length ? <small>{x.tableNames.map(clean).join(' · ')}</small> : null}
             </div>
           </div>

@@ -6,6 +6,7 @@ import { guideRequest } from '@src/model/miao/characterGuide';
 import { growthRequest } from '@src/model/miao/growthRequest';
 import { latestGrowthAvatar } from '@src/model/miao/gearSnapshot';
 import { profileGrowth } from '@src/model/miao/profileGrowth';
+import { srArtName } from '@src/model/miao/srNames';
 import { growth } from '@src/model/miao/growth';
 import GrowthCard from '@src/img/views/GrowthCard';
 import { sendRows } from './libraryReply';
@@ -36,10 +37,13 @@ export default async (e: EventsEnum) => {
   const saved = personal ? await latestGrowthAvatar(event, getUid, input.name).catch(() => undefined) : undefined;
   const origin = input && (personal || input.explicit) ? profileGrowth(input, saved) : undefined;
   const onlySkills = origin?.skillsOnly ?? input?.onlySkills;
-  const args = origin?.args ?? input?.args ?? miaoRouteRules.growth.exec(text)?.groups?.args;
+  const promotion = miaoRouteRules.srPromotion.exec(text)?.groups;
+  const args = origin?.args ?? input?.args ?? promotion?.args ?? miaoRouteRules.growth.exec(text)?.groups?.args;
   const request = input
     ? { name: input.name, game: 'gs' as const }
-    : guideRequest(args === undefined ? (text.includes('星铁') ? '/星铁克拉拉素材' : '/原神胡桃素材') : text.replace(/\s*(?:养成计算|养成|计算).*$/s, '素材'));
+    : guideRequest(
+        args === undefined ? (text.includes('星铁') ? '/星铁克拉拉素材' : '/原神胡桃素材') : text.replace(/\s*(?:晋阶预算|养成计算|养成|计算).*$/s, '素材')
+      );
   const examples: [string, string][][] = [
     [
       ['胡桃养成', '/原神胡桃养成'],
@@ -52,12 +56,27 @@ export default async (e: EventsEnum) => {
   }
   const { name, game } = request;
   const prefix = (game === 'sr' ? '/星铁' : '/原神') + name;
-  const d = growth(game, name, args ?? '');
+  const d = growth(game, name, args ?? '', !!promotion);
 
   if (typeof d === 'string') {
+    if (game === 'sr') {
+      return sendRows(
+        event,
+        false,
+        [
+          [
+            ['晋阶预算', prefix + '晋阶预算'],
+            ['养成材料', prefix + '养成材料'],
+            ['全行迹材料', prefix + '全行迹材料']
+          ]
+        ],
+        d
+      );
+    }
+
     return sendRows(event, false, examples, d);
   }
-  const portrait: { name: string; icon?: string } = { name };
+  const portrait: { name: string; icon?: string } = { name: game === 'sr' ? srArtName(name.replace(/Pro$/, '')) : name };
   const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
 
   if (typeof prepare === 'function') {
@@ -66,7 +85,17 @@ export default async (e: EventsEnum) => {
   if (origin?.personal && (await getUid()) !== saved?.uid) {
     return sendRows(event, false, examples, '当前 UID 已切换，请重新计算。');
   }
-  const example = prefix + '养成 ' + (game === 'sr' ? '75 80 6 9 9 9' : '81 90 9 9 9');
+  const example =
+    prefix +
+    (promotion ? '晋阶预算 ' : '养成 ') +
+    (d.promotionOnly
+      ? '60 60 到 80 80'
+      : game === 'sr'
+        ? '75 80 6 9 9 9' + (d.extraLabels.length === 1 ? ' 9' : d.extraLabels.length === 2 ? ' 5 5' : '')
+        : '81 90 9 9 9');
+
+  const switchArgs = [d.from, d.to].map((levels, i) => levels[0] + (d.promoted[i] ? '+' : '') + ' ' + levels[1]).join(' 到 ');
+  const toggle: [string, string] = promotion ? ['含行迹预算', prefix + '养成 ' + switchArgs] : ['仅晋阶', prefix + '晋阶预算 ' + switchArgs];
 
   return sendRows(
     event,
@@ -82,18 +111,25 @@ export default async (e: EventsEnum) => {
         ['满级预算', prefix + '养成'],
         ['阶段预算', example],
         ['材料图鉴', prefix + '素材'],
+        ...(game === 'sr'
+          ? [['养成材料', prefix + '养成材料'] as [string, string], d.missingTraces ? (['全行迹材料', prefix + '全行迹材料'] as [string, string]) : toggle]
+          : []),
         ...(personal ? [['更新面板', '/原神更新面板'] as [string, string]] : [])
       ]
     ],
     [
-      input ? text : example,
+      input || args !== undefined ? text : example,
       ...(origin ? [origin.notice] : []),
+      ...(game === 'sr' ? [d.traceScope] : []),
+      ...(d.stageRange ? ['按两端晋阶阶段的技能上限计算。'] : []),
       ...d.labels.flatMap((label, i) => input && (i === 1 || (i === 0 && onlySkills))
           ? []
           : [label + ' ' + d.from[i] + (i === 0 && d.promoted[0] ? '+' : '') + ' → ' + d.to[i] + (i === 0 && d.promoted[1] ? '+' : '')]
       ),
       ...(onlySkills ? [] : ['角色经验 ' + d.exp]),
-      game === 'gs' ? '升级、突破与天赋摩拉 ' + d.totalMora + ' · 大英雄的经验约 ' + d.books + ' 本' : '突破与技能费用 ' + d.money,
+      game === 'gs'
+        ? '升级、突破与天赋摩拉 ' + d.totalMora + ' · 大英雄的经验约 ' + d.books + ' 本'
+        : (d.promotionOnly ? '仅晋阶信用点 ' : '突破与技能费用 ') + d.money,
       ...d.rows.map(x => x.name + (x.series ? '系列（低→高）' : '') + ' ' + x.counts.join(' / ')),
       ...(input ? [] : [d.labels[1] + '经验（三至五星） ' + d.gear.join(' / ')])
     ].join('\n')

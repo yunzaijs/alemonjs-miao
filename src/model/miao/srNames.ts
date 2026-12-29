@@ -4,11 +4,24 @@ const aliases: Record<string, string> = {
   开拓者·毁灭: '开拓者 (物理)',
   开拓者·存护: '开拓者 (火)',
   开拓者·同谐: '开拓者 (同谐)',
+  开拓者·欢愉: '开拓者 (欢愉)',
   开拓者·记忆: '开拓者 (记忆)'
 };
 const reverse = new Map(Object.entries(aliases).map(([name, key]) => [key, name]));
 
+export const srGuideAliases: Record<string, string> = {
+  阮梅: '阮•梅',
+  阮·梅: '阮•梅',
+  千冶·刃: '千冶•刃',
+  姬子·启行: '姬子•启行',
+  银狼LV999: '银狼LV.999',
+  砂金·戏浪: '砂金•戏浪',
+  知更鸟·晴歌: '知更鸟•晴歌'
+};
 export function srTableName(name: string) {
+  if (Object.hasOwn(srGuideAliases, name)) {
+    return srGuideAliases[name];
+  }
   if (name === '仙舟三月七') {
     return aliases['三月七·巡猎'];
   }

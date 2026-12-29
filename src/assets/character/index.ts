@@ -119,7 +119,14 @@ export const GS_FACE = new Set([
   '魈',
   '鹿野院平藏'
 ]);
+import atlas from '../sr/atlas.json';
+
 export const SR_FACE = new Set([
+  ...Object.keys(atlas),
+  '希儿Pro',
+  '流萤Pro',
+  '瓦尔特Pro',
+  '藿藿Pro',
   '万敌',
   '三月七',
   '三月七·巡猎',

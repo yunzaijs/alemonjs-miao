@@ -1,14 +1,14 @@
 import React from 'react';
 import { Page, Section, Metrics, Face } from './CardKit';
-import type { DamageInspection } from '@src/model/miao/damageIndex';
+import type { DamageInspection, VersionComparison } from '@src/model/miao/damageIndex';
 import type { DamageReport } from '@src/model/miao/damage';
 import type { ProfileAvatar } from '@src/model/miao/enka';
 const pct = (n: number) => (n * 100).toFixed(1) + '%';
 
 export default function DamageCard({
-  data: { uid, avatar: a, report: d, snapshot, inspection: detail }
+  data: { uid, avatar: a, report: d, snapshot, inspection: detail, comparison }
 }: {
-  data: { uid: string; snapshot?: string; inspection?: DamageInspection; avatar: ProfileAvatar; report: DamageReport };
+  data: { uid: string; snapshot?: string; inspection?: DamageInspection; comparison?: VersionComparison; avatar: ProfileAvatar; report: DamageReport };
 }) {
   const rail = d.game === 'sr',
     gold = rail ? '#a36b19' : '#916b42';
@@ -19,6 +19,11 @@ export default function DamageCard({
     background: rail ? '#f1f2f4' : '#f7f2ea',
     color: '#394557'
   };
+  const versions = comparison?.rows.filter((x, i) => (detail ? detail.index === i + 1 : x.base !== x.enhanced)) ?? [];
+  const baseSupport = comparison?.enhanced ? comparison.otherSupport : d.support;
+  const upgraded = comparison?.enhanced ? d.support : comparison?.otherSupport;
+  const percent = (value?: number) => (value === undefined ? '—' : '+' + Number((value * 100).toFixed(2)) + '%');
+  const stats = d.burn ?? d.dance;
   const max = Math.max(1, ...d.rows.map(x => x.expected));
   const labels = rail ? { a: '普攻', e: '战技', q: '终结技' } : { a: '普攻', e: '战技', q: '爆发' };
 
@@ -26,23 +31,356 @@ export default function DamageCard({
     <Page
       game={d.game}
       uid={uid}
-      title={a.name + ' · 伤害估算'}
+      title={
+        a.name + (d.shield && !detail ? ' · 护盾与伤害' : d.support || d.yukong ? ' · 辅助与伤害' : d.heals.length && !detail ? ' · 治疗与伤害' : ' · 伤害估算')
+      }
       tag={snapshot ?? (d.stance || (d.team ? '队伍模拟' : '静态面板'))}
       kind='damage'
-      meta={['Lv.' + a.level, a.weapon?.name].filter(Boolean).join(' · ')}
+      meta={['Lv.' + a.level, d.stance.includes('星魂') ? '星魂 ' + a.cons : '', a.weapon?.name].filter(Boolean).join(' · ')}
       hero={<Face src={a.icon} game={d.game} name={a.name} star={a.rarity} />}
     >
       <Metrics
         items={[
-          ['攻击力', Math.floor(d.atk)],
+          ...(d.hpOnly || d.rows.some(x => x.hpRatio) ? [['生命上限', Math.floor(d.hp)] as [string, number]] : []),
+          ...(d.defOnly || d.shield ? [['防御力', Number(d.def.toFixed(2))] as [string, number]] : []),
+          ...(a.id === 1511 ? [['欢愉基数', d.joyBase] as [string, number]] : []),
+          ...(!d.hpOnly && !d.defOnly && a.id !== 1511 ? [['攻击力', Math.floor(d.atk)] as [string, number]] : []),
           ['暴击率', pct(d.crit)],
           ['暴击伤害', pct(d.cd)]
         ]}
       />
+      {stats && (
+        <Section
+          title={d.burn ? '完全燃烧' : (d.dance?.title ?? '超击破')}
+          extra={!d.burn ? '击破特攻 · 条件结算' : d.burn.active ? (d.burn.next ? '下档门槛 ' + pct(d.burn.next) : '已达最高转化档') : '未确认自限装甲'}
+        >
+          <div style={{ ...panel, padding: 14 }}>
+            <div style={{ display: 'flex', background: '#262425', color: 'white', borderRadius: 6, padding: '13px 0' }}>
+              {[
+                ['面板', pct(stats.effect)],
+                ...(d.burn
+                  ? [
+                      ['过载核心', percent(d.burn.core)],
+                      ['偏时迸发', percent(d.burn.shift)]
+                    ]
+                  : d.dance?.bonus
+                    ? [[d.dance.title === '共舞者' ? '六魂' : d.dance.title, percent(d.dance.bonus)]]
+                    : []),
+                ...(stats.sets?.planar ? [['饰品', percent(stats.planar)]] : []),
+                ['击破特攻', pct(stats.total)]
+              ].map(([label, value]) => (
+                <div key={label} style={{ flex: 1, textAlign: 'center', fontSize: 18 }}>
+                  <b style={{ display: 'block', fontSize: 25, color: '#ffd481' }}>{value}</b>
+                  {label}
+                </div>
+              ))}
+            </div>
+            {stats.sets && (
+              <div style={{ marginTop: 10, padding: '5px 14px', background: '#ffffffb0', fontSize: 19, lineHeight: 1.8 }}>
+                {stats.sets.planarName && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>{stats.sets.planarName} · 2 件</span>
+                    <b style={{ color: gold }}>击破特攻 {percent(stats.planar)}</b>
+                  </div>
+                )}
+                {stats.sets.cavalry && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span>荡除蠹灾的铁骑 · 4 件</span>
+                    <b style={{ color: gold }}>
+                      超击破无视防御 {stats.previousIgnore !== stats.ignore ? pct(stats.previousIgnore) + ' → ' : ''}
+                      {pct(stats.ignore)}
+                    </b>
+                  </div>
+                )}
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 20, marginTop: 12 }}>
+              {d.burn ? (
+                <>
+                  <span>{d.burn.before !== stats.total ? '光锥生效前 ' + pct(d.burn.before) : '自限装甲'}</span>
+                  <b style={{ color: gold }}>
+                    超击破转化 {d.burn.previous !== d.burn.scale ? pct(d.burn.previous) + ' → ' : ''}
+                    {pct(d.burn.scale)}
+                  </b>
+                </>
+              ) : (
+                <>
+                  <span>{d.dance?.title === '共舞者' ? '天赋追击 · ' : ''}超击破倍率</span>
+                  <b style={{ color: gold }}>{stats.scale === undefined ? '缺少天赋等级' : pct(stats.scale)}</b>
+                </>
+              )}
+            </div>
+          </div>
+        </Section>
+      )}
+      {d.weakness && d.weakness.rows.length > 0 && !detail && (
+        <Section title='弱点击破' extra='不暴击 · 与直伤分列'>
+          <div style={{ ...panel, padding: '14px 18px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                background: '#242328',
+                padding: '12px 18px',
+                borderRadius: 6,
+                color: 'white',
+                fontSize: 20
+              }}
+            >
+              <span>
+                击破特攻 <b style={{ color: '#ffd481' }}>{pct(d.weakness.total)}</b>
+              </span>
+              <span>
+                {d.weakness.sets?.planarName ?? '饰品条件'} {percent(d.weakness.planar)}
+              </span>
+              {d.weakness.sets?.cavalry && <span>铁骑无视防御 {pct(d.weakness.ignore)}</span>}
+            </div>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1.5fr repeat(' + d.weakness.targets.length + ', 1fr)',
+                gap: '1px',
+                marginTop: 12,
+                fontSize: 20,
+                textAlign: 'center'
+              }}
+            >
+              {['伤害来源', ...d.weakness.targets.map(n => '韧性 ' + n)].map(t => (
+                <b key={t} style={{ padding: 10, color: '#75624e' }}>
+                  {t}
+                </b>
+              ))}
+              {d.weakness.rows.map((r, index) => (
+                <React.Fragment key={r.label}>
+                  <span style={{ background: 'white', padding: '14px 0' }}>{r.label}</span>
+                  {r.amounts.map((v, i) => (
+                    <b key={i} style={{ background: 'white', padding: '14px 0', color: gold }}>
+                      {v.toLocaleString('en-US')}
+                      {d.weakBase && v !== d.weakBase.rows[index]?.amounts[i] && (
+                        <small style={{ display: 'block', marginTop: 4, fontWeight: 400, color: '#6f655e' }}>
+                          原 {d.weakBase.rows[index]?.amounts[i].toLocaleString('en-US')}
+                        </small>
+                      )}
+                    </b>
+                  ))}
+                </React.Fragment>
+              ))}
+              {d.weakTotals && (
+                <>
+                  <b style={{ padding: '14px 0' }}>{a.id === 1301 ? '含强化普攻直伤期望' : '含终结技直伤期望'}</b>
+                  {d.weakTotals.map((total, i) => (
+                    <b key={i} style={{ padding: '14px 0' }}>
+                      {total.toLocaleString('en-US')}
+                    </b>
+                  ))}
+                </>
+              )}
+            </div>
+            <div style={{ fontSize: 17, marginTop: 12, color: '#686561' }}>按敌方韧性上限分别估算，1 单位为标准普攻削韧量。各列不相加。</div>
+          </div>
+        </Section>
+      )}
+      {versions.length > 0 && comparison && (
+        <Section title='版本对照' extra={d.heals.length ? '同一面板 · 单次回复' : '同一面板 · 单次期望'}>
+          <div style={{ ...panel, padding: '12px 18px' }}>
+            {[
+              ['技能', '基础版', '强化版', '变化'],
+              ...versions.map(x => [
+                x.title,
+                x.base?.toLocaleString('en-US') ?? '—',
+                x.enhanced?.toLocaleString('en-US') ?? '—',
+                x.enhanced === undefined
+                  ? '仅基础'
+                  : x.base === undefined
+                    ? '新增'
+                    : x.base === 0
+                      ? '—'
+                      : (x.enhanced >= x.base ? '+' : '') + pct(x.enhanced / x.base - 1)
+              ])
+            ].map((row, i) => (
+              <div
+                key={i}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '2.2fr 1fr 1fr 1fr',
+                  fontSize: i ? 21 : 18,
+                  color: i ? '#29282b' : '#69645e',
+                  borderTop: i ? '1px solid #dedbd6' : 'none',
+                  lineHeight: 1.9
+                }}
+              >
+                {row.map((value, j) => (
+                  <span
+                    key={j}
+                    style={{
+                      textAlign: j ? 'right' : 'left',
+                      fontWeight: j === 3 || j === (comparison.enhanced ? 2 : 1) ? 700 : 400,
+                      color: j === 3 ? gold : undefined
+                    }}
+                  >
+                    {value}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+      {d.yukong && !detail && (
+        <Section title='鸣弦号令' extra='持有 2 层 · 全队生效'>
+          <div style={{ ...panel, padding: '16px 22px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', textAlign: 'center' }}>
+              {[
+                ['战技 · 攻击力', percent(d.yukong.attack)],
+                ['终结技 · 暴击率', percent(d.yukong.rate)],
+                ['终结技 · 暴击伤害', percent(d.yukong.cd)]
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <div style={{ fontSize: 20 }}>{label}</div>
+                  <b style={{ color: gold, fontSize: 32 }}>{value}</b>
+                </div>
+              ))}
+            </div>
+            <div style={{ fontSize: 18, color: '#626b77', marginTop: 14 }}>施放终结技时需持有号令。我方回合结束消耗 1 层，驭空施放战技当回合除外。</div>
+          </div>
+        </Section>
+      )}
+      {d.support && baseSupport && upgraded && (
+        <Section title='辅助效果' extra='按天赋满层估算'>
+          <div style={{ ...panel, padding: '12px 18px' }}>
+            {[
+              ['技能', '基础版', '强化版'],
+              ['梦游鱼 · 暴伤', percent(baseSupport.crit) + ' / 1 回合', percent(upgraded.crit) + ' / 2 回合'],
+              ['队友行动提前', '50%', '50%'],
+              ['天赋满层', baseSupport.stacks + ' 层 · ' + baseSupport.label, upgraded.stacks + ' 层 · ' + upgraded.label],
+              ['常态', percent(baseSupport.normal), percent(upgraded.normal)],
+              ['谜诡期间', percent(baseSupport.ult), percent(upgraded.ult)],
+              ['终结技回复', baseSupport.points ? baseSupport.points + ' 战技点' : '—', upgraded.points ? upgraded.points + ' 战技点' : '—']
+            ].map((row, i) => (
+              <div
+                key={i}
+                style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr 1.3fr', lineHeight: 2, fontSize: 21, borderTop: i ? '1px solid #dad8d5' : 'none' }}
+              >
+                {row.map((label, j) => (
+                  <span
+                    key={j}
+                    style={{
+                      fontWeight: j === (comparison?.enhanced ? 2 : 1) ? 700 : 400,
+                      color: j === (comparison?.enhanced ? 2 : 1) ? gold : undefined,
+                      textAlign: j ? 'right' : 'left'
+                    }}
+                  >
+                    {label}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+      {(!!d.harmony?.length || !!d.elation?.length) && !detail && (
+        <Section title={d.elation ? '欢愉技测算' : '同谐光锥'} extra={a.weapon ? a.weapon.name + ' · 叠影 ' + a.weapon.affix : ''}>
+          <div style={{ ...panel, padding: '8px 22px' }}>
+            {(d.elation ?? d.harmony ?? []).map((effect, i) => (
+              <div
+                key={effect.label}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  borderTop: i ? '1px dashed #c9c6bc' : 'none',
+                  padding: '11px 0',
+                  fontSize: 22
+                }}
+              >
+                <span>{effect.label}</span>
+                <b style={{ fontSize: 26, color: gold }}>{effect.value}</b>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+      {!!d.coneEffects.length && !detail && (
+        <Section title='光锥效果' extra={a.weapon?.name}>
+          <div style={{ ...panel, display: 'flex', justifyContent: 'space-between', padding: '18px 22px' }}>
+            {d.coneEffects.map(x => (
+              <span key={x.label}>
+                {x.label} <b style={{ color: gold, fontSize: 26 }}>{x.value}</b>
+              </span>
+            ))}
+          </div>
+        </Section>
+      )}
+      {d.shield && !detail && (
+        <Section title='护盾效果' extra={d.shield.bonus ? '套装护盾量 +' + Math.round(d.shield.bonus * 100) + '%' : '单个目标 · 未计套装加成'}>
+          <div style={{ ...panel, display: 'flex', alignItems: 'center', gap: 16, padding: '18px 22px' }}>
+            <div style={{ flex: 1 }}>
+              <b style={{ fontSize: 23 }}>
+                {d.shield.title} · Lv.{d.shield.lv}
+              </b>
+              <div style={{ fontSize: 19, marginTop: 6 }}>
+                防御 {d.shield.ratio}% + {d.shield.fixed}
+              </div>
+            </div>
+            {(
+              [
+                ['单次护盾', d.shield.value],
+                ['叠加上限', d.shield.cap]
+              ] as const
+            ).map(
+              ([label, value]) => value !== undefined && (
+                  <div key={label} style={{ textAlign: 'right', minWidth: 110 }}>
+                    <div style={{ fontSize: 18 }}>{label}</div>
+                    <b style={{ fontSize: 30, color: gold }}>{value.toLocaleString()}</b>
+                  </div>
+                )
+            )}
+          </div>
+          {d.shield.bingo && (
+            <div style={{ ...panel, marginTop: 8, padding: '16px 22px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <b style={{ fontSize: 22, flex: 1 }}>宾果！ · 追击补盾</b>
+                <span style={{ fontSize: 19 }}>
+                  每人 <b style={{ color: gold, fontSize: 25 }}>{d.shield.bingo.each}</b>
+                </span>
+                <span style={{ fontSize: 19 }}>
+                  最低盾合计 <b style={{ color: gold, fontSize: 25 }}>{d.shield.bingo.lowest}</b>
+                </span>
+              </div>
+              <div style={{ fontSize: 18, marginTop: 6 }}>每份为防御 7.2% + 96，最低盾目标额外一份，受叠加上限限制。</div>
+            </div>
+          )}
+        </Section>
+      )}
+      {d.heals.length > 0 && !detail && (
+        <Section title='治疗效果' extra='单个目标 · 每次回复'>
+          <div style={{ ...panel, padding: '10px 18px' }}>
+            {d.heals.map((h, i) => (
+              <div key={h.title} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 0', borderTop: i ? '1px solid #d6d5d4' : '' }}>
+                <b style={{ fontSize: 21 }}>{h.title}</b>
+                <span style={{ fontSize: 18, color: gold }}>{h.lv ? 'Lv.' + h.lv : a.id === 1222 ? '星魂' : '行迹'}</span>
+                <span style={{ flex: 1, fontSize: 19 }}>{h.formula}</span>
+                <b style={{ color: '#237366', fontSize: 28 }}>+{h.value.toLocaleString('en-US')}</b>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
       {!!d.notes.length && (
         <Section
           title={d.team ? '队伍模拟 · ' + d.team : '战斗状态'}
-          extra={rail ? '已击破目标' : !d.butterfly ? '单次命中' : d.stance.startsWith('低血') ? '生命值 49% · 开启战技' : '生命值高于 50%'}
+          extra={
+            a.id === 1214
+              ? '按技能区分目标韧性'
+              : rail
+                ? '已击破目标'
+                : !d.butterfly
+                  ? '单次命中'
+                  : d.stance.startsWith('低血')
+                    ? '生命值 49% · 开启战技'
+                    : '生命值高于 50%'
+          }
         >
           <div style={{ ...panel, fontSize: 20, lineHeight: 1.8, padding: 16 }}>
             {d.ampTotals && (
@@ -106,11 +444,15 @@ export default function DamageCard({
                   <b style={{ fontSize: 18, color: gold, background: '#ffffffbd', padding: '4px 9px', borderRadius: 5 }}>
                     {!snapshot && <>{i + 1} · </>}
                     {x.trigger ? '来源 · ' : ''}
-                    {x.slot === 't' ? (x.dot ? '天赋' : '追击') : labels[x.slot]} Lv.{x.lv}
+                    {x.soulOnly ? '附加伤害' : (x.slot === 't' ? (x.dot || x.additional ? '天赋' : '追击') : labels[x.slot]) + ' Lv.' + x.lv}
                   </b>
                   <b style={{ fontSize: 22, flex: 1 }}>{x.title}</b>
-                  {!x.dot && x.critDamage > d.cd && <span style={{ fontSize: 18, color: gold }}>暴伤 {pct(x.critDamage)}</span>}
-                  {x.hitRate > d.crit && <span style={{ fontSize: 18, color: gold }}>暴击率 {pct(x.hitRate)}</span>}
+                  {!x.dot && (x.critDamage > d.cd || x.hitRate > d.crit) && (
+                    <span style={{ fontSize: 17, color: gold, whiteSpace: 'nowrap' }}>
+                      {x.hitRate > d.crit ? '暴击 ' + Number((x.hitRate * 100).toFixed(1)) + '% ' : ''}
+                      {x.critDamage > d.cd ? '暴伤 ' + Number((x.critDamage * 100).toFixed(1)) + '%' : ''}
+                    </span>
+                  )}
                   <span style={{ fontSize: 18 }}>期望</span>
                   <b style={{ fontSize: 29, color: gold }}>{x.expected.toLocaleString('en-US')}</b>
                 </div>
@@ -134,12 +476,17 @@ export default function DamageCard({
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 14, rowGap: 7, fontSize: 19, color: '#626b77' }}>
                   <span>
-                    {x.contributions ? '自身倍率' : '倍率'} {x.ratio}%
+                    {!!x.defExtra && <b>光锥基础伤害 +{Math.round(x.defExtra)} · </b>}
+                    {d.defOnly
+                      ? '防御 ' + x.ratio + '%'
+                      : x.hpRatio
+                        ? (x.atkRatio ? '攻击 ' + x.atkRatio + '% + ' : '') + '生命 ' + x.hpRatio + '%'
+                        : (x.contributions ? '自身倍率 ' : '倍率 ') + x.ratio + '%'}
                   </span>
 
                   {d.reaction && <span>无反应期望 {x.baseline}</span>}
                   <span>
-                    {x.contributions ? '自身增伤' : '增伤'} {pct(x.bonus)}
+                    {a.id === 1511 ? '欢愉度' : x.contributions ? '自身增伤' : '增伤'} {pct(x.bonus)}
                   </span>
                   {x.vulnerability > 0 && <span>易伤 {pct(x.vulnerability)}</span>}
                   {x.effectiveDefense !== d.defense && <span>防御乘区 {pct(x.effectiveDefense)}</span>}
@@ -155,6 +502,22 @@ export default function DamageCard({
                     </>
                   )}
                 </div>
+                {x.trueDamage !== undefined && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', background: '#fff9', padding: '9px 14px', fontSize: 19, marginTop: 9 }}>
+                    <span>记录真伤 · 不暴击</span>
+                    <b style={{ color: gold }}>{x.trueDamage.toLocaleString('en-US')}</b>
+                  </div>
+                )}
+                {x.superBreak !== undefined && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', background: '#fff9', padding: '9px 14px', fontSize: 19, marginTop: 9 }}>
+                    <span>
+                      直伤期望 <b>{(x.expected - x.superBreak).toLocaleString('en-US')}</b>
+                    </span>
+                    <span>
+                      超击破 · 不暴击 <b style={{ color: gold }}>{x.superBreak.toLocaleString('en-US')}</b>
+                    </span>
+                  </div>
+                )}
                 {x.contributions && (
                   <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                     {x.contributions.map(a => (
@@ -257,7 +620,9 @@ export default function DamageCard({
             : d.stance
               ? '按未触发临时增益的面板计算，仅叠加上方列出的状态。'
               : rail
-                ? '已击破目标，未计天赋增幅。'
+                ? a.id === 1214
+                  ? '满削韧与已击破两种情形分列。'
+                  : '已击破目标，仅计上方列出的战斗增益。'
                 : '静态攻击力，未计附魔与战技转换。'}
           {d.team
             ? rail
@@ -266,7 +631,9 @@ export default function DamageCard({
             : d.reaction
               ? '单次命中，无反应期望保留相同增伤。不计附着频率与队友增益。'
               : rail
-                ? '不计队友增益与击破伤害。'
+                ? d.weakness
+                  ? '直伤不含击破，合计行另列。'
+                  : '不计队友增益与击破伤害。'
                 : '不计命座追加等级、反应与队伍增益。'}
         </div>
       </Section>

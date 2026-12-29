@@ -6,6 +6,8 @@ import { miaoRouteRules } from '../lib/constants/mihoyo.js';
 
 const data = JSON.parse(readFileSync(new URL('../src/assets/sr/coneBattle.json', import.meta.url)));
 const paths = {
+  欢愉: ['火花',1501],
+  记忆: ['星·记忆',8008],
   毁灭: ['克拉拉', 1107],
   存护: ['杰帕德', 1104],
   丰饶: ['罗刹', 1203],
@@ -14,20 +16,41 @@ const paths = {
   虚无: ['银狼', 1006],
   智识: ['景元', 1204]
 };
+function effectImproved(name,base,result){
+  if(['长路终有归途','勿忘她的火焰'].includes(name)&&base.rows.some(x=>x.superBreak!==undefined)){
+    return result.rows.every((row,i)=>row.superBreak===undefined?row.expected===row.baseline:
+      row.expected>row.baseline && row.superBreak>base.rows[i].superBreak);
+  }
+  if(base.hpOnly && ['永远的迷境饭','镂月裁云之意','齐颂'].includes(name)) {
+    return !!result.harmony?.length && result.notes.some(s=>s.includes('攻击力增益不计入伤害')) &&
+      result.rows.every((row,i)=>row.expected===base.rows[i].expected && row.expected===row.baseline);
+  }
+  if(data[name].path==='欢愉'&&!Object.keys(data[name].values).length){
+    const enhanced=result.elation?.some(x=>x.label.startsWith('满月，'))&&['今日好手气','未来，有我们一起','欢迎来到银河城','菇菇嘎嘎历险记'].includes(name);
+    return result.elation?.some(row=>row.label.includes('单体期望')||row.label.includes('附伤倍率'))&&result.rows.every(x=>enhanced?x.expected>x.baseline:x.expected===x.baseline);
+  }
+  if(data[name].utility && !Object.keys(data[name].values).length)return result.coneEffects.length>0 && result.coneEffects.every(x=>Number.isFinite(parseFloat(x.value))) && result.rows.every(x=>x.expected===x.baseline);
+  if (data[name].path==='同谐'&&!Object.keys(data[name].values).length)return !!result.harmony?.length;
+  if(['戍御','开疆','无处可逃','余生的第一天','朗道的选择','我们是地火'].includes(name))return parseFloat(result.coneEffects[0].value)>0;
+  if(name==='琥珀'||name==='制胜的瞬间')return result.shield.value>base.shield.value;
+  if(name==='记忆的质料'||name==='宇宙市场趋势')return Number(result.coneEffects[0].value)>0;
+  return result.rows.some(x=>x.expected>x.baseline);
+}
 function actor(cone, affix = 1) {
-  const [name, id] = data[cone].values.dot ? ['卡芙卡', 1005] : paths[data[cone].path];
+  const [name, id] = cone==='当第一声「阿哈」响起'?['星神★阿哈',1511]:cone==='献给明日的色彩'?['真珠',1503]:cone==='欢愉满溢祝福'?['星·欢愉',8010]:cone==='回到大地的飞行'?['花火',1306]:cone==='梦应归于何处'?['流萤',1310]:cone==='这就是我啦！'?['砂金',1304]:(data[cone].values.dot||data[cone].values.dotAmp) ? ['卡芙卡', 1005] : data[cone].path==='巡猎'&&['向着地平线的终点','烦恼着，幸福着','我将，巡征追猎'].includes(cone)?['飞霄',1220]: paths[data[cone].path];
   return {
     name,
     id,
     level: 80,
     weapon: { name: cone, affix },
-    combat: { atkBase: 1000, atk: 2300, crit_rate: 0.5, crit_dmg: 1.2, spdBase: 115, spd: 138 },
+    fireModules:cone==="梦应归于何处"?{armor:true}:undefined,
+    combat: { def: 4000, defBase:1000,break_dmg:3.6, hpBase: 2200, hp: 5000, atkBase: 1000, atk: 2300, crit_rate: 0.5, crit_dmg: 1.2, spdBase: 115, spd: 138 },
     talent: { a: 5, e: 10, q: 10 },
-    passiveLevel: 10
+    elationLevel:10, passiveLevel: 10
   };
 }
 test('所有战斗光锥的五档叠影保留同状态面板基准，不改写展示柜', () => {
-  assert.equal(Object.keys(data).length, 49);
+  assert.equal(Object.keys(data).length, 157);
   for (const key of Object.keys(data)) {
     let last = 0;
     for (let rank = 1; rank <= 5; rank++) {
@@ -42,7 +65,7 @@ test('所有战斗光锥的五档叠影保留同状态面板基准，不改写�
         key
       );
       assert.ok(
-        result.rows.some(x => x.expected > x.baseline),
+        effectImproved(key,base,result),
         key
       );
       const total = result.rows.reduce((sum, row) => sum + row.expected, 0);
@@ -300,7 +323,7 @@ test('雪衣追加攻击取单段和三段集火，缺少天赋或命途错误�
   const r = damage('sr', x, '光锥');
   assert.deepEqual(
     r.rows.map(x => x.bonus),
-    [0, 0, 0, 0.72, 0.72]
+    [0, 0, 0, 0.72, 0.72, 0, 0.6]
   );
   assert.equal(r.rows[4].ratio, r.rows[3].ratio * 3);
   assert.match(damage('sr', { ...x, passiveLevel: 0 }, '光锥'), /追击/);
@@ -350,17 +373,42 @@ test('同命途全组合覆盖，明确限定缺少相应技能的情形', async
   const { tables } = await import('../lib/model/miao/damageTables.js');
   const { loadSrCharacter } = await import('../lib/model/miao/srData.js');
   const unsupported = new Set([
+    ...['绯英','砂金•戏浪','银狼LV.999'].flatMap(hero=>['献给明日的色彩','当第一声「阿哈」响起','欢愉满溢祝福','花花世界迷人眼'].map(n=>hero+'/'+n)),
+    '波提欧/于那终点再见',
+    '阮•梅/回到大地的飞行',
+    ...['丹恒','希儿','素裳','波提欧'].flatMap(hero=>['向着地平线的终点','烦恼着，幸福着','我将，巡征追猎'].map(cone=>hero+'/'+cone)),
+    '托帕&账账/我将，巡征追猎',
+    ...['阿兰','克拉拉','虎克','刃','镜流','雪衣','云璃','米沙'].map(name=>name+'/梦应归于何处'),
+    ...['娜塔莎','玲可','白露','藿藿'].map(hero=>hero+'/唯有香如故'),
+    ...['风堇','遐蝶','阿格莱雅','长夜月','昔涟'].map(n=>n+'/飞向粉色的明天'),
+    ...['风堇','遐蝶','阿格莱雅','长夜月'].map(n=>n+'/胜利只在朝夕间'),
+    ...['星神★阿哈','真珠','开拓者 (欢愉)'].map(n=>n+'/花花世界迷人眼'),
+    ...['火花','爻光','真珠','开拓者 (欢愉)'].map(n=>n+'/当第一声「阿哈」响起'),
+    ...['火花','爻光','星神★阿哈','开拓者 (欢愉)'].map(n=>n+'/献给明日的色彩'),
+    ...['火花','爻光'].map(n=>n+'/欢愉满溢祝福'),
+    '爻光/花花世界迷人眼',
+    '开拓者 (同谐)/回到大地的飞行',
+    ...['赛飞儿','大丽花','忘归人'].flatMap(hero=>['孤独的疗愈','海洋为何而歌','猎物的视线'].map(cone=>hero+'/'+cone)),
+    '缇宝/回到大地的飞行',
+    '驭空/回到大地的飞行',
+    '杰帕德/这就是我啦！',
+    '流萤/落日时起舞',
+    '瓦尔特/海洋为何而歌',
+    '银狼/海洋为何而歌',
+    '瓦尔特/猎物的视线',
+    '瓦尔特/孤独的疗愈',
     '银狼/孤独的疗愈',
     '银狼/猎物的视线',
     '青雀/「我」的诞生',
     '希露瓦/「我」的诞生',
     '米沙/落日时起舞',
     '阿兰/落日时起舞',
+    '镜流/落日时起舞',
     '虎克/落日时起舞'
   ]);
   for (const [id, t] of Object.entries(tables)) {
     if (!t.character) continue;
-    const path = loadSrCharacter(t.character).path;
+    const path = t.joy?'欢愉':loadSrCharacter(t.character).path;
     for (const [name, c] of Object.entries(data)) {
       if (c.path !== path) continue;
       const key = t.character + '/' + name;
@@ -379,10 +427,19 @@ test('同命途全组合覆盖，明确限定缺少相应技能的情形', async
           key
         );
         assert.ok(
-          result.rows.some(r => r.expected > r.baseline),
+          effectImproved(name,base,result),
           key
         );
       }
     }
   }
+});
+
+test('本地存护和毁灭光锥目录均有同命途对应的模拟',()=>{
+ const catalog=JSON.parse(readFileSync(new URL('../src/assets/sr/cones.json',import.meta.url)));
+ for(const [path,count] of [['存护',16],['毁灭',23]]){
+   const rows=catalog.filter(x=>x.path===path);
+   assert.equal(rows.length,count);
+   for(const c of rows)assert.equal(data[c.name]?.path,path,c.name);
+ }
 });

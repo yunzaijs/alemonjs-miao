@@ -2,7 +2,7 @@ import { srTableName } from './srNames';
 /**
  * 星穹铁道角色数据加载 — 可选图标由素材包提供
  */
-import { SR_CHARACTER_DATA } from '@src/assets/sr/character/index.js';
+import { SR_CHARACTER_DATA, trailblazerForms } from '@src/assets/sr/character/index.js';
 import { resolveIcon } from './materials.js';
 import { ELEMENT_ICONS, PATH_ICONS } from '@src/assets/sr/img/index.js';
 import ITEMS_DATA from '@src/assets/sr/items/index.js';
@@ -71,6 +71,10 @@ const BASE_ATTR_NAMES: Record<string, string> = {
 // ─── 主加载函数 ──────────────────────────────────────
 
 export function rawSrCharacter(name: string) {
+  if (Object.hasOwn(trailblazerForms, name)) {
+    return trailblazerForms[name];
+  }
+
   return SR_CHARACTER_DATA[name] ?? SR_CHARACTER_DATA[srTableName(name).replace(/Pro$/, '')];
 }
 export function loadSrCharacter(name: string): SrCharacterData | null {
@@ -81,7 +85,8 @@ export function loadSrCharacter(name: string): SrCharacterData | null {
   }
 
   // 基础属性
-  const baseAttr: SrBaseAttr[] = [{ key: 'sp', name: '能量', num: raw.sp ?? 0 }];
+  const resource = String(raw.id) === '1511' ? '愿力' : String(raw.id) === '1506' ? '隐藏分' : '能量';
+  const baseAttr: SrBaseAttr[] = [{ key: 'sp', name: resource, num: raw.sp ?? 0 }];
 
   if (raw.baseAttr) {
     for (const [key, val] of Object.entries(raw.baseAttr)) {

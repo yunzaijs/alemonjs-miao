@@ -1,24 +1,79 @@
+import levelData from '@src/assets/sr/traceLevels.json';
 import items from '@src/assets/sr/items/index.js';
 import { rawSrCharacter } from './srData.js';
 import { loadGsCharacter } from './gsData.js';
 import { growthExp } from './growthExp.js';
 
 type Cost = { id: string; num: number };
-type Node = { anchor: string; levels: { promotion: number; materials: Cost[] }[] };
+export type TraceNode = { anchor: string; levels: { promotion: number; materials: Cost[] }[] };
 type Row = { name: string; icon?: string; counts: number[]; series: boolean };
 const sum = (table: number[], a: number, b: number) => table.slice(a - 1, b - 1).reduce((x, y) => x + y, 0);
 
 export const gsCaps = [20, 40, 50, 60, 70, 80];
 export const talentPhase = [0, 2, 3, 3, 4, 4, 5, 5, 6, 6];
 
-export function growth(game: 'gs' | 'sr', name: string, args: string) {
+// 强化形态可能重复列出同一行迹编号。与原四项主行迹相同，按首个节点计算。
+export function traceNodes(raw: { id?: string | number; skill_tree?: Record<string, TraceNode> } | null) {
+  const nodes = new Map<string, TraceNode>();
+
+  for (const node of Object.values(raw?.skill_tree ?? {})) {
+    if (!nodes.has(node.anchor)) {
+      nodes.set(node.anchor, node);
+    }
+  }
+
+  const compressed = (levelData.roles as Record<string, Record<string, number[]>>)[String(raw?.id)];
+
+  if (!nodes.size && compressed) {
+    for (const [anchor, ids] of Object.entries(compressed)) {
+      nodes.set(anchor, { anchor, levels: ids.map(i => levelData.levels[i]) });
+    }
+  }
+
+  return nodes;
+}
+
+export function growth(game: 'gs' | 'sr', name: string, args: string, ascension = false) {
   const sr = game === 'sr';
   const max = sr ? [80, 80, 6, 10, 10, 10] : [90, 90, 10, 10, 10];
   const labels = sr ? ['角色', '光锥', '普攻', '战技', '终结技', '天赋'] : ['角色', '武器', '普攻', '战技', '爆发'];
   const raw = sr ? rawSrCharacter(name) : null;
-  const nodes = Array.from({ length: 4 }, (_, i) => Object.values<Node>(raw?.skill_tree ?? {}).find(n => n.anchor === 'Point0' + (i + 1))?.levels ?? []);
+  const tree = traceNodes(raw);
+  const nodes = Array.from({ length: 4 }, (_, i) => tree.get('Point0' + (i + 1))?.levels ?? []);
+  // 已显式给出主行迹的旧格式只算四项。整套预算及扩展格式按实际节点计费。
+  const fields = Math.max(...args.split(/[到至]/).map(s => s.trim().split(/[\s,，]+/).length));
+  const extra =
+    raw?.path === '记忆'
+      ? [
+          ['Point19', '忆灵技'],
+          ['Point20', '忆灵天赋']
+        ]
+      : raw?.path === '欢愉'
+        ? [['Point22', '欢愉技']]
+        : [];
+  const extraLabels = extra.map(([, label]) => label);
 
-  if (sr && (!raw?.materials || nodes.some((n, i) => n.length !== max[i + 2]))) {
+  if (!ascension && tree.size && (fields <= 2 || fields > 6)) {
+    for (const [key, label] of extra) {
+      const levels = tree.get(key)?.levels;
+
+      if (!levels || levels.length !== (key === 'Point22' ? 10 : 6)) {
+        return '缺少' + label + '逐级数据，暂时无法估算。';
+      }
+      nodes.push(levels);
+      max.push(levels.length);
+      labels.push(label);
+    }
+  }
+
+  const missingTraces = sr && nodes.every(n => n.length === 0);
+  const promotionOnly = sr && raw?.materials?.length === 6 && (ascension || missingTraces);
+
+  if (promotionOnly) {
+    nodes.length = 0;
+    max.length = 2;
+    labels.length = 2;
+  } else if (sr && (!raw?.materials || nodes.some((n, i) => n.length !== max[i + 2]))) {
     return '该角色缺少标准四项行迹数据，暂时无法估算。';
   }
   const caps = sr ? [20, 30, 40, 50, 60, 70] : gsCaps;
@@ -29,6 +84,9 @@ export function growth(game: 'gs' | 'sr', name: string, args: string) {
     return '请用一个「到」分隔当前等级和目标等级。';
   }
   function parse(s: string, start: boolean) {
+    if (s.includes('+') && !/^\s*\d+\+(?:[\s,，][^+]*|$)$/.test(s)) {
+      return '请仅在角色突破临界等级后标注一次 +，用空格分隔等级。';
+    }
     const promoted = /^\s*\d+\+/.test(s);
 
     if (promoted && !caps.includes(Number.parseInt(s))) {
@@ -42,10 +100,17 @@ export function growth(game: 'gs' | 'sr', name: string, args: string) {
           .map(Number)
       : [];
 
+    if (ascension && sr && vals.length > 2) {
+      return '晋阶预算只填角色与光锥等级。技能费用请查 /星铁' + name + '养成。';
+    }
+    if (promotionOnly && vals.length > 2) {
+      return '缺少逐级行迹费用，请只填角色与光锥等级。总量可查 /星铁' + name + '养成材料。';
+    }
     if (vals.length > max.length) {
       return '等级参数过多，请按示例顺序填写。';
     }
-    const levels = max.map((limit, i) => vals[i] ?? (start ? 1 : limit));
+    const stageRange = sr && fields <= 2 && parts.length === 2;
+    const levels = max.map((limit, i) => vals[i] ?? (start && !(stageRange && i >= 2) ? 1 : limit));
     let phase = caps.filter(x => levels[0] > x).length + Number(promoted);
 
     for (let i = 0; i < levels.length; i++) {
@@ -97,6 +162,7 @@ export function growth(game: 'gs' | 'sr', name: string, args: string) {
     }
   }
   let money = 0;
+  const materialCounts: Record<string, number> = {};
 
   if (sr) {
     const totals = new Map<string, number>();
@@ -123,6 +189,7 @@ export function growth(game: 'gs' | 'sr', name: string, args: string) {
       if (!item?.name) {
         return '行迹材料数据缺失。';
       }
+      materialCounts[id] = count;
       add(item.name, count);
     }
   } else {
@@ -172,6 +239,11 @@ export function growth(game: 'gs' | 'sr', name: string, args: string) {
     game,
     name,
     labels,
+    promotionOnly,
+    missingTraces,
+    extraLabels: promotionOnly ? [] : extraLabels,
+    stageRange: sr && !promotionOnly && fields <= 2 && parts.length === 2,
+    traceScope: promotionOnly ? '未计行迹费用' : labels.length > 6 ? '含' + extraLabels.join('、') : '仅含四项主行迹',
     from,
     to,
     exp,
@@ -179,6 +251,7 @@ export function growth(game: 'gs' | 'sr', name: string, args: string) {
     totalMora: money + Math.ceil(exp / 5),
     money,
     rows,
+    materialCounts,
     gear,
     promoted: [a, b].map(x => caps[x.phase - 1] === x.levels[0])
   };

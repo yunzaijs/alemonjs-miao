@@ -17,7 +17,8 @@ export interface ArtifactSubstat {
 }
 
 export interface ArtifactData {
-  pos: number; // 1-5 (花/羽/沙/杯/冠)
+  pos: number; // 原神 1–5，星铁 1–4 遗器、5–6 位面饰品。
+  setId?: number;
   name: string;
   setName: string;
   icon: string;
@@ -73,6 +74,20 @@ export interface ProfileAvatar {
   stats?: StatEntry[];
   combat?: Record<string, number>;
   passiveLevel?: number;
+  elationLevel?: number;
+  alternateElationLevel?: number;
+  enhanced?: boolean;
+  thornsTrace?: boolean;
+  healingTrace?: boolean;
+  aventurine?: { leverage: boolean; bingo: boolean; hot: boolean };
+  ghostLoad?: boolean;
+  loomTrace?: boolean;
+  bearingTrace?: boolean;
+  plumTrace?: boolean;
+  harmonyTraces?: { solo: boolean; toughness: boolean };
+  fireModules?: { core: boolean; armor: boolean; shift: boolean };
+  feixiaoTrace?: boolean;
+  topazTrace?: boolean;
   tortureTrace?: boolean;
   quantumTrace?: boolean;
   promoted?: boolean;
@@ -369,6 +384,8 @@ const SR_STAT_MAP: Record<string, string> = {
   break_dmg: '击破特攻',
   heal_rate: '治疗量加成',
   sp_rate: '能量恢复效率',
+  joy: '欢愉度',
+  elation: '欢愉度',
   effect_hit: '效果命中',
   effect_res: '效果抵抗'
 };
@@ -445,7 +462,7 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
           percent:
             !!attr.percent ||
             String(attr.display).endsWith('%') ||
-            /^(?:crit_rate|crit_dmg|effect_hit|effect_res|break_dmg|heal_rate|sp_rate|[a-z]+_dmg)$/.test(key)
+            /^(?:crit_rate|crit_dmg|joy|elation|effect_hit|effect_res|break_dmg|heal_rate|sp_rate|[a-z]+_dmg)$/.test(key)
         });
       }
       for (const [key, { name, percent }] of fields) {
@@ -472,7 +489,8 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
           }
 
           artifacts.push({
-            pos: Number(relic.type ?? 1),
+            pos: Number(relic.type ?? 0),
+            setId: Number(relic.set_id) || undefined,
             name: relic.name ?? '',
             setName: relic.set_name ?? '',
             icon: relic.icon ?? '',
@@ -486,10 +504,39 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
         }
       }
 
-      const chName = ch.name ?? '';
+      const raw = Number(ch.id);
+      const joy = tables[raw]?.joy;
+      const joyLevel = (id: number, title: string) => ch.skills?.find((x: { id?: number | string; name?: string }) => {
+          return x.id === undefined ? x.name === title : Number(x.id) === id;
+        })?.level;
+      const trace = (text: string) => !!ch.skill_trees?.some((x: { name?: string; level: number }) => x.level > 0 && x.name?.endsWith(text));
+      const candidate = tables[raw - 1000]?.enhanced;
+      const enhanced = candidate?.proId === raw && (!ch.name || ch.name.replace(/Pro$/, '') === candidate.character);
+      const chName =
+        [8005, 8006].includes(raw) && (!ch.name || ch.name === '开拓者')
+          ? raw === 8005
+            ? '穹·同谐'
+            : '星·同谐'
+          : enhanced
+            ? (candidate.character ?? '')
+            : (ch.name ?? '');
 
       avatars.push({
-        id: Number(ch.id),
+        id: enhanced ? raw - 1000 : raw,
+        enhanced,
+        topazTrace: raw === 1112 && trace('透支'),
+        feixiaoTrace: raw === 1220 && trace('解形'),
+        healingTrace: raw === 1203 ? trace('浇灌尘身') : raw === 1222 ? trace('朱燎') : raw === 1301 ? trace('崭新配方') : false,
+        aventurine: raw === 1304 ? { leverage: trace('杠杆'), bingo: trace('宾果！') || trace('宾果!') || trace('宾果'), hot: trace('热手') } : undefined,
+        ghostLoad: raw === 1315 && trace('幽灵装填'),
+        loomTrace: raw === 1214 && trace('预兆机杼'),
+        bearingTrace: raw === 1214 && trace('摧锋轴承'),
+        plumTrace: raw === 1303 && trace('物体呼吸中'),
+        harmonyTraces: [8005, 8006].includes(raw) ? { solo: trace('卫我起舞'), toughness: trace('随波逐流') } : undefined,
+        fireModules: raw === 1310 || raw === 2310 ? { core: trace('过载核心'), armor: trace('自限装甲'), shift: trace('偏时迸发') } : undefined,
+        thornsTrace: ch.skill_trees?.some((x: { name?: string; level: number }) => x.name === '荆棘' && x.level > 0),
+        alternateElationLevel: joy?.alternate ? joyLevel(raw * 1000 + 421, joy.alternate.title) : undefined,
+        elationLevel: joy ? joyLevel(joy.skillId ?? raw * 1000 + 420, joy.title) : undefined,
         passiveLevel: ch.skills?.find((x: { type: string }) => x.type === 'Talent')?.level ?? ch.skills?.[3]?.level,
         tortureTrace:
           Number(ch.id) === 1005 &&

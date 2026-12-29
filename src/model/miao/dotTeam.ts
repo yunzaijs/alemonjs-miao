@@ -60,13 +60,13 @@ export function statusAmp(actor: ProfileAvatar, state: string): Amplification | 
   return result;
 }
 // Each status uses its owner's stats, not the detonating character's panel.
-export function teamDots(team: string, members: ProfileAvatar[], enemy: number, apply = false) {
+export function teamDots(team: string, members: ProfileAvatar[], enemy: number, apply = false, shred = 0) {
   const parts = teamParts(team);
 
   if (!parts.length || new Set(parts.map(x => x.replace(/\d+层$/, ''))).size !== parts.length) {
     return '引爆队伍最多 3 名队友，每名限一次。';
   }
-  const result: { label: string; value: number; level: number; atk: number; amp?: Amplification }[] = [];
+  const result: { label: string; value: number; baseline: number; level: number; atk: number; amp?: Amplification }[] = [];
 
   for (const s of sources) {
     if (!team.includes(s.name)) {
@@ -80,7 +80,9 @@ export function teamDots(team: string, members: ProfileAvatar[], enemy: number, 
     const actor = matches[0];
     const lv = s.slot === 't' ? actor.passiveLevel : actor.talent?.e;
     const layers = s.id === 1307 ? Number(team.match(/黑天鹅(\d+)层/)?.[1] ?? 1) : s.layers;
-    const skill = tables[s.id]?.skills.find(x => x.dot && !x.detonate && x.slot === s.slot && x.layers === layers);
+    const enhanced = actor.enhanced && s.id === 1307;
+    const table = enhanced ? tables[s.id].enhanced : tables[s.id];
+    const skill = table?.skills.find(x => x.dot && !x.detonate && x.slot === s.slot && x.layers === layers);
     const ratio = skill?.rates[(lv ?? 0) - 1];
     const atk = actor.combat?.atk;
 
@@ -103,8 +105,9 @@ export function teamDots(team: string, members: ProfileAvatar[], enemy: number, 
     if (!Number.isFinite(bonus) || bonus < 0) {
       return s.name + '的属性增伤数据异常。';
     }
-    const defense = (actor.level + 20) / (actor.level + enemy + 40);
-    const value = ((atk * ratio) / 100) * (1 + bonus) * defense;
+    const raw = ((atk * ratio) / 100) * (1 + bonus);
+    const hit = (reduction: number) => raw * ((actor.level + 20) / (actor.level + 20 + (enemy + 20) * Math.max(0, (enhanced ? 0.8 : 1) - reduction)));
+    const value = hit(shred);
 
     if (!Number.isFinite(value)) {
       return s.name + '的持续伤害数据异常。';
@@ -114,7 +117,14 @@ export function teamDots(team: string, members: ProfileAvatar[], enemy: number, 
     if (typeof amp === 'string') {
       return amp;
     }
-    result.push({ amp, label: s.name + ' · ' + (s.id === 1307 ? layers + '层' : '') + s.label, value, level: lv, atk });
+    result.push({
+      amp,
+      baseline: hit(0),
+      label: (enhanced ? '强化' : '') + s.name + ' · ' + (s.id === 1307 ? layers + '层' : '') + s.label,
+      value,
+      level: lv,
+      atk
+    });
   }
 
   return result;

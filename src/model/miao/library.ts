@@ -1,3 +1,4 @@
+import { materialUse, type MaterialUse } from './srTraining.js';
 import { publicFilter, publicTraits } from './libraryFilter.js';
 import { GS_CHARACTER_DATA } from '@src/assets/gs/character/index.js';
 import { SR_CHARACTER_DATA } from '@src/assets/sr/character/index.js';
@@ -146,7 +147,10 @@ export function libraryQuery(text: string, custom: Alias[] = []) {
   const compare = mode === '角色对比';
   const all = characterTable(game);
   let hint = game === 'sr' && mode === '生日查询' ? '当前星铁角色库没有生日字段，请使用 /原神生日查询 7月' : '未找到匹配项，请检查名称或改用较短的关键词。';
-  const entries: { role: Entry; detail: string }[] = [];
+  const materialKey = (value: string) => normalize(value).replace(/[《》]/g, '');
+  const materialTerm = materialKey(term);
+  const railMaterials = game === 'sr' && mode === '材料反查' && !!materialTerm;
+  const entries: { role: Entry; detail: string; guide?: string; uses?: MaterialUse[] }[] = [];
 
   if (mode === '角色筛选') {
     const filter = publicFilter(all, term, word => findAliases(word, game, custom)[0]?.name);
@@ -193,7 +197,24 @@ export function libraryQuery(text: string, custom: Alias[] = []) {
       entries.length = 0;
       hint = '请输入两名不同的角色，例 ' + (game === 'gs' ? '/原神角色对比 胡桃 行秋' : '/星铁角色对比 希儿 景元');
     }
-  } else if (!normalize(term)) {
+  } else if (railMaterials) {
+    for (const role of all) {
+      const training = materialUse(role.name);
+      const uses = training?.uses.filter(x => materialKey(x.name).includes(materialTerm));
+
+      if (!training || !uses?.length) {
+        continue;
+      }
+      const detail = uses
+        .map(
+          x => x.name + (x.num === null ? ' · 合计未知' : ' ×' + x.num) + '（晋阶 ' + x.promotion + '，技能 ' + (x.skill ?? '未知') + '，解锁 ' + x.extra + '）'
+        )
+        .join(' · ');
+
+      entries.push({ role, detail, uses, guide: training.name });
+    }
+    entries.sort((a, b) => (b.uses?.[0].num ?? -1) - (a.uses?.[0].num ?? -1));
+  } else if (!normalize(term) || (game === 'sr' && mode === '材料反查' && !materialTerm)) {
     hint = '请在指令后空一格输入关键词，可查看 /喵喵帮助。';
   } else {
     for (const role of all) {
@@ -204,10 +225,25 @@ export function libraryQuery(text: string, custom: Alias[] = []) {
       }
     }
   }
-  const size = mode === '文本检索' ? 5 : 8;
+  const materialNames = new Set(entries.flatMap(x => x.uses?.map(u => u.name) ?? []));
+  const singleMaterial = materialNames.size === 1 ? [...materialNames][0] : undefined;
+  const size = mode === '文本检索' || materialNames.size > 1 ? 5 : 8;
   const pages = Math.max(1, Math.ceil(entries.length / size)),
     page = Math.min(pageNum, pages);
 
-  return { game, mode, term, compare, base, hint, page, pages, total: entries.length, items: entries.slice((page - 1) * size, page * size) };
+  return {
+    game,
+    mode,
+    term,
+    compare,
+    base,
+    hint,
+    page,
+    pages,
+    singleMaterial,
+    railMaterials,
+    total: entries.length,
+    items: entries.slice((page - 1) * size, page * size)
+  };
 }
 export type LibraryData = ReturnType<typeof libraryQuery>;

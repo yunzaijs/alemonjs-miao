@@ -178,3 +178,29 @@ test('椒丘可按层数估算，满层结界只给终结技直伤额外易伤�
   assert.match(damage('sr', kafka, '队伍易伤', '桂乃芬', [fire]), /桂乃芬.*天赋等级/);
   assert.match(damage('sr', kafka, '队伍易伤', '虎克', extra), /至少加入/);
 });
+
+test('虚无光锥分别结算全队减防、持续易伤、个人无视防御和战技临时攻击',()=>{
+  const report=(name,spd=115)=>damage('sr',{...kafka,combat:{...kafka.combat,spd},weapon:{name,affix:1}},'光锥','桑博',team);
+  const bath=report('假日浴场大冒险');
+  assert.equal(bath.rows[5].expected,Math.round((a+b)*1.1*0.75));
+  assert.equal(bath.rows[5].solo,Math.round(a*1.1*0.75));
+  const defense=report('决心如汗珠般闪耀');
+  assert.equal(defense.rows[5].expected,Math.round((a*200/188+b*190/178)*0.75));
+  assert.equal(defense.rows[5].baseline,Math.round((a+b)*0.75));
+  const ocean=report('海洋为何而歌');
+  assert.equal(ocean.rows[5].expected,Math.round((a+b)*1.3*0.75));
+  assert.equal(ocean.rows[0].expected,ocean.rows[0].baseline);
+  const memory=report('重塑时光之忆');
+  assert.equal(memory.rows[5].expected,Math.round((2500*2.9/1.712+b)*0.75));
+  assert.equal(memory.rows[0].effectiveDefense,0.5);
+  const world=report('以世界之名');
+  assert.equal(world.rows[1].expected,Math.round(2540*1.6*1.24*0.5*1.6));
+  assert.equal(world.rows[5].expected,Math.round((a*1.24+b)*0.75));
+  assert.equal(world.atk,2300);
+  for(const [speed,shred] of [[169.99,16],[170,24]]){
+    const d=report('谎言在风中飘扬',speed);
+    assert.equal(d.rows[5].expected,Math.round((a*200/(200-shred)+b*190/(190-shred))*0.75));
+    assert.equal(d.rows[5].baseline,Math.round((a+b)*0.75));
+  }
+  assert.match(report('谎言在风中飘扬',0),/速度/);
+});

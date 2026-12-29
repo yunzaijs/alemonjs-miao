@@ -1,9 +1,9 @@
-import { damage, type DamageReport } from './damage.js';
+import { damage, hasEnhancedTable, type DamageReport } from './damage.js';
 import type { ProfileAvatar } from './enka.js';
 
 // meta-gs/artifact/extra.js and meta-sr/artifact/meta.js, maximum roll.
 // Percent ATK / HP scales from base stats. Panel crit values are fractions.
-function rolls(a: ProfileAvatar, d: DamageReport) {
+function rolls(a: ProfileAvatar, d: DamageReport, skill: DamageReport['rows'][number]) {
   const sr = d.game === 'sr',
     unit = 3.885;
   const attrs: { key: string; label: string; step: number; delta: number; flat: boolean }[] = [];
@@ -17,13 +17,27 @@ function rolls(a: ProfileAvatar, d: DamageReport) {
   if (d.butterfly || (d.game === 'gs' && a.weapon?.name === '护摩之杖')) {
     add('hp', '生命', unit * 1.5, a.combat?.hpBase ?? 0);
   }
-  add('atk', '攻击', sr ? 4.32 : unit * 1.5, a.combat?.atkBase ?? 0);
+  if (sr && skill.hpRatio) {
+    add('hp', '生命', 4.32, a.combat?.hpBase ?? 0);
+  }
+  if (sr && (d.defOnly || skill.defExtra || (d.coneMode && a.weapon?.name === '织造命运之线'))) {
+    add('def', '防御', 5.4, a.combat?.defBase ?? 0);
+  }
+  if (skill.atkRatio) {
+    add('atk', '攻击', sr ? 4.32 : unit * 1.5, a.combat?.atkBase ?? 0);
+  }
   add(sr ? 'crit_rate' : 'cpct', '暴击', sr ? 3.24 : unit);
   add(sr ? 'crit_dmg' : 'cdmg', '暴伤', sr ? 6.48 : unit * 2);
+  if (skill.superBreak !== undefined || (a.ghostLoad && d.weakness)) {
+    add('break_dmg', '击破', 6.48);
+  }
   if (d.reaction) {
     add('mastery', '精通', unit * 6, 1, true);
   }
-  if (sr && a.weapon?.name === '于夜色中' && d.stance) {
+  if (skill.superBreak !== undefined && (d.burn ?? d.dance)?.measured !== undefined) {
+    add('spd', '速度', 2.6, 1, true);
+  }
+  if (sr && a.weapon?.name === '于夜色中' && /再现|光锥/.test(d.stance)) {
     add('spd', '速度', 2.6, 1, true);
   }
 
@@ -36,7 +50,7 @@ export function inspectDamage(actor: ProfileAvatar, report: DamageReport, index:
   if (!skill) {
     return actor.name + '当前状态可计算 ' + report.rows.length + ' 项伤害，请输入 1 至 ' + report.rows.length + '。';
   }
-  const attrs = rolls(actor, report);
+  const attrs = rolls(actor, report, skill);
   const matrix = attrs.map(from => attrs.map(to => {
       if (from === to) {
         return null;
@@ -58,7 +72,7 @@ export function inspectDamage(actor: ProfileAvatar, report: DamageReport, index:
       if (combat[from.key] < 0) {
         return null;
       }
-      const changed = damage(report.game, { ...actor, combat }, report.stance, report.team, team, report.level);
+      const changed = damage(report.game, { ...actor, combat }, report.stance, report.team, team, report.level, report.cipher);
 
       if (typeof changed === 'string') {
         return null;
@@ -88,3 +102,33 @@ export function inspectDamage(actor: ProfileAvatar, report: DamageReport, index:
   return { attrs, matrix, summary, best, index, skill };
 }
 export type DamageInspection = Exclude<ReturnType<typeof inspectDamage>, string>;
+
+// Only compare the same hit on the same panel. A missing trace can remove an entire row.
+export function compareVersion(actor: ProfileAvatar, report: DamageReport, team: ProfileAvatar[] = []) {
+  if (report.game !== 'sr' || !hasEnhancedTable(actor.id)) {
+    return;
+  }
+  const enhanced = report.stance.startsWith('强化');
+  const mode = report.stance.replace(/^(强化|基础版)/, '');
+  const other = damage('sr', actor, (enhanced ? '基础版' : '强化') + mode, report.team, team, report.level, report.cipher);
+
+  if (typeof other === 'string') {
+    return;
+  }
+  const rows = report.rows.map(x => {
+    const at = other.rows.findIndex(y => x.slot === y.slot && x.dot === y.dot && (x.triggerSlot ? x.triggerSlot === y.triggerSlot : x.title === y.title));
+    const current = x.expected,
+      alt = at < 0 ? undefined : other.rows[at].expected;
+
+    return { title: x.triggerSlot ? x.title.split(' · ')[0] : x.title, index: at + 1, base: enhanced ? alt : current, enhanced: enhanced ? current : alt };
+  });
+
+  for (const h of report.heals) {
+    const alt = other.heals.find(y => y.title === h.title)?.value;
+
+    rows.push({ title: h.title + '回复', index: 0, base: enhanced ? alt : h.value, enhanced: enhanced ? h.value : alt });
+  }
+
+  return { enhanced, rows, otherSupport: other.support };
+}
+export type VersionComparison = ReturnType<typeof compareVersion>;
