@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { getIoRedis } from '@alemonjs/db';
-import { picture } from 'jsxp';
+import { Playwright } from 'jsxp';
 import { SR_FACE } from '@src/assets/character/index.js';
 import { GS_CHARACTERS } from './characters.js';
 type Scope = { Platform: string; BotId?: string; Target?: { BotId?: string } };
@@ -65,47 +65,51 @@ export async function attachment(url: string) {
   if (!type) {
     throw Error('需要 PNG、JPEG 或 WebP 图片');
   }
-  const page = await (await picture())?.puppeteer.browser?.newPage();
+  const renderer = new Playwright();
 
-  if (!page) {
-    throw Error('渲染器不可用');
-  }
   try {
-    await page.setOfflineMode(true);
-    const result = await page.evaluate(
-      async (src: string) => {
-        const img = new Image();
+    const result = await renderer.withPage('<!doctype html>', undefined, async (page, context) => {
+      await context.setOffline(true);
 
-        img.src = src;
-        await new Promise<void>((resolve, reject) => {
-          img.onload = () => resolve();
-          img.onerror = () => reject(new Error('Invalid image'));
-        });
-        const w = img.naturalWidth,
-          h = img.naturalHeight;
+      return page.evaluate(
+        async (src: string) => {
+          const img = new Image();
 
-        if (!w || !h || w * h > 16000000) {
-          return '';
-        }
-        const canvas = document.createElement('canvas');
+          img.src = src;
+          await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error('Invalid image'));
+          });
+          const w = img.naturalWidth,
+            h = img.naturalHeight;
 
-        canvas.width = 960;
-        canvas.height = 320;
-        const ctx = canvas.getContext('2d');
+          if (!w || !h || w * h > 16000000) {
+            return '';
+          }
+          const canvas = document.createElement('canvas');
 
-        if (!ctx) {
-          return '';
-        }
-        const ratio = Math.max(960 / w, 320 / h);
+          canvas.width = 960;
+          canvas.height = 320;
+          const ctx = canvas.getContext('2d');
 
-        ctx.fillStyle = '#192635';
-        ctx.fillRect(0, 0, 960, 320);
-        ctx.drawImage(img, (960 - w * ratio) / 2, (320 - h * ratio) / 2, w * ratio, h * ratio);
+          if (!ctx) {
+            return '';
+          }
+          const ratio = Math.max(960 / w, 320 / h);
 
-        return canvas.toDataURL('image/jpeg', 0.86);
-      },
-      'data:image/' + type + ';base64,' + bytes.toString('base64')
-    );
+          ctx.fillStyle = '#192635';
+          ctx.fillRect(0, 0, 960, 320);
+          ctx.drawImage(img, (960 - w * ratio) / 2, (320 - h * ratio) / 2, w * ratio, h * ratio);
+
+          return canvas.toDataURL('image/jpeg', 0.86);
+        },
+        'data:image/' + type + ';base64,' + bytes.toString('base64')
+      );
+    });
+
+    if (result === null) {
+      throw Error('渲染器不可用');
+    }
 
     if (!result || result.length > 384 * 1024) {
       throw Error('图片过大');
@@ -113,7 +117,7 @@ export async function attachment(url: string) {
 
     return result;
   } finally {
-    await page.close();
+    await renderer.close();
   }
 }
 const update = `

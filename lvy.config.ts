@@ -1,8 +1,10 @@
 import { defineConfig } from 'lvyjs';
+import postcss from 'lvyjs-plugin-postcss';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
+  plugins: [postcss()],
   watch: [
     'src/**/*.{ts,tsx,js,jsx,json,html}'
   ],
@@ -14,15 +16,8 @@ export default defineConfig({
     filter: /\.(png|jpg|jpeg|gif|svg|webp|ico|yaml|txt|ttf|md)$/
   },
   build: {
-    typescript: {
-      // 仅打包src目
-      include: ['src/**/*.ts', 'src/**/*.tsx'],
-      // 输出目录
-      outDir: 'lib',
-      allowImportingTsExtensions: false,
-      removeComments: true,
-      // 生成声明文件
-      declaration: true
-    }
+    input: 'src',
+    dir: 'lib',
+    dts: true
   }
 });

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {coverKey,attachment,editCover} from '../lib/model/miao/panelCover.js';
@@ -27,4 +28,16 @@ test('不下载外部链接、拒绝非图片及超限附件',async t=>{
  await assert.rejects(attachment('https://gchat.qpic.cn/bad'),/PNG/);
  await assert.rejects(editCover('k','delete','1',''),/无效/);
  assert.equal(hits,2);
+});
+
+test('面板图附件通过 jsxp 离线裁切为 960 × 320 JPEG', async t => {
+  const png = await readFile(new URL('../src/assets/common/icon.png', import.meta.url));
+  t.mock.method(globalThis, 'fetch', async () => new Response(png));
+  const cover = await attachment('https://gchat.qpic.cn/cover.png');
+  assert.match(cover, /^data:image\/jpeg;base64,/);
+  const jpeg = Buffer.from(cover.split(',')[1], 'base64');
+  const frame = jpeg.indexOf(Buffer.from([0xff, 0xc0]));
+  assert.ok(frame > 0);
+  assert.equal(jpeg.readUInt16BE(frame + 5), 320);
+  assert.equal(jpeg.readUInt16BE(frame + 7), 960);
 });
