@@ -60,7 +60,7 @@ export function statusAmp(actor: ProfileAvatar, state: string): Amplification | 
   return result;
 }
 // Each status uses its owner's stats, not the detonating character's panel.
-export function teamDots(team: string, members: ProfileAvatar[], enemy: number, apply = false, shred = 0) {
+export function teamDots(team: string, members: ProfileAvatar[], enemy: number, apply = false, shred = 0, dotBonus = 0) {
   const parts = teamParts(team);
 
   if (!parts.length || new Set(parts.map(x => x.replace(/\d+层$/, ''))).size !== parts.length) {
@@ -105,7 +105,7 @@ export function teamDots(team: string, members: ProfileAvatar[], enemy: number, 
     if (!Number.isFinite(bonus) || bonus < 0) {
       return s.name + '的属性增伤数据异常。';
     }
-    const raw = ((atk * ratio) / 100) * (1 + bonus);
+    const raw = ((atk * ratio) / 100) * (1 + bonus + dotBonus);
     const hit = (reduction: number) => raw * ((actor.level + 20) / (actor.level + 20 + (enemy + 20) * Math.max(0, (enhanced ? 0.8 : 1) - reduction)));
     const value = hit(shred);
 

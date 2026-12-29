@@ -157,9 +157,9 @@ export const miaoRouteRules = {
   }),
   srShield: characterQuery(/\s*(?<stance>(?:星魂)?(?:套装)?(?:光锥)?)护盾/, { games: '星铁', roster: '三月七|杰帕德|砂金|(?:星|穹|开拓者)·存护', tail: uid }),
   srMatrix: characterQuery(/\s*(?<stance>(?:星魂)?(?:光锥)?)减伤/, { games: '星铁', roster: '符玄', tail: uid }),
-  srSupport: characterQuery(/\s*(?<version>强化|基础版)?(?<stance>光锥)?辅助(?:效果)?/, {
+  srSupport: characterQuery(/\s*(?<version>强化|基础版)?(?<stance>(?:星魂)?(?:套装)?(?:光锥)?)辅助(?:效果)?/, {
     games: '星铁',
-    roster: '(?:花火|驭空|艾丝妲|布洛妮娅|停云|寒鸦|星期日|知更鸟|刻律德菈)',
+    roster: '(?:花火|驭空|艾丝妲|布洛妮娅|停云|寒鸦|星期日|知更鸟|刻律德菈|缇宝|阮[·•]?梅|(?:星|穹|开拓者)·同谐)',
     tail: uid
   }),
   srHealing: characterQuery(
@@ -172,9 +172,10 @@ export const miaoRouteRules = {
   profileDetail: characterQuery(
     new RegExp(
       String.raw`\s*(?:详细|面[板版]|详情|面板详情|(?<version>强化|基础版)?` +
-        String.raw`(?<stance>开E|低血蒸发|低血融化|低血|蒸发|融化|(?:星魂(?:套装|再现加速|再现)?|套装|队伍易伤后?|烬煨[1-9]层|满层结界|终结技后|吞火[1-4]层|再现加速|再现)(?:光锥)?|光锥)?伤害` +
+        String.raw`(?<stance>开E|低血蒸发|低血融化|低血|蒸发|融化|(?:忆灵|星魂|(?:星魂)?(?:套装|队伍易伤后?|烬煨[1-9]层|满层结界|终结技后|吞火[1-4]层|再现加速|再现))(?:光锥)?|光锥)?伤害` +
         String.raw`(?<index>\d{1,3}(?!\d))?(?:\s+(?<team>${dotPattern}|(?:钟离)?(?:夜兰)?万叶(?:\d{1,4}精通)?|钟离夜兰|钟离|夜兰))?` +
-        String.raw`(?:\s+(?:同袍攻击(?<comrade>[1-9]\d{0,4})(?!\d)|记录值(?<cipherValue>0|[1-9]\d{0,7})\s+目标(?<cipherTargets>[123])(?!\d)))?|圣遗物|遗器)`
+        String.raw`(?:\s+(?:累计治疗(?<accumulated>[1-9]\d{0,7})(?!\d)|同袍攻击(?<comrade>[1-9]\d{0,4})(?!\d)|` +
+        String.raw`记录值(?<cipherValue>0|[1-9]\d{0,7})\s+目标(?<cipherTargets>[123])(?!\d)))?|圣遗物|遗器)`
     ),
     { tail: uid, roster: characters + '|开拓者·(?:毁灭|存护|欢愉|同谐|记忆)|仙舟三月七' }
   ),

@@ -442,7 +442,7 @@ export default function DamageCard({
             {d.heals.map((h, i) => (
               <div key={h.title} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 0', borderTop: i ? '1px solid #d6d5d4' : '' }}>
                 <b style={{ fontSize: 21 }}>{h.title}</b>
-                <span style={{ fontSize: 18, color: gold }}>{h.lv ? 'Lv.' + h.lv : a.id === 1222 ? '星魂' : '行迹'}</span>
+                <span style={{ fontSize: 18, color: gold }}>{h.lv ? 'Lv.' + h.lv : a.id === 1409 || a.id === 1222 || a.id === 1105 ? '星魂' : '行迹'}</span>
                 <span style={{ flex: 1, fontSize: 19 }}>{h.formula}</span>
                 <b style={{ color: '#237366', fontSize: 28 }}>+{h.value.toLocaleString('en-US')}</b>
               </div>
@@ -532,21 +532,23 @@ export default function DamageCard({
                     <b style={{ fontSize: 18, color: gold, background: '#ffffffbd', padding: '4px 9px', borderRadius: 5 }}>
                       {!snapshot && <>{i + 1} · </>}
                       {x.trigger ? '来源 · ' : ''}
-                      {x.soulOnly && x.slot === 't' && x.additional
-                        ? '附加伤害'
-                        : (a.id === 1201 && x.soulOnly
-                            ? '追击'
-                            : x.slot === 't'
-                              ? a.id === 1512
-                                ? '忆灵技'
-                                : a.id === 1510
-                                  ? '助战技'
-                                  : x.dot || x.additional
-                                    ? '天赋'
-                                    : '追击'
-                              : labels[x.slot]) +
-                          ' Lv.' +
-                          x.lv}
+                      {x.memoLabel
+                        ? x.memoLabel + ' Lv.' + x.lv
+                        : x.soulOnly && x.slot === 't' && x.additional
+                          ? '附加伤害'
+                          : (a.id === 1201 && x.soulOnly
+                              ? '追击'
+                              : x.slot === 't'
+                                ? a.id === 1512
+                                  ? '忆灵技'
+                                  : a.id === 1510
+                                    ? '助战技'
+                                    : x.dot || x.additional
+                                      ? '天赋'
+                                      : '追击'
+                                : labels[x.slot]) +
+                            ' Lv.' +
+                            x.lv}
                     </b>
                     <b style={{ fontSize: 22, flex: 1 }}>{x.title}</b>
                     {!x.dot && (x.critDamage > d.cd || x.hitRate > d.crit) && (
@@ -583,9 +585,11 @@ export default function DamageCard({
                         ? '攻击 ' + x.atkRatio + '% + 防御 ' + x.defRatio + '%'
                         : d.defOnly
                           ? '防御 ' + x.ratio + '%'
-                          : x.hpRatio
-                            ? (x.atkRatio ? '攻击 ' + x.atkRatio + '% + ' : '') + '生命 ' + x.hpRatio + '%'
-                            : (x.contributions ? '自身倍率 ' : '倍率 ') + x.ratio + '%'}
+                          : d.accumulated && x.memoPet
+                            ? '累计治疗 ' + x.hpRatio + '%'
+                            : x.hpRatio
+                              ? (x.atkRatio ? '攻击 ' + x.atkRatio + '% + ' : '') + '生命 ' + x.hpRatio + '%'
+                              : (x.contributions ? '自身倍率 ' : '倍率 ') + x.ratio + '%'}
                     </span>
 
                     {d.reaction && <span>无反应期望 {x.baseline}</span>}
@@ -608,7 +612,17 @@ export default function DamageCard({
                   </div>
                   {x.trueDamage !== undefined && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', background: '#fff9', padding: '9px 14px', fontSize: 19, marginTop: 9 }}>
-                      <span>{a.id === 1408 ? '六魂真伤 · 已计入期望' : '记录真伤 · 不暴击'}</span>
+                      <span>
+                        {a.id === 1415
+                          ? '结界真伤 · 已计入期望'
+                          : [8007, 8008].includes(a.id)
+                            ? '声援真伤 · 已计入期望'
+                            : a.id === 1403
+                              ? '一魂结界真伤 · 已计入期望'
+                              : a.id === 1408
+                                ? '六魂真伤 · 已计入期望'
+                                : '记录真伤 · 不暴击'}
+                      </span>
                       <b style={{ color: gold }}>{x.trueDamage.toLocaleString('en-US')}</b>
                     </div>
                   )}

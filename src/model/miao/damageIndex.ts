@@ -17,7 +17,7 @@ function rolls(a: ProfileAvatar, d: DamageReport, skill: DamageReport['rows'][nu
   if (d.butterfly || (d.game === 'gs' && a.weapon?.name === '护摩之杖')) {
     add('hp', '生命', unit * 1.5, a.combat?.hpBase ?? 0);
   }
-  if (sr && skill.hpRatio) {
+  if (sr && skill.hpRatio && !(d.accumulated && skill.memoPet)) {
     add('hp', '生命', 4.32, a.combat?.hpBase ?? 0);
   }
   if (
@@ -40,6 +40,13 @@ function rolls(a: ProfileAvatar, d: DamageReport, skill: DamageReport['rows'][nu
     add('mastery', '精通', unit * 6, 1, true);
   }
   if ((skill.superBreak !== undefined && (d.burn ?? d.dance)?.measured !== undefined) || (breakScales && (d.loom ?? d.weakness)?.measured !== undefined)) {
+    add('spd', '速度', 2.6, 1, true);
+  }
+  if (
+    sr &&
+    d.stance.startsWith('星魂') &&
+    ((a.id === 1409 && a.stormTrace && a.cons >= 4) || (a.id === 1402 && a.cons === 6 && skill.memoLabel === '强化普攻'))
+  ) {
     add('spd', '速度', 2.6, 1, true);
   }
   if (sr && a.weapon?.name === '于夜色中' && /再现|光锥/.test(d.stance)) {
@@ -77,7 +84,17 @@ export function inspectDamage(actor: ProfileAvatar, report: DamageReport, index:
       if (combat[from.key] < 0) {
         return null;
       }
-      const changed = damage(report.game, { ...actor, combat }, report.stance, report.team, team, report.level, report.cipher, report.comrade);
+      const changed = damage(
+        report.game,
+        { ...actor, combat },
+        report.stance,
+        report.team,
+        team,
+        report.level,
+        report.cipher,
+        report.comrade,
+        report.accumulated
+      );
 
       if (typeof changed === 'string') {
         return null;
@@ -115,7 +132,7 @@ export function compareVersion(actor: ProfileAvatar, report: DamageReport, team:
   }
   const enhanced = report.stance.startsWith('强化');
   const mode = report.stance.replace(/^(强化|基础版)/, '');
-  const other = damage('sr', actor, (enhanced ? '基础版' : '强化') + mode, report.team, team, report.level, report.cipher, report.comrade);
+  const other = damage('sr', actor, (enhanced ? '基础版' : '强化') + mode, report.team, team, report.level, report.cipher, report.comrade, report.accumulated);
 
   if (typeof other === 'string') {
     return;

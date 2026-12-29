@@ -85,6 +85,9 @@ export interface ProfileAvatar {
   bearingTrace?: boolean;
   aidTraces?: { spark: boolean; ignite: boolean; army: boolean; command: boolean; ward: boolean; arrival: boolean };
   studyTraces?: string[];
+  memoSkill?: number;
+  memoTalent?: number;
+  stormTrace?: boolean;
   musicianSkill?: number;
   musicianTalent?: number;
   destructionTraces?: string[];
@@ -118,7 +121,7 @@ export interface ProfileData {
 
 const weaponNames = new Map(weapons.map(w => [w.id, w.name]));
 const ENKA_GS_URL = 'https://enka.network/api/uid';
-const ENKA_GS_MIRROR = 'http://profile.microgg.cn/api/uid';
+const ENKA_GS_MIRROR = 'https://profile.microgg.cn/api/uid';
 
 /** Enka 圣遗物位置 ID → pos 序号 */
 const EQUIP_TYPE_POS: Record<string, number> = {
@@ -230,21 +233,39 @@ export function extractStats(fightProps: Record<string, number>): StatEntry[] {
 }
 
 export async function fetchEnkaGS(uid: string): Promise<ProfileData | null> {
+  // 国服镜像可能返回 424 或仅有玩家摘要。仅在拿不到详情时查主站，总超时仍为 15 秒。
   const isCN = /^[125]/.test(uid);
-  const baseUrl = isCN ? ENKA_GS_MIRROR : ENKA_GS_URL;
+  const deadline = AbortSignal.timeout(15000);
 
-  const res = await fetch(`${baseUrl}/${encodeURIComponent(uid)}`, {
-    headers: { 'User-Agent': 'alemonjs-miao/1.0' },
-    signal: AbortSignal.timeout(15000)
-  }).catch(() => null);
+  if (isCN) {
+    const mirror = await readEnka(uid, ENKA_GS_MIRROR, AbortSignal.timeout(4500)).catch(() => null);
 
-  if (!res?.ok) {
-    return null;
+    if (mirror?.avatars.length) {
+      return mirror;
+    }
   }
 
-  const json = await res.json().catch(() => null);
+  return readEnka(uid, ENKA_GS_URL, deadline).catch(() => null);
+}
 
-  if (!json?.playerInfo) {
+async function readEnka(uid: string, baseUrl: string, signal: AbortSignal): Promise<ProfileData | null> {
+  const res = await fetch(`${baseUrl}/${encodeURIComponent(uid)}`, {
+    headers: { 'User-Agent': 'alemonjs-miao/1.0' },
+    signal
+  });
+
+  if (!res.ok) {
+    return null;
+  }
+  const json = await res.json();
+
+  if (json?.retcode !== undefined && json.retcode !== 0 && json.retcode !== '0') {
+    return null;
+  }
+  if (!json?.playerInfo || typeof json.playerInfo !== 'object' || Array.isArray(json.playerInfo) || (json.uid !== undefined && String(json.uid) !== uid)) {
+    return null;
+  }
+  if (json.avatarInfoList !== undefined && json.avatarInfoList !== null && !Array.isArray(json.avatarInfoList)) {
     return null;
   }
 
@@ -252,9 +273,18 @@ export async function fetchEnkaGS(uid: string): Promise<ProfileData | null> {
 
   if (json.avatarInfoList) {
     for (const av of json.avatarInfoList) {
-      const avatarId = av.avatarId as number;
+      const avatarId = Number(av?.avatarId);
+
+      if (!Number.isSafeInteger(avatarId) || avatarId <= 0) {
+        return null;
+      }
+      // 部分服务只返回展示角色 ID，不能将缺少等级的摘要作为完整面板。
+      const level = Number(av.propMap?.['4001']?.val);
+
+      if (!Number.isSafeInteger(level) || level <= 0) {
+        return null;
+      }
       const meta = getCharacterMeta(avatarId);
-      const level = Number(av.propMap?.['4001']?.val ?? 0);
       const consCount = av.talentIdList?.length ?? 0;
       const fetter = av.fetterInfo?.expLevel ?? 0;
 
@@ -517,6 +547,7 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
       const raw = Number(ch.id);
       const joy = tables[raw]?.joy;
       const study = tables[raw]?.study;
+      const memory = tables[raw]?.memory;
       const joyLevel = (id: number, title: string) => ch.skills?.find((x: { id?: number | string; name?: string }) => {
           return x.id === undefined ? x.name === title : Number(x.id) === id;
         })?.level;
@@ -550,6 +581,13 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
         studyTraces: tables[raw]?.study
           ? ['饥饿的地景', '冷漠的诚实', '视界外来信', '必要的留白', '质性的嬗变', '勇气', '秉持优雅', '重构谐乐', '偏离和弦', '海鸣', '枯叶'].filter(trace)
           : undefined,
+        memoSkill: memory?.me ? joyLevel(memory.me.id, memory.me.name) : undefined,
+        memoTalent: memory?.mt
+          ? joyLevel(memory.mt.id, memory.mt.name)
+          : memory?.mt2
+            ? (joyLevel(memory.mt2.id, memory.mt2.name) ?? joyLevel(1407302, '月茧荫蔽的身躯'))
+            : undefined,
+        stormTrace: raw === 1409 && trace('暴风停歇'),
         musicianSkill: study?.me ? joyLevel(study.me, '叽叽啾啾四重奏') : undefined,
         musicianTalent: study?.mt ? joyLevel(study.mt, '扑翅雀跃的和声') : undefined,
         destructionTraces: tables[raw]?.destruction

@@ -10,7 +10,7 @@ export function characterMeta(input: string) {
 }
 export async function reportArt<T extends { name: string; avatar?: string }>(rows: T[], kind: 'gs' | 'sr' | 'weapon' | 'lightCone' | 'railMaterial' = 'gs') {
   const icons = rows.map(({ name, avatar }) => ({
-    name: kind === 'sr' ? srArtName(name) : name,
+    name: kind === 'sr' && !/^(星|穹)·/.test(name) ? srArtName(name) : name,
     icon:
       (kind === 'gs' || kind === 'sr' ? getCharacterFace(kind, name) : undefined) ??
       (kind === 'gs' && name === '旅行者' ? 'https://upload-bbs.mihoyo.com/game_record/genshin/character_icon/UI_AvatarIcon_PlayerGirl.png' : undefined) ??

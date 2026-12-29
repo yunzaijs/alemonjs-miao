@@ -28,7 +28,10 @@ export function labels() {
 export async function profileArt(rows: ProfileAvatar[], game: 'gs' | 'sr', gear = true) {
   const sr = game === 'sr';
   const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
-  const faces = reportArt(rows, game);
+  const faces = reportArt(
+    rows.map(a => (sr && /^(星|穹)·/.test(a.name) ? { ...a, avatar: a.icon } : a)),
+    game
+  );
   const arts = gear ? rows.flatMap(a => a.artifacts ?? []) : [];
   const weapons = gear ? rows.flatMap(a => (a.weapon ? [a.weapon] : [])) : [];
   const numeric = (s: string) => /^\d+$/.test(String(s));

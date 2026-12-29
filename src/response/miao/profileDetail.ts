@@ -1,3 +1,5 @@
+import { memoryIds } from '@src/model/miao/memorySouls';
+import { abundanceIds } from '@src/model/miao/abundance';
 import { healingCone, hasHealingCone } from '@src/model/miao/healingCone';
 import { healingBreak } from '@src/model/miao/weakness';
 import { healing } from '@src/model/miao/healing';
@@ -56,7 +58,12 @@ export default async (e: MiaoEvent) => {
   const gear: [string, string] = [equipment + '总览', base + equipment + '列表 ' + uid];
 
   if (!profileData?.avatars.length) {
-    return libraryReply(event, false, [list, help], '暂未获取到公开角色，请确认 UID 和游戏内展示设置。');
+    const target = 'UID 尾号 ' + uid.slice(-4);
+    const hint = profileData
+      ? target + ' 的展示柜没有返回角色详情。请核对 UID、已展示的角色和角色详情开关。刚修改过设置可稍后重试。'
+      : target + ' 的展示柜查询失败，暂时无法判断角色是否公开。请稍后重试。';
+
+    return libraryReply(event, false, [['重试', list[1]], ['我的UID', base + 'uid'], help], hint);
   }
   if (game === 'gs' && event.name.startsWith('private.') && miaoRouteRules.profileList.exec(text)?.groups?.refresh && !/\d{9,10}$/.test(text)) {
     await autoSnapshot(event, profileData, () => mhy.getUserMainUid(event.UserId, 'gs')).catch(() => undefined);
@@ -180,11 +187,15 @@ export default async (e: MiaoEvent) => {
     const hp = careQuery.targetHp ? Number(careQuery.targetHp) : undefined;
     const recorded = careQuery.recorded ? Number(careQuery.recorded) : undefined;
     const active = !!careQuery.careCone || hp !== undefined || recorded !== undefined;
-    const canSoul = (avatar.id === 1222 || (avatar.id === 1301 && avatar.cons === 6)) && Number.isInteger(avatar.cons) && avatar.cons >= 1 && avatar.cons <= 6;
+    const canSoul =
+      ([1409, 1503].includes(avatar.id) || abundanceIds.has(avatar.id) || avatar.id === 1222 || (avatar.id === 1301 && avatar.cons === 6)) &&
+      Number.isInteger(avatar.cons) &&
+      avatar.cons >= 1 &&
+      avatar.cons <= 6;
     const soul = careQuery.careSoul ? avatar.cons : 0;
 
     if (careQuery.careSoul && !canSoul) {
-      return libraryReply(event, false, [list, help], '星魂治疗需要已解锁星魂的灵砂或六魂加拉赫。');
+      return libraryReply(event, false, [list, help], '请确认已解锁丰饶星魂。加拉赫需要六魂，记忆角色支持风堇。');
     }
     const command = (on: boolean, v = version, target?: number, record?: number, simulate = !!soul) => prefix +
       v +
@@ -237,9 +248,16 @@ export default async (e: MiaoEvent) => {
       ...(cone
         ? [cone.name + ' · 叠影 ' + cone.affix + ' · ' + cone.label + (cone.slots ? ' · 治疗 +' + Number((cone.bonus * 100).toFixed(2)) + '%' : '')]
         : []),
-      ...report.heals.map(h => h.title + ' +' + h.value + (h.before !== undefined ? '（原 ' + h.before + '）' : '') + (h.low ? ' / 低血 +' + h.low : '')),
+      ...(report.abundance?.lines.map(x => x.label + ' · ' + x.value) ?? []),
+      ...report.heals.map(
+        h => h.title +
+          ' +' +
+          h.value +
+          (h.before !== undefined ? '（原 ' + h.before + '）' : '') +
+          (h.low ? ' / ' + (report.abundance?.lowLabel ?? '低血') + ' +' + h.low : '')
+      ),
       ...report.effects.map(x => x.label + ' · ' + x.value),
-      ...report.extra.map(h => h.title + ' ' + h.hp + ' 生命 +' + h.value + (h.low ? ' / 低血 +' + h.low : '')),
+      ...report.extra.map(h => h.title + ' ' + h.hp + ' 生命 +' + h.value + (h.low ? ' / ' + (report.abundance?.lowLabel ?? '低血') + ' +' + h.low : '')),
       ...report.notes
     ];
 
@@ -252,16 +270,33 @@ export default async (e: MiaoEvent) => {
   }
   if (calculate) {
     const version = detail.version ?? (avatar.enhanced ? '强化' : '');
-    const stance = (detail.stance ?? '').replace('队伍易伤后', '队伍易伤');
+    const stance = (detail.stance ?? '').replace('队伍易伤后', '队伍易伤').replace(/^忆灵/, avatar.id === 1512 ? '' : '忆灵');
     const team = detail.team ?? '';
     const cipher = detail.cipherValue === undefined ? undefined : { value: Number(detail.cipherValue), targets: Number(detail.cipherTargets) };
     const comrade = detail.comrade === undefined ? undefined : Number(detail.comrade);
-    const recordArg = comrade ? '同袍攻击' + comrade + ' ' : cipher ? '记录值' + cipher.value + ' 目标' + cipher.targets + ' ' : '';
-    const command = (mode: string, allies: string, variant = version) => base + charName + variant + (mode === '队伍易伤' ? '队伍易伤后' : mode) + '伤害 ' + (allies ? allies + ' ' : '') + recordArg + uid;
+    const accumulated = detail.accumulated ? Number(detail.accumulated) : undefined;
+    const recordArg = accumulated
+      ? '累计治疗' + accumulated + ' '
+      : comrade
+        ? '同袍攻击' + comrade + ' '
+        : cipher
+          ? '记录值' + cipher.value + ' 目标' + cipher.targets + ' '
+          : '';
+    const command = (mode: string, allies: string, variant = version) => base + charName + variant + mode.replace(/队伍易伤$/, '队伍易伤后') + '伤害 ' + (allies ? allies + ' ' : '') + recordArg + uid;
     const guardKind = avatar.id === 1208 ? '减伤' : '护盾';
     const guardCommand = (mode: string) => base + (avatar.id === 1001 ? '三月七' : charName) + mode + guardKind + ' ' + recordArg + uid;
     const supportCommand = (mode: string, variant = version) => base + charName + variant + mode + '辅助 ' + uid;
-    const report = damage(game === 'sr' ? 'sr' : 'gs', avatar, version + stance, team, profileData.avatars, await targetLevel(event, game), cipher, comrade);
+    const report = damage(
+      game === 'sr' ? 'sr' : 'gs',
+      avatar,
+      version + stance,
+      team,
+      profileData.avatars,
+      await targetLevel(event, game),
+      cipher,
+      comrade,
+      accumulated
+    );
 
     const comparison = typeof report === 'string' ? undefined : compareVersion(avatar, report, profileData.avatars);
     const indexed = (n: number) => command(stance, team).replace('伤害 ', '伤害' + n + ' ');
@@ -280,7 +315,7 @@ export default async (e: MiaoEvent) => {
         return hasTeamAmp(team);
       }
       if (avatar.id === 1218 && avatar.cons === 6) {
-        return ['烬煨1层', '烬煨3层', '烬煨5层', '烬煨9层', '满层结界'].includes(state) || stance.startsWith(state);
+        return ['烬煨1层', '烬煨3层', '烬煨5层', '烬煨9层', '满层结界'].includes(state) || stance.replace(/^星魂/, '').startsWith(state);
       }
 
       return true;
@@ -313,11 +348,9 @@ export default async (e: MiaoEvent) => {
       !!(fireSets(avatar) ?? shieldSet(avatar)) &&
       (!needsBreak || !!(typeof report !== 'string' && report.dance));
     const soulControls =
-      game === 'sr' &&
-      hasSoulScenario(avatar.id) &&
-      avatar.cons >= (partner || [8001, 8002].includes(avatar.id) ? 4 : [1301, 1224].includes(avatar.id) ? 6 : 1);
+      game === 'sr' && hasSoulScenario(avatar.id) && avatar.cons >= ([8001, 8002].includes(avatar.id) ? 4 : [1301, 1224].includes(avatar.id) ? 6 : 1);
 
-    if (setControls || soulControls) {
+    if (setControls || soulControls || memoryIds.has(avatar.id)) {
       modes.length = 0;
     }
     for (const mode of modes) {
@@ -379,7 +412,7 @@ export default async (e: MiaoEvent) => {
             buttons.push(['同袍' + value, target.replace(/(伤害|护盾) (?:同袍攻击\d+ )?/, '$1 同袍攻击' + value + ' ')]);
           }
         }
-        if (guardQuery || (report.aid && (supportQuery || !report.rows.length))) {
+        if (guardQuery || supportQuery || (report.aid && !report.rows.length)) {
           if (report.rows.length) {
             buttons.unshift(['技能伤害', command(stance, team)]);
           }
@@ -395,7 +428,7 @@ export default async (e: MiaoEvent) => {
             }
             buttons.unshift([guardKind, guardCommand(stance)]);
           }
-          if (report.aid) {
+          if (report.aid || report.support || report.yukong) {
             buttons.unshift(['辅助效果', supportCommand(stance)]);
           }
         }
@@ -433,18 +466,32 @@ export default async (e: MiaoEvent) => {
         buttons.splice(1, 0, ['示例 · 10万记录', current.replace('伤害 ', '伤害 记录值100000 目标3 ')]);
       }
     }
-    if (setControls || soulControls) {
+    if (setControls || soulControls || memoryIds.has(avatar.id)) {
       const withSet = stance.includes('套装');
       const withSoul = stance.startsWith('星魂');
-      const toggle = (soul: boolean, set: boolean, cone: boolean) => (soul ? '星魂' : '') + (set ? '套装' : (stance.match(/再现加速|再现/)?.[0] ?? '')) + (cone ? '光锥' : '');
+      const toggle = (soul: boolean, set: boolean, cone: boolean) => memoryIds.has(avatar.id)
+          ? (soul ? '星魂' : withSoul || stance.startsWith('忆灵') ? '忆灵' : '') + (cone ? '光锥' : '')
+          : (soul ? '星魂' : '') + (set ? '套装' : stance.replace(/^星魂/, '').replace(/光锥$/, '').replace('套装', '')) + (cone ? '光锥' : '');
       const switchCommand = (mode: string) => {
-        const target = guardQuery ? guardCommand(mode) : command(mode, team);
+        const target = guardQuery ? guardCommand(mode) : supportQuery ? supportCommand(mode) : command(mode, team);
 
         const removed = !mode.startsWith('星魂') && inspection && typeof report !== 'string' && report.rows[inspection.index - 1]?.soulOnly;
 
         return inspection && !removed ? target.replace('伤害 ', '伤害' + inspection.index + ' ') : target;
       };
 
+      if (memoryIds.has(avatar.id)) {
+        const active = withSoul || stance.startsWith('忆灵') || accumulated;
+        const view = command((active ? '' : '忆灵') + (usingCone ? '光锥' : ''), team);
+
+        buttons.splice(1, 0, [active ? '基础面板' : '忆灵技能', active && accumulated ? view.replace(recordArg, '') : view]);
+        if (avatar.id === 1409 && avatar.memoSkill && !accumulated) {
+          buttons.splice(2, 0, [
+            '累计治疗5万',
+            command((withSoul ? '星魂' : '忆灵') + (usingCone ? '光锥' : ''), team).replace('伤害 ', '伤害 累计治疗50000 ')
+          ]);
+        }
+      }
       if (setControls) {
         buttons.splice(1, 0, [withSet ? '关闭套装' : '开启套装', switchCommand(toggle(withSoul, !withSet, usingCone))]);
       }
@@ -453,6 +500,13 @@ export default async (e: MiaoEvent) => {
           withSoul ? '关闭星魂' : '开启星魂',
           switchCommand(toggle(!withSoul, withSet, usingCone && (!withSoul || hasConeScenario(avatar))))
         ]);
+      }
+      if (isDebuff) {
+        const current = stance.replace(/^星魂/, '').replace(/光锥$/, '');
+
+        for (const state of ['', ...states].filter(x => x !== current)) {
+          buttons.splice(2, 0, [state || '清除易伤', switchCommand((withSoul ? '星魂' : '') + state + (usingCone ? '光锥' : ''))]);
+        }
       }
       if (avatar.id === 1102) {
         const choices = ['', '再现', '再现加速'].filter(x => x !== (stance.match(/再现加速|再现/)?.[0] ?? ''));
@@ -481,10 +535,23 @@ export default async (e: MiaoEvent) => {
       if (usingCone && hasHealingCone(avatar) && buttons.length < 9) {
         buttons.unshift([
           '光锥治疗',
-          base + charName + version + ([1222, 1301].includes(avatar.id) && stance.startsWith('星魂') ? '星魂' : '') + '光锥治疗量 ' + uid
+          base +
+            charName +
+            version +
+            (([1409, 1503].includes(avatar.id) || abundanceIds.has(avatar.id) || [1222, 1301].includes(avatar.id)) && stance.startsWith('星魂') ? '星魂' : '') +
+            '光锥治疗量 ' +
+            uid
         ]);
       }
-      buttons.unshift(['治疗量', base + charName + version + ([1222, 1301].includes(avatar.id) && stance.startsWith('星魂') ? '星魂' : '') + '治疗量 ' + uid]);
+      buttons.unshift([
+        '治疗量',
+        base +
+          charName +
+          version +
+          (([1409, 1503].includes(avatar.id) || abundanceIds.has(avatar.id) || [1222, 1301].includes(avatar.id)) && stance.startsWith('星魂') ? '星魂' : '') +
+          '治疗量 ' +
+          uid
+      ]);
     }
     const rows = [buttons.slice(0, 3), buttons.slice(3, 6), buttons.slice(6, 10)].filter(row => row.length);
 
@@ -494,7 +561,7 @@ export default async (e: MiaoEvent) => {
     if (guardQuery && !report.matrix && !report.dragon && !report.shield) {
       return sendRows(event, false, rows, '缺少防御力或护盾技能等级，请刷新公开面板。');
     }
-    const aidView = !!guardQuery || (!!report.aid && (!!supportQuery || !report.rows.length));
+    const aidView = !!guardQuery || !!supportQuery || (!!report.aid && !report.rows.length);
     const breakStats = report.burn ?? report.dance;
 
     return sendRows(
@@ -563,6 +630,7 @@ export default async (e: MiaoEvent) => {
             ]
           : []),
         ...(report.shield?.bingo ? ['宾果！每人补盾 ' + report.shield.bingo.each + ' · 最低盾目标合计 ' + report.shield.bingo.lowest] : []),
+        ...(report.destruction?.lines.map(x => x.label + ' · ' + x.value) ?? []),
         ...report.heals.map(h => h.title + (h.lv ? ' Lv.' + h.lv : '') + ' +' + h.value),
         ...(inspection ? [inspection.summary] : []),
         ...report.totals.map(t => t.title + ' · 期望 ' + t.expected),

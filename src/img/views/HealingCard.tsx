@@ -22,7 +22,7 @@ export default function HealingCard({ data: { uid, avatar: a, report: r } }: { d
       uid={uid}
       kind='damage'
       title={a.name + ' · 治疗量'}
-      tag={r.soul ? '星魂 ' + r.soul : r.enhanced ? '强化版' : '单次估算'}
+      tag={r.soul ? (r.enhanced ? '强化 · ' : '') + '星魂 ' + r.soul : r.enhanced ? '强化版' : '单次估算'}
       meta={['Lv.' + a.level, a.weapon?.name].filter(Boolean).join(' · ')}
       hero={<Face src={a.icon} game='sr' name={a.name} star={a.rarity} />}
     >
@@ -33,6 +33,28 @@ export default function HealingCard({ data: { uid, avatar: a, report: r } }: { d
           ['目标', '单人']
         ]}
       />
+      {r.abundance && (
+        <Section title={r.abundance.title} extra={r.abundance.extra}>
+          <div style={{ background: '#eff0f2', border: '2px dashed #c9c6c1', padding: '12px 20px' }}>
+            {r.abundance.lines.map((x, i) => (
+              <div
+                key={i}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  fontSize: 22,
+                  padding: '12px 0',
+                  borderTop: i ? '1px dashed #cfb990' : ''
+                }}
+              >
+                <span>{x.label}</span>
+                <b style={{ color: '#996713' }}>{x.value}</b>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
       {cone && (
         <Section title={cone.name} extra={'叠影 ' + cone.affix}>
           <div style={{ borderLeft: '6px solid #c5a162', background: '#f4efe6', padding: '18px 20px', color: '#4e412d', fontSize: 20 }}>
@@ -70,7 +92,7 @@ export default function HealingCard({ data: { uid, avatar: a, report: r } }: { d
           </div>
         </Section>
       )}
-      <Section title='技能效果' extra={low ? '常规 / 生命 ≤ 30%' : '群体技能按每人计算'}>
+      <Section title='技能效果' extra={low ? '常规 / ' + (r.abundance?.lowLabel ?? '生命 ≤ 30%') : '群体技能按每人计算'}>
         <div style={{ background: '#efefef', padding: 14, border: '2px dashed #c9c6c1' }}>
           {r.heals.map((h, i) => (
             <div
@@ -87,7 +109,9 @@ export default function HealingCard({ data: { uid, avatar: a, report: r } }: { d
             >
               <div style={{ flex: 1 }}>
                 <b style={{ fontSize: 24 }}>{h.title}</b>
-                <span style={{ marginLeft: 12, fontSize: 18, color: '#80663f' }}>{h.lv ? 'Lv.' + h.lv : a.id === 1222 ? '星魂' : '行迹'}</span>
+                <span style={{ marginLeft: 12, fontSize: 18, color: '#80663f' }}>
+                  {h.lv ? 'Lv.' + h.lv : a.id === 1409 || a.id === 1222 || a.id === 1105 ? '星魂' : '行迹'}
+                </span>
                 <div style={{ fontSize: 19, marginTop: 7, color: '#666976' }}>{h.formula}</div>
                 {h.before !== undefined && (
                   <div style={{ fontSize: 18, color: '#926a22', marginTop: 6 }}>

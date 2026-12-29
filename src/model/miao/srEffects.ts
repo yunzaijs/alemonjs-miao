@@ -142,7 +142,7 @@ export function combustion(actor: ProfileAvatar, table: SkillTable, enhanced: bo
     superHit: (cost: number, defense: number, resist: number, six = false) => base * (1 + total) * (1 + amp) * cost * (six ? 2 : 1.5) * scale * defense * resist
   };
 }
-export function sparkleBuff(actor: ProfileAvatar, table: SkillTable, enhanced: boolean, extraCd = 0) {
+export function sparkleBuff(actor: ProfileAvatar, table: SkillTable, enhanced: boolean, extraCd = 0, rank = 0) {
   const spec = table.sparkle;
 
   if (!spec) {
@@ -157,9 +157,9 @@ export function sparkleBuff(actor: ProfileAvatar, table: SkillTable, enhanced: b
   return {
     stacks,
     turns: enhanced ? 2 : 1,
-    points: spec.extra[q] ? (enhanced ? 6 : 4) : undefined,
+    points: spec.extra[q] ? (enhanced ? 6 : 4) + (rank >= 4 ? 1 : 0) : undefined,
     label: enhanced ? '目标易伤' : '全队增伤',
-    crit: spec.cd[e] && cd !== undefined ? (cd + extraCd) * spec.cd[e] + spec.flat[e] : undefined,
+    crit: spec.cd[e] && cd !== undefined ? (cd + extraCd) * (spec.cd[e] + (rank === 6 ? 0.3 : 0)) + spec.flat[e] : undefined,
     normal: spec.layer[t] ? spec.layer[t] * stacks : undefined,
     ult: spec.layer[t] && spec.extra[q] ? (spec.layer[t] + spec.extra[q]) * stacks : undefined
   };

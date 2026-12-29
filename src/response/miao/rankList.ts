@@ -64,7 +64,11 @@ export default async (e: MiaoEvent) => {
       return missingUidReply(event, game, 'rank');
     }
     const profile = await fetchProfile(uid, game).catch(() => null);
-    const avatar = profile?.avatars.find(a => a.id === id);
+
+    if (!profile) {
+      return reply('展示柜查询失败，请稍后重新提交。');
+    }
+    const avatar = profile.avatars.find(a => a.id === id);
 
     if (!avatar?.artifacts?.length) {
       return reply('未获取到该角色公开装备，请检查展示柜。');

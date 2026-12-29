@@ -354,6 +354,7 @@ for (const game of ['gs', 'sr']) {
         if(name==='缇宝'){
           special.hpOnly=true;
           special.resDown=fraction('e','抗性穿透提高');
+          special.aid={pen:{slot:'e',values:special.resDown},zone:{slot:'q',values:fraction('q','附加伤害')},taken:{slot:'q',values:fraction('q','受到的伤害提高')}};
           vulnerability=ratesOf('q','受到的伤害提高');
           skills.push({slot:'a',title:'普攻 · 相邻目标',bonus:element,rates:ratesOf('a','相邻目标伤害')});
         }
@@ -547,7 +548,23 @@ for(const [name,id,element] of roster){
    slot,title:(slot==='e'?'战技':'终结技')+(index===1?' · 每名队友':' · 小伊卡'),rates:column(slot,index),fixed:column(slot,index+1,1)
  }))):undefined;
  if(Object.hasOwn(tables,id))throw Error(name);
- tables[id]={character:id>=8000?'开拓者 (记忆)':name,hpOnly,ids:[],skills,heals};
+ // 忆灵技单独读取编号与等级，变体使用相同技能树节点。
+ const groups={1409:{q:[5,6],t:[1],me:[1],mt:[1,2,3,4]},1413:{e:[1],q:[1,2,3],me:[1,2],me2:[1],mt:[1]},
+   1415:{a2:[1,2],e:[1],q:[1],t:[1],me:[1],mt:[1],me2:[29]},
+   1407:{e2:[1,2],q:[1],t:[1],me:[1],me2:[1,2,3],mt2:[1]},
+   1402:{a2:[1,2,3,4],q:[1],me:[1,2],mt:[1]}};
+ const nodes=groups[id]??{q:[1],a2:[1,2],me:[1,2],me2:[1],mt:[1,2]};
+ const memory={};
+ for(const [slot,cols]of Object.entries(nodes)){
+   const node=d.talent[slot];
+   if(!node?.id||d.talentId[node.id]!==slot)throw Error(name+slot+'技能编号变化');
+   memory[slot]={id:+node.id,name:node.name,columns:cols.map(i=>{
+     const v=node.tables[i].values;
+     if(![7,10,15].includes(v.length)||!v.every(n=>Number.isFinite(n)&&n>0))throw Error(name+slot+i);
+     return v;
+   })};
+ }
+ tables[id]={character:id>=8000?'开拓者 (记忆)':name,hpOnly,ids:[],skills,heals,memory};
 }
 for(const [name,id] of [['波提欧',1315],['阮•梅',1303]]){
   const d=JSON.parse(await readFile(resolve(root,'meta-sr','character',name,'data.json'),'utf8'));
@@ -561,7 +578,12 @@ for(const [name,id] of [['波提欧',1315],['阮•梅',1303]]){
   const hit=(slot,title)=>({slot:slot[0],title,bonus:duel?'physical_dmg':'ice_dmg',rates:column(slot,'技能伤害')});
   const weakness=duel?{kind:'physical',amp:column('e','伤害提高'),pockets:[1,2,3].map(i=>column('t',i+'层伤害'))}:
     {kind:'ice',amp:column('q','抗性穿透提高'),ult:column('q','击破伤害比例'),passive:column('t','击破伤害比例')};
-  tables[id]={character:name,ids:[],weakness,skills:duel?[hit('a2','绝命对峙 · 强化普攻'),hit('q','终结技 · 单体')]:[hit('a','普攻 · 单体')]};
+  const aid=duel?undefined:{
+    amp:{slot:'e',values:column('e','伤害提高').map(n=>n/100)},
+    speed:{slot:'t',values:column('t','速度提高').map(n=>n/100)},
+    pen:{slot:'q',values:weakness.amp.map(n=>n/100)}
+  };
+  tables[id]={character:name,ids:[],weakness,aid,skills:duel?[hit('a2','绝命对峙 · 强化普攻'),hit('q','终结技 · 单体')]:[hit('a','普攻 · 单体')]};
 }
 // 超击破按已击破单体计算，技能等级与削韧单位分别处理。
 // 智识角色及晴歌。技能表内的加成按小数，攻击倍率按百分数。
@@ -848,7 +870,7 @@ for (const [name,id] of [['忘归人',1225],['穹·同谐',8005],['星·同谐',
   }else{
     const trace=n=>Object.values(d.treeData).find(v=>v.name===n)?.desc??'';
     if(!trace('卫我起舞').includes('60%')||!trace('随波逐流').includes('100%')||!desc(4).includes('15%')||!desc(6).includes('2次'))throw Error(name+'伴舞');
-    tables[id]={character:'开拓者 (同谐)',ids:[],breakBuff:column('q','击破特攻提高'),skills:[
+    tables[id]={character:'开拓者 (同谐)',ids:[],breakBuff:column('q','击破特攻提高'),aid:{buff:{slot:'q',values:column('q','击破特攻提高')},energy:{slot:'t',values:column('t','能量恢复')}},skills:[
       hit('a','技能伤害','普攻 · 单目标',1),hit('e','技能伤害','战技 · 五段集火',3,5)
     ]};
   }

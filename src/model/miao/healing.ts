@@ -1,3 +1,4 @@
+import { abundanceState } from './abundance';
 import { healingBreak } from './weakness';
 import type { HealingCone } from './healingCone';
 import type { ProfileAvatar } from './enka';
@@ -50,18 +51,36 @@ export function healing(a: ProfileAvatar, enhanced = !!a.enhanced, cone?: Healin
     }
   }
   if (a.id === 1409) {
+    if (soul && a.stormTrace && c.spd > 200) {
+      const gain = Math.min(200, Math.floor(c.spd - 200)) * 0.01;
+
+      bonus += gain;
+      notes.push('暴风停歇按面板速度计入治疗加成 ' + Number((gain * 100).toFixed(1)) + '%。未叠加失血后的临时速度。');
+    }
     notes.push('按施放前生命上限计算。队友列包含风堇本人，小伊卡单列，不含雨过天晴的后续生命上限增益。');
+  }
+  if (a.id === 1503 && soul) {
+    notes.push('一魂 · 致命伤害时回复目标生命上限的 50%，每战最多 2 次。独立于防御倍率和治疗量加成。');
+  }
+  const abundance = abundanceState(a, soul, enhanced);
+
+  if (abundance) {
+    notes.push(...abundance.notes);
+    attack += abundance.attack;
+    bonus += abundance.bonus;
   }
   const low = table.lowHeal?.[(a.passiveLevel ?? 0) - 1];
   const heal = (raw: number, slot: string, stat: string, delayed = false) => {
     const applies = !!slot && cone?.slots.includes(slot) && (!delayed || cone.slots === 'eqt') && stat !== 'max';
     const gain = applies && cone ? cone.bonus : 0;
     const normal = stat === 'max' ? 1 : 1 + bonus;
+    const conditional = slot && stat !== 'max' && (a.id !== 1203 || slot === 'e') ? abundance?.lowBonus : 0;
+    const rate = low ?? conditional;
 
     return {
       value: Math.round(raw * (normal + gain)),
       before: gain ? Math.round(raw * normal) : undefined,
-      low: low ? Math.round(raw * (normal + gain + low)) : undefined
+      low: rate ? Math.round(raw * (normal + gain + rate)) : undefined
     };
   };
   const heals = table.heals.flatMap(h => {
@@ -73,7 +92,7 @@ export function healing(a: ProfileAvatar, enhanced = !!a.enhanced, cone?: Healin
       return [];
     }
     const fixed = h.fixed[lv - 1],
-      ratio = h.rates[lv - 1] ?? 0;
+      ratio = (h.rates[lv - 1] ?? 0) + (a.id === 1110 && soul === 6 && stat === 'max' ? 6 : 0);
     const raw = (attr * ratio) / 100 + fixed;
 
     const formula = stat === 'fixed' ? '固定 ' + fixed : (stat === 'def' ? '防御 ' : stat === 'atk' ? '攻击 ' : '生命 ') + ratio + '% + ' + fixed;
@@ -94,6 +113,60 @@ export function healing(a: ProfileAvatar, enhanced = !!a.enhanced, cone?: Healin
       stat: 'atk',
       ...heal(attack * 0.07 + 93, 't', 'atk')
     });
+  }
+  if (a.id === 1409 && soul && valid(c.hp)) {
+    const m = table.memory;
+    const q = (a.talent?.q ?? 0) - 1;
+    const boost = m?.q.columns[0][q],
+      fixed = m?.q.columns[1][q];
+
+    if (boost && fixed && valid(c.hpBase)) {
+      const hp = c.hp + c.hpBase * (boost + 0.5) + fixed;
+
+      heals.push({
+        title: '一魂 · 攻击后',
+        lv: 0,
+        ratio: 8,
+        fixed: 0,
+        formula: '雨过天晴生命 ' + Math.round(hp) + ' × 8%',
+        stat: 'hp',
+        ...heal(hp * 0.08, 't', 'hp', true)
+      });
+      notes.push('一魂按雨过天晴期间计算，额外生命50%与终结技生命比例相加。');
+    } else {
+      notes.push('缺少基础生命或终结技等级，无法估算一魂攻击后回复。');
+    }
+    if (soul >= 2) {
+      notes.push('失去生命后速度提高30%，持续2回合。');
+    }
+    if (soul >= 6) {
+      notes.push('小伊卡清除累计治疗的12%，在场时全队穿透20%。');
+    }
+  }
+  if (a.id === 1105 && soul && valid(c.hp)) {
+    const addSoul = (title: string, ratio: number, fixed: number, slot: string) => {
+      const raw = (c.hp * ratio) / 100 + fixed;
+      const result = heal(raw, slot, 'hp', true);
+
+      heals.push({
+        title,
+        lv: 0,
+        ratio,
+        fixed,
+        formula: '生命 ' + ratio + '% + ' + fixed,
+        stat: 'hp',
+        ...result,
+        value: result.low ?? result.value,
+        before: result.before === undefined ? undefined : Math.round(raw * (1 + bonus + (low ?? 0))),
+        low: undefined
+      });
+    };
+
+    addSoul('一魂 · 自救', 15, 400, 't');
+    if (soul >= 2 && a.talent?.q) {
+      addSoul('二魂 · 低血持续', 6, 160, 'q');
+    }
+    notes.push('自救与二魂持续治疗仅在低血条件下触发，按单次列出，不重复添加天赋加成。');
   }
   if (a.id === 1105) {
     notes.push('战技持续治疗按每回合列出，基础持续 2 回合。' + (low ? '低血列按目标生命不高于 30% 计算。' : ''));
@@ -138,6 +211,6 @@ export function healing(a: ProfileAvatar, enhanced = !!a.enhanced, cone?: Healin
     notes.push('按各技能单次常规治疗独立折算，不累计多个目标、持续回合或生命上限提升。');
   }
 
-  return { soul, heals, notes, bonus, attack, base, defense: c.def, hp: c.hp, enhanced, low, cone, extra, effects, records };
+  return { abundance, soul, heals, notes, bonus, attack, base, defense: c.def, hp: c.hp, enhanced, low, cone, extra, effects, records };
 }
 export type HealingReport = NonNullable<ReturnType<typeof healing>>;
