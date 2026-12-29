@@ -1,5 +1,5 @@
 import React from 'react';
-import type { normalizeRoles } from '@src/model/miao/lelaerApi.js';
+import type { normalizeRoles } from './../../model/miao/lelaerApi.js';
 interface Props {
     title: string;
     list: (ReturnType<typeof normalizeRoles>[number] & {

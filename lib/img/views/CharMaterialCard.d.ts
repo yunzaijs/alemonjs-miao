@@ -1,5 +1,5 @@
 import React from 'react';
-import type { GsCharacterData } from '@src/model/miao/gsData.js';
+import type { GsCharacterData } from './../../model/miao/gsData.js';
 export interface CharMaterialData {
     name: string;
     abbr: string;

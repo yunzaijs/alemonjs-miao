@@ -1,5 +1,5 @@
 import React from 'react';
-import type { MaterialGap, TrainingPlan } from '@src/model/miao/materialGap';
+import type { MaterialGap, TrainingPlan } from './../../model/miao/materialGap.js';
 export default function MaterialGapCard({ name, face, full, data, plan }: {
     plan?: TrainingPlan;
     name: string;

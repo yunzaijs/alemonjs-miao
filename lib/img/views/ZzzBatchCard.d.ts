@@ -1,5 +1,5 @@
 import React from 'react';
-import type { BatchRows } from '@src/model/miao/zzzBatch';
+import type { BatchRows } from './../../model/miao/zzzBatch.js';
 type Data = {
     rows: BatchRows;
     uid: string;

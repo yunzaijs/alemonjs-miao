@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ImportRow } from '@src/model/miao/gachaLog';
+import type { ImportRow } from './../../model/miao/gachaLog.js';
 type Data = {
     game: 'gs' | 'sr';
     uid: string;

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { matchCards } from '@src/model/miao/tarotExchange';
+import type { matchCards } from './../../model/miao/tarotExchange.js';
 interface Data {
     display: string;
     offer: string;

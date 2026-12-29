@@ -1,5 +1,5 @@
 import React from 'react';
-import type { simulateGear } from '@src/model/miao/gearChange.js';
+import type { simulateGear } from './../../model/miao/gearChange.js';
 type Data = Exclude<ReturnType<typeof simulateGear>, string> & {
     uid: string;
     faceImg?: string;

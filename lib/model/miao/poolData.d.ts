@@ -1,4 +1,4 @@
-import pools from '@src/assets/character/poolHistory.json';
+import pools from './../../assets/character/poolHistory.json';
 import type { Game } from './roleAlias';
 export declare const instant: (value: string) => number;
 export type PoolRecord = (typeof pools.gs)[number];

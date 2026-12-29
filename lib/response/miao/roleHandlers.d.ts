@@ -1,11 +1,11 @@
 export declare const roleHandlers: {
-    roleSample: () => Promise<typeof import("@src/response/miao/roleSample")>;
-    equipmentAlias: () => Promise<typeof import("@src/response/miao/equipmentAlias")>;
-    atlas: () => Promise<typeof import("@src/response/miao/atlas")>;
-    growth: () => Promise<typeof import("@src/response/miao/growth")>;
-    communityGuide: () => Promise<typeof import("@src/response/miao/communityGuide")>;
-    profileDetail: () => Promise<typeof import("@src/response/miao/profileDetail")>;
-    rankList: () => Promise<typeof import("@src/response/miao/rankList")>;
-    voice: () => Promise<typeof import("@src/response/miao/voice")>;
-    banner: () => Promise<typeof import("@src/response/miao/banner")>;
+    roleSample: () => Promise<typeof import("./roleSample.js")>;
+    equipmentAlias: () => Promise<typeof import("./equipmentAlias.js")>;
+    atlas: () => Promise<typeof import("./atlas.js")>;
+    growth: () => Promise<typeof import("./growth.js")>;
+    communityGuide: () => Promise<typeof import("./communityGuide.js")>;
+    profileDetail: () => Promise<typeof import("./profileDetail.js")>;
+    rankList: () => Promise<typeof import("./rankList.js")>;
+    voice: () => Promise<typeof import("./voice.js")>;
+    banner: () => Promise<typeof import("./banner.js")>;
 };

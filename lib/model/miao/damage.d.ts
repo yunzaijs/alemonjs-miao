@@ -77,6 +77,15 @@ export interface SkillTable {
     breakBuff?: number[];
     resDown?: number[];
     ids: number[];
+    tiles?: {
+        bonus: number[];
+        attack: number[];
+    };
+    shockHit?: number[];
+    pawn?: number[];
+    debtor?: number[];
+    hookSkill?: number[];
+    claraBoost?: number[];
     huntFinal?: number[];
     huntSlow?: number[];
     huntSpeed?: number[];
@@ -96,6 +105,9 @@ export interface SkillTable {
         trans?: boolean;
         additional?: boolean;
         soulOnly?: boolean;
+        combustionBasic?: boolean;
+        tiles?: boolean;
+        counterLevel?: boolean;
         toughness?: number;
         breakUnits?: number;
         cipher?: 'primary' | 'adjacent';

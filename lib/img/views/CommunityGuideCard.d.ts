@@ -1,5 +1,5 @@
 import React from 'react';
-import { type GuideData } from '@src/model/miao/communityGuide';
+import { type GuideData } from './../../model/miao/communityGuide.js';
 export default function CommunityGuideCard({ data: d, game, material }: {
     data: GuideData | null;
     game: 'gs' | 'zzz' | 'sr';

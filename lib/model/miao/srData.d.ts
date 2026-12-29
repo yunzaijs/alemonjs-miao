@@ -42,5 +42,7 @@ export interface SrCharacterData {
 }
 export declare function rawSrCharacter(name: string): any;
 export declare function loadSrCharacter(name: string): SrCharacterData | null;
+/** 获取属性图标 URL */
 export declare function srElementIcon(element: string): string;
+/** 获取命途图标 URL */
 export declare function srPathIcon(pathName: string): string;

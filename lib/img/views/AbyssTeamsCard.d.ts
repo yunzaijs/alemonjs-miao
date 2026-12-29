@@ -1,5 +1,5 @@
 import React from 'react';
-import type { laneTeams, matchTeams } from '@src/model/miao/abyssTeams.js';
+import type { laneTeams, matchTeams } from './../../model/miao/abyssTeams.js';
 interface Props {
     pairs: ReturnType<typeof matchTeams>;
     personal: boolean;

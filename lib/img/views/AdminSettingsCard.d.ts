@@ -1,5 +1,5 @@
 import React from 'react';
-import type { RankConfig } from '@src/model/miao/profileRank';
+import type { RankConfig } from './../../model/miao/profileRank.js';
 export interface AdminSettingsData {
     type: string;
     rank?: RankConfig;

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { BannerRecord } from '@src/model/miao/bannerData.js';
+import type { BannerRecord } from './../../model/miao/bannerData.js';
 interface Entry {
     name: string;
     rarity: number;

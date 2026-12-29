@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ProfileData } from '@src/model/miao/enka.js';
+import type { ProfileData } from './../../model/miao/enka.js';
 interface Props {
     data: ProfileData & {
         game: string;

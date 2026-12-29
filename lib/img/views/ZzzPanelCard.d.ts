@@ -1,6 +1,6 @@
 import React from 'react';
-import { type Panel, type AgentRow, type estimate } from '@src/model/miao/zzzPanel';
-import type { diskReport } from '@src/model/miao/zzzDisk';
+import { type Panel, type AgentRow, type estimate } from './../../model/miao/zzzPanel.js';
+import type { diskReport } from './../../model/miao/zzzDisk.js';
 type Data = {
     scores?: ReturnType<typeof diskReport>;
     uid: string;

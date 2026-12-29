@@ -1,5 +1,5 @@
 import React from 'react';
-import type { getRoleSamples } from '@src/model/miao/lelaerApi';
+import type { getRoleSamples } from './../../model/miao/lelaerApi.js';
 type Data = {
     name: string;
     star?: number;

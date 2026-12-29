@@ -1,5 +1,5 @@
 import React from 'react';
-import type { equipmentUsageArt } from '@src/model/miao/equipmentUsageArt.js';
+import type { equipmentUsageArt } from './../../model/miao/equipmentUsageArt.js';
 type Data = Awaited<ReturnType<typeof equipmentUsageArt>> & {
     setsFirst?: boolean;
 };

@@ -1,3 +1,4 @@
+/** 加权词条数用于展示和群排行。单件按自身评级，整套按已装备部位的平均值评级。 */
 import type { ArtifactData, ProfileAvatar } from './enka';
 export type ArtisGrade = 'D' | 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS' | 'ACE' | 'MAX';
 export interface ArtisGradeInfo {
@@ -22,6 +23,11 @@ export interface ArtifactScore {
         score: number;
     }[];
 }
+/**
+ * 计算单个圣遗物评分
+ * @param art 圣遗物数据
+ * @param charName 角色名（用于获取权重）
+ */
 export declare function scoreArtifact(art: ArtifactData, charName: string): ArtifactScore;
 export interface CharacterArtisScore {
     totalMark: number;
@@ -32,4 +38,7 @@ export interface CharacterArtisScore {
         name: string;
     })[];
 }
+/**
+ * 计算角色全部圣遗物的综合评分
+ */
 export declare function scoreCharacterArtifacts(avatar: ProfileAvatar): CharacterArtisScore;

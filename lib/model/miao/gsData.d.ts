@@ -2,6 +2,7 @@ export interface GsTalent {
     key: string;
     name: string;
     desc: string[];
+    /** 倍率表（一般只展示名称，不展示全部倍率） */
     tableNames: string[];
 }
 export interface GsPassive {
@@ -51,6 +52,8 @@ export interface GsCharacterData {
     constellations: GsConstellation[];
 }
 export declare function loadGsCharacter(name: string): GsCharacterData | null;
+/** 获取突破属性的中文名 */
 export declare function growAttrName(key: string): string;
 export declare const ELEM_CN: Record<string, string>;
+/** 武器类型中文映射 */
 export declare const WEAPON_CN: Record<string, string>;

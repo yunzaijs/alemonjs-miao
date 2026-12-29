@@ -1,7 +1,7 @@
 import React from 'react';
-import type { DamageInspection, VersionComparison } from '@src/model/miao/damageIndex';
-import type { DamageReport } from '@src/model/miao/damage';
-import type { ProfileAvatar } from '@src/model/miao/enka';
+import type { DamageInspection, VersionComparison } from './../../model/miao/damageIndex.js';
+import type { DamageReport } from './../../model/miao/damage.js';
+import type { ProfileAvatar } from './../../model/miao/enka.js';
 export default function DamageCard({ data: { uid, avatar: a, report: d, snapshot, inspection: detail, comparison, aidView } }: {
     data: {
         uid: string;

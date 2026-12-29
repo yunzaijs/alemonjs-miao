@@ -1,5 +1,5 @@
 import React from 'react';
-import type { VoiceReport } from '@src/model/miao/voice';
+import type { VoiceReport } from './../../model/miao/voice.js';
 export default function VoiceCard({ data: d }: {
     data: VoiceReport & {
         icon?: string;

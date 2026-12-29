@@ -1,5 +1,5 @@
 import React from 'react';
-import type { covers } from '@src/model/miao/panelCover.js';
+import type { covers } from './../../model/miao/panelCover.js';
 export default function PanelCovers({ data: d }: {
     data: {
         game: string;

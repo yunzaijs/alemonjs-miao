@@ -65,7 +65,7 @@ export declare function combustion(actor: ProfileAvatar, table: SkillTable, enha
     scale: number;
     amp: number;
     direct: (cost: number) => number;
-    superHit: (cost: number, defense: number, resist: number) => number;
+    superHit: (cost: number, defense: number, resist: number, six?: boolean) => number;
 } | undefined;
 export declare function sparkleBuff(actor: ProfileAvatar, table: SkillTable, enhanced: boolean, extraCd?: number): {
     stacks: number;

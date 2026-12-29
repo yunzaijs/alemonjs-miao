@@ -1,5 +1,5 @@
 import React from 'react';
-import type { Growth } from '@src/model/miao/growth.js';
+import type { Growth } from './../../model/miao/growth.js';
 export default function GrowthCard({ data: d, face, example, mode, origin }: {
     origin?: {
         personal: boolean;

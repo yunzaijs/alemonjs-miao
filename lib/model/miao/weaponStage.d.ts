@@ -1,5 +1,5 @@
 import type { Alias } from './roleAlias.js';
-import weapons from '@src/assets/gs/weapons.json';
+import weapons from './../../assets/gs/weapons.json';
 import type { ProfileAvatar } from './enka.js';
 export declare function stageWeapon(item: (typeof weapons)[number], affix: number, stage?: string): {
     name: string;

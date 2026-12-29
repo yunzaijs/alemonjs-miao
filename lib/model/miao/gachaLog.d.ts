@@ -61,8 +61,11 @@ export interface GachaAnalysis {
     fiveStarCount: number;
     fourStarCount: number;
     threeStarCount: number;
+    /** 距上次五星已抽数 */
     pityCount: number;
+    /** 平均出金抽数 */
     fiveStarAvg: number;
+    /** 五星列表 (新→旧) */
     fiveStarList: {
         id?: string;
         name: string;
@@ -73,6 +76,7 @@ export interface GachaAnalysis {
         rarity: number;
     }[];
 }
+/** 分析一个卡池的抽卡数据 */
 export declare function analyzeGacha(items: GachaItem[], gachaType: number, game: string): GachaAnalysis;
 type Icon = {
     name: string;
@@ -80,6 +84,7 @@ type Icon = {
 };
 type Gallery = Game | 'weapon' | 'lightCone' | 'buddy' | 'wEngine';
 export declare function prepareGachaArt(analyses: GachaAnalysis[], game: Game, prepare: (items: Icon[], kind: Gallery) => Promise<void>): Promise<void>;
+/** 获取全部卡池的汇总统计 */
 export declare function analyzeAllGacha(pools: Pools, game: Game, pool?: number): {
     analyses: GachaAnalysis[];
     totalCount: number;

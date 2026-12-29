@@ -108,7 +108,9 @@ export interface ProfileData {
     avatars: ProfileAvatar[];
     updateTime: string;
 }
+/** Enka 属性 ID → 可读文本 */
 export declare const ARTIFACT_PROP_NAME: Record<string, string>;
+/** 从 fightPropMap 提取属性面板 */
 export declare function extractStats(fightProps: Record<string, number>): StatEntry[];
 export declare function fetchEnkaGS(uid: string): Promise<ProfileData | null>;
 export declare function fetchMihomoSR(uid: string): Promise<ProfileData | null>;

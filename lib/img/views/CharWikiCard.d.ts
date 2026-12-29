@@ -1,5 +1,5 @@
 import React from 'react';
-import type { GsCharacterData } from '@src/model/miao/gsData.js';
+import type { GsCharacterData } from './../../model/miao/gsData.js';
 export interface CharWikiData {
     name: string;
     abbr: string;
@@ -8,6 +8,7 @@ export interface CharWikiData {
     weaponType: string;
     faceImg?: string;
     gsData?: GsCharacterData;
+    /** wiki / talent / cons */
     mode: 'wiki' | 'talent' | 'cons';
 }
 export default function CharWikiCard({ data: d }: {

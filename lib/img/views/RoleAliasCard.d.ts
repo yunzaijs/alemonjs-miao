@@ -1,5 +1,5 @@
 import React from 'react';
-import { type Game, type Alias } from '@src/model/miao/roleAlias';
+import { type Game, type Alias } from './../../model/miao/roleAlias.js';
 export type AliasView = {
     game?: Game;
     name?: string;

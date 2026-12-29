@@ -1,6 +1,6 @@
 import React from 'react';
-import type { GsCharacterData } from '@src/model/miao/gsData.js';
-import type { SrCharacterData } from '@src/model/miao/srData.js';
+import type { GsCharacterData } from './../../model/miao/gsData.js';
+import type { SrCharacterData } from './../../model/miao/srData.js';
 export interface AtlasCardData {
     name: string;
     game: 'gs' | 'sr';
@@ -17,9 +17,13 @@ export interface AtlasCardData {
     rarity?: number;
     weaponType?: string;
     faceImg?: string;
+    /** SR 角色完整数据（从 cvs-plugin JSON 加载） */
     srData?: SrCharacterData;
+    /** GS 角色完整数据（从 miao-plugin JSON 加载） */
     gsData?: GsCharacterData;
+    /** SR 元素图标 */
     elementIcon?: string;
+    /** SR 命途图标 */
     pathIcon?: string;
 }
 export default function AtlasCard({ data: d }: {

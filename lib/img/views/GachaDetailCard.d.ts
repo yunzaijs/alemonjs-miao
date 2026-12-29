@@ -1,5 +1,5 @@
 import React from 'react';
-import type { GachaAnalysis } from '@src/model/miao/gachaLog.js';
+import type { GachaAnalysis } from './../../model/miao/gachaLog.js';
 export interface GachaDetailCardData {
     uid: string;
     notice?: string;

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { RankEntry } from '@src/model/miao/profileRank.js';
+import type { RankEntry } from './../../model/miao/profileRank.js';
 export interface RankListData {
     game: string;
     charName: string;

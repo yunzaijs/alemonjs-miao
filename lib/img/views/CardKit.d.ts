@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react';
-import type { ProfileAvatar } from '@src/model/miao/enka.js';
+import type { ProfileAvatar } from './../../model/miao/enka.js';
 export declare function Page({ game, title, tag, meta, uid, children, kind, hero, footer, scene, compact }: {
     game?: string;
     title: ReactNode;
