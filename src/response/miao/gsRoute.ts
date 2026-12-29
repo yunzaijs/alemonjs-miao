@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, type EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
 import * as mhy from 'alemonjs-mhy';
@@ -19,7 +20,7 @@ export default async (e: EventsEnum) => {
   }
   const data = await routeReport(g, /刷新|更新/.test(text.split(' 来源')[0]), game);
   const p = data.selected;
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (data.preview.icon && typeof prepare === 'function') {
     await prepare([data.preview]).catch(() => {

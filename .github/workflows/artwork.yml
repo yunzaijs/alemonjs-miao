@@ -1,0 +1,25 @@
+name: 三游素材覆盖检查
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '25 2 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  artwork:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: yarn install --frozen-lockfile --ignore-scripts
+      - run: yarn artwork:check
+      - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: yarn artwork:live

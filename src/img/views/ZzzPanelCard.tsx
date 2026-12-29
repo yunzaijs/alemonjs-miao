@@ -12,6 +12,7 @@ type Data = {
   pages: number;
   agents: (AgentRow & { icon: string })[];
   panel?: Panel;
+  diskIcons?: Record<string, string | undefined>;
   weaponIcon: string;
   hits: ReturnType<typeof estimate>['result'];
   note: string;
@@ -23,9 +24,12 @@ const row = { display: 'flex', alignItems: 'center', justifyContent: 'space-betw
 const grid = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 };
 const stats = (arr: Panel['properties']) => arr.map(x => x.name + ' ' + x.value).join(' ');
 
-function icon(src: string) {
+function icon(src: string, size = 82) {
   return src.startsWith('data:image/') ? (
-    <img src={src} style={{ width: 82, height: 82, objectFit: 'contain', borderRadius: 12, background: '#191a1c' }} />
+    <img
+      src={src}
+      style={{ width: size, height: size, verticalAlign: 'middle', marginRight: 6, objectFit: 'contain', borderRadius: 12, background: '#191a1c' }}
+    />
   ) : null;
 }
 export default function ZzzPanelCard({ data: d }: { data: Data }) {
@@ -113,6 +117,7 @@ export default function ZzzPanelCard({ data: d }: { data: Data }) {
                     <div style={row}>
                       <b>
                         <span style={{ color: gold }}>0{slot} </span>
+                        {disk && d.diskIcons?.[disk.name] && icon(d.diskIcons[disk.name]!, 34)}
                         {disk?.name ?? '暂无驱动盘'}
                       </b>
                       <b style={{ color: gold }}>{score ? score.score.toFixed(1) + ' / 55  ·  ' + score.grade : disk ? '资料不足' : '—'}</b>
@@ -203,6 +208,7 @@ export default function ZzzPanelCard({ data: d }: { data: Data }) {
                         <div style={row}>
                           <b>
                             <span style={{ color: gold }}>0{n} </span>
+                            {item && d.diskIcons?.[item.name] && icon(d.diskIcons[item.name]!, 34)}
                             {item?.name ?? '暂无数据'}
                           </b>
                           {item && <span>+{item.level || '—'}</span>}

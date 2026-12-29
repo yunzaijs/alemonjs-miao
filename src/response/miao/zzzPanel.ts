@@ -1,5 +1,7 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, type EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
+import { artwork } from '@src/model/miao/materials.js';
 import * as mhy from 'alemonjs-mhy';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { resolveAgent, fullBuffs, defenseScenario, estimate, slicePage, type PanelSource } from '@src/model/miao/zzzPanel';
@@ -55,7 +57,7 @@ export default async (e: EventsEnum) => {
   if (!source) {
     return hint(source === null ? '读取名单失败，请检查当前登录状态后重试。' : '请先私聊登录当前 UID 所属的米游社账号。');
   }
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (batch) {
     const rows = await batchPanels(source, targets(batch.names)).catch(() => null);
@@ -167,6 +169,7 @@ export default async (e: EventsEnum) => {
     pages,
     agents,
     panel,
+    diskIcons: Object.fromEntries((panel?.disks ?? []).map(x => [x.name, artwork('zzz', 'artifact', x.name)])),
     weaponIcon: weapon.icon,
     hits: hits.items,
     note: [

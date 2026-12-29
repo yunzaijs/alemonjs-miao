@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { signatureAliases } from '@src/model/miao/equipmentAlias';
 import { createEvent, EventsEnum } from 'alemonjs';
 import * as mhy from 'alemonjs-mhy';
@@ -55,12 +56,16 @@ export async function weaponQuery(e: EventsEnum, text: string) {
       buttons.unshift(['满级预算', cmd + '养成'], ['后期预算', cmd + '养成60到' + equipmentMax(data)]);
     }
   }
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
   const materials = plan?.materials ?? data.info?.materials ?? [];
   const items = [data, ...data.parts, ...materials];
 
   if (typeof prepare === 'function') {
-    await prepare(items);
+    await Promise.all([
+      prepare([data], data.type === '圣遗物套装' ? 'artifact' : data.game === 'sr' ? 'lightCone' : 'weapon'),
+      prepare(data.parts, data.game === 'sr' ? 'srArtifact' : 'artifact'),
+      prepare(materials, data.game === 'sr' ? 'srMaterial' : 'material')
+    ]);
   } else {
     items.forEach(x => {
       x.icon = '';

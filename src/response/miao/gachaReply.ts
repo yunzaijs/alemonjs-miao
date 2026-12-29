@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { prepareReport, pullReport } from '@src/model/miao/pullReport';
 import PullReportCard from '@src/img/views/PullReportCard';
 import { miaoRouteRules } from '@src/constants/mihoyo';
@@ -191,7 +192,7 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
   }
   const empty = notice || '暂无记录，请私聊发送' + (game === 'sr' ? '星铁跃迁' : '原神祈愿') + '记录链接。';
   const data = { uid, game, ...summary, notice: summary.totalCount ? notice : empty };
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare === 'function') {
     await prepareGachaArt(summary.analyses, game, (items, kind) => prepare(items, kind));

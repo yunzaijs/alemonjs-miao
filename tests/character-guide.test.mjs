@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { guideRequest, characterGuide } from '../lib/model/miao/characterGuide.js';
-import { skillIcons } from '../lib/model/miao/skillIcons.js';
-import { GS_FACE, SR_FACE } from '../lib/assets/character/index.js';
-import router from '../lib/router.js';
+import { randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+// 素材根目录在模块加载时确定。缺图测试必须独立于本机已安装的可选素材包。
+const previousRoot = process.env.MIAO_MATERIAL_DIR;
+process.env.MIAO_MATERIAL_DIR = join(tmpdir(), 'miao-guide-' + randomUUID());
+const { guideRequest, characterGuide } = await import('../lib/model/miao/characterGuide.js');
+const { skillIcons } = await import('../lib/model/miao/skillIcons.js');
+const { GS_FACE, SR_FACE } = await import('../lib/assets/character/index.js');
+const { default: router } = await import('../lib/router.js');
+if (previousRoot === undefined) delete process.env.MIAO_MATERIAL_DIR;
+else process.env.MIAO_MATERIAL_DIR = previousRoot;
 
 test('原神与星铁角色快捷操作按游戏和角色闭合，简称还原全名', () => {
   assert.equal(guideRequest('/万叶天赋').name, '枫原万叶');

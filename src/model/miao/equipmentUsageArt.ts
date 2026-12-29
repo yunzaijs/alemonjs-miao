@@ -1,3 +1,5 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
+import { artwork } from './materials.js';
 import * as mhy from 'alemonjs-mhy';
 import { catalog } from './wiki.js';
 import { reportArt } from './report.js';
@@ -19,7 +21,10 @@ export async function equipmentUsageArt(record: NonNullable<Awaited<ReturnType<t
         const id = (isSet ? 'set:' : 'weapon:') + part.name;
 
         if (!icons.has(id)) {
-          icons.set(id, { name: part.name, icon: (isSet ? sets : weapons).find(x => x.name === part.name)?.icon ?? '' });
+          icons.set(id, {
+            name: part.name,
+            icon: artwork('gs', isSet ? 'artifact' : 'weapon', part.name) ?? (isSet ? sets : weapons).find(x => x.name === part.name)?.icon ?? ''
+          });
         }
 
         return icons.get(id)!;
@@ -29,7 +34,7 @@ export async function equipmentUsageArt(record: NonNullable<Awaited<ReturnType<t
     });
   const weaponRows = rows(role.weapons, false);
   const setRows = rows(role.sets, true);
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare === 'function') {
     await prepare([...icons.values()].filter(r => r.icon)).catch(() => undefined);

@@ -18,7 +18,11 @@
     "./package": "./package.json"
   },
   "scripts": {
-    "test": "yarn build && node --test tests/*.test.mjs",
+    "test": "yarn artwork:check && yarn build && node --test tests/*.test.mjs",
+    "artwork:check": "node --import tsx scripts/artwork/check.mjs",
+    "artwork:offline": "node --import tsx scripts/artwork/offline.mjs",
+    "artwork:live": "node --import tsx scripts/artwork/check.mjs --live",
+    "artwork:build": "node --import tsx scripts/artwork/sync.mjs",
     "test:rank": "yarn build && node --test tests/rank.integration.mjs",
     "panel:convert": "yarn build && node scripts/convert-panel.mjs",
     "wiki:sync": "node scripts/sync-books.mjs",

@@ -19,7 +19,7 @@ export function cardAvatars(game: string, data?: Row): AvatarInfo[] {
     .filter(a => a && typeof a === 'object')
     .map((a: Row) => {
       const name = text(a.name, a.name_mi18n, a.full_name_mi18n, a.avatar_name);
-      const local = game === 'zzz' ? undefined : getCharacterFace(game === 'sr' ? 'sr' : 'gs', name);
+      const local = getCharacterFace(game === 'zzz' ? 'zzz' : game === 'sr' ? 'sr' : 'gs', name);
 
       return {
         id: Number(a.id ?? a.avatar_id),

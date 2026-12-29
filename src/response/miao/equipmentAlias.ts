@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { miaoRouteRules, isStarRailCharacterQuery } from '@src/constants/mihoyo';
 import { createEvent, type EventsEnum } from 'alemonjs';
 import * as mhy from 'alemonjs-mhy';
@@ -33,7 +34,7 @@ export default async (e: EventsEnum) => {
     return libraryReply(event, false, [['全部别名', list]], '没有找到对应的装备别名，可尝试名称片段或其他角色名。');
   }
   const { items, label, buttons } = reportPage(text, rows, 8);
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare === 'function') {
     await prepare(items, sr ? 'lightCone' : 'weapon').catch(() => undefined);

@@ -136,7 +136,7 @@ export function loadGsCharacter(name: string): GsCharacterData | null {
     for (let i = 1; i <= 6; i++) {
       const c = raw.cons[String(i)];
 
-      if (!c) {
+      if (!c || (!c.name && !c.desc?.length)) {
         continue;
       }
       constellations.push({

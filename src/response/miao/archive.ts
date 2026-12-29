@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, EventsEnum } from 'alemonjs';
 import * as mhy from 'alemonjs-mhy';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
@@ -17,10 +18,13 @@ export default async (e: EventsEnum) => {
 
     return libraryReply(event, false, [['喵喵帮助', '/喵喵帮助']], reason);
   }
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare === 'function') {
-    await prepare([...data.rows, ...(data.monster?.drops ?? [])]);
+    await Promise.all([
+      prepare(data.rows, /敌人|怪物/.test(data.base) ? (data.game === 'sr' ? 'srMonster' : 'monster') : undefined),
+      prepare(data.monster?.drops ?? [], data.game === 'sr' ? 'srMaterial' : 'material')
+    ]);
   } else {
     [...data.rows, ...(data.monster?.drops ?? [])].forEach(x => {
       x.icon = '';

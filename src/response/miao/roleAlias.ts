@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, useSubscribe, type EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
 import * as mhy from 'alemonjs-mhy';
@@ -112,7 +113,7 @@ export default async (e: EventsEnum, next: () => void) => {
   const page = Math.min(pages, Math.max(1, Number(/^第?(\d{1,3})页?$/.exec(input)?.[1] ?? 1)));
   const items = rows.slice((page - 1) * 10, page * 10);
   const faces: Record<string, string> = {};
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare === 'function') {
     await Promise.allSettled(

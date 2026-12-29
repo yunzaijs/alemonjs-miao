@@ -391,7 +391,7 @@ export function analyzeGacha(items: GachaItem[], gachaType: number, game: string
         count: countSinceLast,
         time: item.time,
         itemType: item.itemType,
-        faceImg: game === 'zzz' ? undefined : getCharacterFace(game as 'gs' | 'sr', item.name),
+        faceImg: getCharacterFace(game as 'gs' | 'sr' | 'zzz', item.name),
         rarity: top
       });
       countSinceLast = 0;

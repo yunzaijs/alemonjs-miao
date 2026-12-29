@@ -9,7 +9,30 @@ export function materialFormat(data: Buffer, icons: boolean) {
   if (data.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') {
     return 'png';
   }
+  if (!icons && ['GIF87a', 'GIF89a'].includes(data.toString('ascii', 0, 6))) {
+    return 'gif';
+  }
+  if (!icons && data.readUInt16BE(0) === 0xffd8 && data.readUInt16BE(data.length - 2) === 0xffd9) {
+    return 'jpeg';
+  }
   if (!icons && data.toString('ascii', 0, 4) === 'RIFF' && data.toString('ascii', 8, 12) === 'WEBP') {
     return 'webp';
   }
+}
+
+export const blobPattern = /^files\/[a-f0-9]{64}$/;
+export function parseCatalog(data: Buffer) {
+  const rows = JSON.parse(data.toString('utf8')) as Record<string, string>;
+
+  if (
+    !rows ||
+    typeof rows !== 'object' ||
+    Array.isArray(rows) ||
+    !Object.keys(rows).length ||
+    Object.entries(rows).some(([k, v]) => !/^(gs|sr|zzz)\|[a-zA-Z0-9]+\|/.test(k) || typeof v !== 'string' || !blobPattern.test(v))
+  ) {
+    throw Error('素材索引无效');
+  }
+
+  return rows;
 }

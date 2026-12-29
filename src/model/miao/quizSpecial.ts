@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import data from '@src/assets/character/quizSpecial.json';
 import { GS_FACE } from '@src/assets/character/index.js';
 import { cached, catalog, request, modernPage } from './wiki';
@@ -157,7 +158,7 @@ export async function dishArt(dish: string) {
     return;
   }
   const item = { icon: url };
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare === 'function') {
     await prepare([item]);

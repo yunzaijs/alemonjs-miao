@@ -1,5 +1,7 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, type EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
+import { artwork } from '@src/model/miao/materials.js';
 import * as mhy from 'alemonjs-mhy';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { groups, levels, loadAgent, skillPage } from '@src/model/miao/zzzSkill';
@@ -33,12 +35,19 @@ export default async (e: EventsEnum) => {
   }
   const report = skillPage(agent.data, lv, cinema, Number(g.page ?? 1), !!g.boost);
   const profile = { name: report.name, full_name_mi18n: g.name, icon: '' };
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare === 'function') {
     await prepare([profile], 'zzz');
   }
-  const data = { ...report, version: agent.version, icon: profile.icon };
+  const data = {
+    ...report,
+    illustration: cinema
+      ? artwork('zzz', report.page === 1 ? 'cinema1' : 'cinema3', '#' + agent.data.id)
+      : artwork('zzz', 'button', ['basic', 'dodge', 'assist', 'special', 'chain', 'core'][report.page - 1]),
+    version: agent.version,
+    icon: profile.icon
+  };
   const command = (boost: boolean) => base + (boost ? '潜能' : '') + '技能' + (g.levels ? ' ' + lv.join('.') : '');
   const actions: Button[][] = [];
 

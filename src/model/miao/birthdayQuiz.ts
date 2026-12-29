@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import * as mhy from 'alemonjs-mhy';
 import { randomInt } from 'node:crypto';
 import archive from '@src/assets/character/birthdayPosts.json';
@@ -26,7 +27,7 @@ export async function greetings() {
   return latestGreetings([...(rows ?? []), ...archive]);
 }
 export async function puzzleArt(puzzle: Puzzle) {
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare !== 'function') {
     return;

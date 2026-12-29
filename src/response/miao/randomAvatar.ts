@@ -1,3 +1,5 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
+import { artwork } from '@src/model/miao/materials.js';
 import * as mhy from 'alemonjs-mhy';
 import { libraryReply } from './libraryReply';
 import { miaoRouteRules } from '@src/constants/mihoyo';
@@ -45,10 +47,10 @@ export default async (e: MiaoEvent) => {
     links.unshift(['再抽一位', prefix + title]);
   }
 
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare === 'function') {
-    const portrait = { icon: avatar.image };
+    const portrait = { icon: artwork(game, 'art', avatar.name) ?? avatar.image };
     const face = { name: avatar.name, icon: avatar.icon };
 
     if (portrait.icon) {

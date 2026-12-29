@@ -1,4 +1,4 @@
-import { imageData } from '../../model/miao/materials.js';
+import { imageData, artwork } from '../../model/miao/materials.js';
 
 export const GS_FACE = new Set([
   '七七',
@@ -219,6 +219,6 @@ export const SR_FACE = new Set([
   '黑天鹅Pro'
 ]);
 
-export function getCharacterFace(game: 'gs' | 'sr', name: string): string | undefined {
-  return imageData(game, 'face/' + name + '.webp');
+export function getCharacterFace(game: 'gs' | 'sr' | 'zzz', name: string): string | undefined {
+  return artwork(game, 'face', name) ?? (game === 'zzz' ? undefined : imageData(game, 'face/' + name + '.webp'));
 }

@@ -120,7 +120,7 @@ export function Face({
   mark?: ReactNode;
   square?: boolean;
 }) {
-  const img = src?.trim() ? src : (game === 'sr' || game === 'gs') && getCharacterFace(game, name);
+  const img = src?.trim() ? src : (game === 'sr' || game === 'gs' || game === 'zzz') && getCharacterFace(game, name);
 
   return (
     <span className={'face' + (square ? ' square' : '')} data-star={star}>

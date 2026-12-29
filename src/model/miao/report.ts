@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { srArtName } from './srNames';
 import { getCharacterFace } from '@src/assets/character/index.js';
 import { GS_CHARACTERS } from './characters.js';
@@ -16,7 +17,7 @@ export async function reportArt<T extends { name: string; avatar?: string }>(row
       (kind === 'gs' && name === '旅行者' ? 'https://upload-bbs.mihoyo.com/game_record/genshin/character_icon/UI_AvatarIcon_PlayerGirl.png' : undefined) ??
       (typeof avatar === 'string' && /^https:\/\/[\w.-]+\.(?:mihoyo|miyoushe)\.com\//.test(avatar) ? avatar : '')
   }));
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
   const missing = icons.filter(i => !i.icon.startsWith('data:image/'));
 
   if (typeof prepare === 'function' && missing.length) {
@@ -26,7 +27,7 @@ export async function reportArt<T extends { name: string; avatar?: string }>(row
   return rows.map((row, i) => ({ ...row, faceImg: icons[i].icon.startsWith('data:image/') ? icons[i].icon : undefined }));
 }
 export async function reportBanner(records: { banner?: string; version: string; title?: string }[]) {
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare !== 'function') {
     return;

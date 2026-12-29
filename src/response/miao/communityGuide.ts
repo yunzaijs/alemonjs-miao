@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, type EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
 import * as mhy from 'alemonjs-mhy';
@@ -88,7 +89,7 @@ async function sendGuide(
   const rows: Button[][] = [];
 
   if (post) {
-    const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+    const prepare = getArtworkLoader(mhy);
 
     if (data.preview.icon && typeof prepare === 'function') {
       await prepare([data.preview]);

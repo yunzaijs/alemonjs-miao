@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, type EventsEnum } from 'alemonjs';
 import * as mhy from 'alemonjs-mhy';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
@@ -40,7 +41,7 @@ export default async (e: EventsEnum) => {
     return fail('暂未获取到角色，请检查登录状态。');
   }
   const data = personalMaterials(schedule(day) as Schedule, roster, Number(text.match(/第(\d+)页/)?.[1] ?? 1));
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare === 'function') {
     await Promise.allSettled([

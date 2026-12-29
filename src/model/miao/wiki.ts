@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 export type Entry = { id: number; name: string; tags: string[]; effects?: string[]; icon: string };
-export type Channel = 21 | 25 | 18 | 6 | 68 | 252 | 31 | 218 | 5 | 19 | 30;
+export type Channel = 21 | 25 | 18 | 6 | 68 | 252 | 31 | 218 | 5 | 19 | 30 | 45 | 46 | 47 | 65 | 23;
 const root = () => process.env.MIAO_WIKI_DIR ?? join(process.cwd(), 'data', 'alemonjs-miao', 'wiki');
 const endpoint = 'https://api-takumi-static.mihoyo.com/common/blackboard/ys_obc/v1/';
 const pending = new Map<string, Promise<unknown>>();
@@ -43,7 +43,11 @@ export async function cached<T>(key: string, ttl: number, loader: () => Promise<
   return pending.get(file) as Promise<T>;
 }
 export async function request(channel: Channel, id?: number) {
-  const app = channel === 30 || channel === 31 || channel === 19 || channel === 18 ? 'sr_wiki' : 'ys_obc';
+  const app = [45, 46, 47, 65].includes(channel)
+    ? 'zzz_wiki'
+    : channel === 23 || channel === 30 || channel === 31 || channel === 19 || channel === 18
+      ? 'sr_wiki'
+      : 'ys_obc';
   const path = id ? 'content/info?app_sn=' + app + '&content_id=' + id : 'home/content/list?app_sn=' + app + '&channel_id=' + channel;
   const res = await fetch(endpoint + path, { signal: AbortSignal.timeout(9000), redirect: 'error' });
 

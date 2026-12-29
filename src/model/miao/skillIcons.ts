@@ -4,6 +4,8 @@ type Module = { name: string; components?: { component_id?: string; componentId?
 type Skill = { name: string; icon?: string };
 type Group = 'talent' | 'cons';
 const canonical = (name: string) => plainText(name)
+    .trim()
+    .normalize('NFKC')
     .replace(/^【\d+】/, '')
     .replace(/[\s「」『』]/g, '')
     .replace(/[•・]/g, '·');
@@ -23,7 +25,13 @@ export function skillIcons(modules: Module[]) {
   }
   function table(cell: string) {
     if (typeof cell === 'string') {
-      add('cons', cell, cell.match(/data-image-url="([^"]+)"/)?.[1]);
+      const rows = cell.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) ?? [cell];
+
+      for (const row of rows) {
+        const head = row.match(/<t[dh]\b[^>]*>[\s\S]*?<\/t[dh]>/i)?.[0] ?? row;
+
+        add('cons', head, head.match(/data-image-url="([^"]+)"/)?.[1]);
+      }
     }
   }
   for (const mod of modules) {
@@ -43,7 +51,9 @@ export function skillIcons(modules: Module[]) {
         }
         if (kind === 'trace_graph') {
           for (const item of data.points) {
-            add('talent', item.name, item.icon);
+            for (const title of item.name.split(/[|/]/).filter(Boolean)) {
+              add('talent', title, item.icon);
+            }
           }
         }
         if (mod.name === '命之座' && kind === 'multi_table') {

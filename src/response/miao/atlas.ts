@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import * as mhy from 'alemonjs-mhy';
 import { createEvent, EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
@@ -73,7 +74,7 @@ export default async (e: EventsEnum) => {
   } else if (event.name === 'private.message.create' && request.game === 'sr' && (full || tab === '养成材料') && typeof stock === 'function') {
     buttons.splice(1, 1, ['材料缺口', check]);
   }
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
   const lookup = Reflect.get(mhy, 'mihoyoCharacterEntry');
   const data = await characterGuide(
     request,

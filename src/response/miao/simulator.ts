@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, EventsEnum } from 'alemonjs';
 import * as mhy from 'alemonjs-mhy';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
@@ -13,10 +14,10 @@ export default async (e: EventsEnum) => {
     return libraryReply(event, false, [['查看上次', '/喵喵查看上次圣遗物'], help], data);
   }
   const { art, cv, weighted, slot } = data;
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare === 'function') {
-    await prepare([art]);
+    await prepare([art], 'artifact');
   } else {
     art.icon = '';
   }

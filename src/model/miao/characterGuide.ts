@@ -1,4 +1,4 @@
-import { resolveIcon } from './materials.js';
+import { artwork, resolveIcon } from './materials.js';
 import { trainingGroups } from './srTraining.js';
 import items from '@src/assets/sr/items/index.js';
 import { srArtName, srGuideAliases } from './srNames';
@@ -95,6 +95,21 @@ export async function characterGuide(
       materials.push(...srData.materials);
     }
   }
+  const talent: Icon[] = ['天赋', '行迹', '图鉴'].includes(tab) ? (gsData ? [...gsData.talents, ...gsData.passives] : (srData?.skills ?? [])) : [];
+  const cons: Icon[] = ['命座', '星魂', '图鉴'].includes(tab) ? (gsData?.constellations ?? srData?.eidolons ?? []) : [];
+
+  for (const [kind, group] of [
+    ['item', materials],
+    ['talent', talent],
+    ['cons', cons]
+  ] as const) {
+    for (const x of group) {
+      if (x.icon) {
+        continue;
+      }
+      x.icon = kind === 'item' ? artwork(game, kind, x.name) : artwork(game, kind, name, x.name);
+    }
+  }
   if (prepare) {
     const tasks: Promise<void>[] = [];
 
@@ -106,13 +121,8 @@ export async function characterGuide(
     if (missing.length) {
       tasks.push(prepare(missing, game === 'gs' ? 'material' : 'srMaterial'));
     }
-    if (lookup) {
-      const talent = ['天赋', '行迹', '图鉴'].includes(tab) ? (gsData ? [...gsData.talents, ...gsData.passives] : (srData?.skills ?? [])) : [];
-      const cons = ['命座', '星魂', '图鉴'].includes(tab) ? (gsData?.constellations ?? srData?.eidolons ?? []) : [];
-
-      if ([...talent, ...cons].some(item => !('icon' in item) || !item.icon)) {
-        tasks.push(lookup(game, portrait.name).then(id => (id ? fillSkillIcons(game, id, { talent, cons }, prepare) : undefined)));
-      }
+    if (lookup && [...talent, ...cons].some(item => !item.icon)) {
+      tasks.push(lookup(game, portrait.name).then(id => (id ? fillSkillIcons(game, id, { talent, cons }, prepare) : undefined)));
     }
     await Promise.allSettled(tasks);
   }

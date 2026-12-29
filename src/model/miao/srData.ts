@@ -3,7 +3,7 @@ import { srTableName } from './srNames';
  * 星穹铁道角色数据加载 — 可选图标由素材包提供
  */
 import { SR_CHARACTER_DATA, trailblazerForms } from '@src/assets/sr/character/index.js';
-import { resolveIcon } from './materials.js';
+import { artwork, resolveIcon } from './materials.js';
 import { ELEMENT_ICONS, PATH_ICONS } from '@src/assets/sr/img/index.js';
 import ITEMS_DATA from '@src/assets/sr/items/index.js';
 
@@ -115,7 +115,7 @@ export function loadSrCharacter(name: string): SrCharacterData | null {
         type_text: sd.type_text ?? '',
         simple_desc: typeof sd.simple_desc === 'string' && sd.simple_desc.trim() ? sd.simple_desc : (sd.desc ?? ''),
         max_level: sd.max_level ?? 1,
-        icon: resolveIcon(sd.icon ?? '')
+        icon: artwork('sr', 'talent', name, sd.name) ?? resolveIcon(sd.icon ?? '')
       });
     }
   }
@@ -129,7 +129,7 @@ export function loadSrCharacter(name: string): SrCharacterData | null {
         id: e.id,
         name: e.name,
         effect: e.effect ?? '',
-        icon: resolveIcon(e.icon ?? '')
+        icon: artwork('sr', 'cons', name, e.name) ?? resolveIcon(e.icon ?? '')
       });
     }
   }
@@ -167,7 +167,7 @@ export function loadSrCharacter(name: string): SrCharacterData | null {
       name: item.name,
       num,
       rarity: item.rarity ?? 3,
-      icon: resolveIcon(item.icon ?? '')
+      icon: artwork('sr', 'item', item.name) ?? resolveIcon(item.icon ?? '')
     });
   }
   // 按稀有度降序

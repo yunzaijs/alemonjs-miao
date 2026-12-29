@@ -1,3 +1,5 @@
+import { artwork } from '@src/model/miao/materials.js';
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, type EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
 import * as mhy from 'alemonjs-mhy';
@@ -82,8 +84,8 @@ export default async (e: EventsEnum) => {
       ? await getUid().catch(() => null)
       : null;
   const inventory = await inventoryForGrowth(d, event.UserId, inventoryUid, Reflect.get(mhy, 'getGsGrowthInventory'));
-  const portrait: { name: string; icon?: string } = { name: game === 'sr' ? srArtName(name.replace(/Pro$/, '')) : name };
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const portrait: { name: string; icon?: string } = { icon: artwork(game, 'face', name), name: game === 'sr' ? srArtName(name.replace(/Pro$/, '')) : name };
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare === 'function') {
     await Promise.allSettled([prepare([portrait], game), prepare(d.rows, game === 'gs' ? 'material' : 'srMaterial')]);

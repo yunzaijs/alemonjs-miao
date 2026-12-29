@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
 import { domainList } from '@src/model/miao/domains';
@@ -7,15 +8,15 @@ import { catalog } from '@src/model/miao/wiki';
 import * as mhy from 'alemonjs-mhy';
 
 async function dropIcons(names: string[]): Promise<Record<string, string>> {
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare !== 'function') {
     return {};
   }
-  const sets = await catalog(218);
+  const sets = await catalog(218).catch(() => []);
   const icons = names.map(name => ({ name, icon: sets.find(s => s.name === name)?.icon ?? '' }));
 
-  await prepare(icons);
+  await prepare(icons, 'artifact');
 
   return Object.fromEntries(icons.filter(item => item.icon.startsWith('data:image/')).map(item => [item.name, item.icon]));
 }

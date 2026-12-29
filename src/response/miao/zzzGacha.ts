@@ -1,3 +1,4 @@
+import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, type EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
 import * as mhy from 'alemonjs-mhy';
@@ -70,7 +71,7 @@ export async function replyZzzGacha(event: EventsEnum, text: string, access?: Ac
   }
   const channels: Button[] = order.map(n => [ZZZ_GACHA_TYPES[n], prefix + ZZZ_GACHA_TYPES[n] + '分析']);
   const buttons = [nav, channels.slice(0, 3), channels.slice(3), [overview, record, refresh, help]];
-  const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
+  const prepare = getArtworkLoader(mhy);
 
   if (typeof prepare === 'function') {
     const groups = [
