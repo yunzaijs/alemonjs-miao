@@ -32,7 +32,7 @@ test('六频段分别计算间隔，按长 ID 排序，全等级和 S 级独立�
     one.items.map(x => x.gap),
     [7, 3]
   );
-  assert.deepEqual([one.channels[0].since, one.channels[0].avg], [3, '5.0']);
+  assert.deepEqual([one.channels[0].since, one.channels[0].avg], [3, '7.0']);
   assert.equal(report('/绝区零音擎回响记录 第2页').items[0].id, pools[13001][12].id);
   assert.equal(report('/绝区零调频记录').items.length, 12);
 });

@@ -63,14 +63,14 @@ export default function GachaStatCard({ data: d }: { data: GachaStatCardData }) 
                   );
                 })}
                 <div className='row'>
-                  当前已垫<b>{a.pityCount} 抽</b>
+                  当前已垫<b>{a.pityLabel} 抽</b>
                 </div>
               </div>
             </div>
             <div className='pull-icons'>
               {a.fiveStarList.slice(0, 12).map((x, i) => (
                 <div key={i}>
-                  <Face game={d.game} name={x.name} src={x.faceImg} star={5} mark={x.count} />
+                  <Face game={d.game} name={x.name} src={x.faceImg} star={5} mark={x.partial ? '≥' + x.count : x.count} />
                   <small>{x.name}</small>
                 </div>
               ))}

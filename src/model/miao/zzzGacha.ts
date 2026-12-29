@@ -23,7 +23,8 @@ export function frequency(text: string) {
   return 0;
 }
 export function frequencyReport(pools: Record<number, GachaItem[]>, text: string, uid: string, notice: string) {
-  const pool = frequency(text);
+  const distribution = /分析|出金分布/.test(text);
+  const pool = frequency(text) || (/调频分析|出金分布/.test(text) ? 2001 : 0);
   const showAll = text.includes('记录') && !/刷新|更新/.test(text);
   const summary = analyzeAllGacha(pools, 'zzz', pool || undefined);
   const channels = (pool ? [pool] : order).map(id => {
@@ -36,7 +37,8 @@ export function frequencyReport(pools: Record<number, GachaItem[]>, text: string
       count,
       top: a?.fiveStarCount ?? 0,
       since: a?.pityCount ?? 0,
-      avg: a?.fiveStarCount ? ((count - a.pityCount) / a.fiveStarCount).toFixed(1) : ''
+      avg: a?.samples ? a.fiveStarAvg.toFixed(1) : '',
+      sinceLabel: a?.pityLabel ?? '—'
     };
   });
   let first = '',
@@ -48,7 +50,7 @@ export function frequencyReport(pools: Record<number, GachaItem[]>, text: string
       if (!a) {
         return [];
       }
-      const gaps = new Map(a.fiveStarList.map(x => [x.id, x.count]));
+      const gaps = new Map(a.fiveStarList.map(x => [x.id, x]));
 
       return (pools[id] ?? []).flatMap(x => {
         if (!first || x.time < first) {
@@ -57,7 +59,14 @@ export function frequencyReport(pools: Record<number, GachaItem[]>, text: string
         if (x.time > last) {
           last = x.time;
         }
-        const item = { ...x, channel: ZZZ_GACHA_TYPES[id], icon: '', gap: gaps.get(x.id) ?? 0, grade: ['B', 'A', 'S'][x.rankType - 2] };
+        const item = {
+          ...x,
+          channel: ZZZ_GACHA_TYPES[id],
+          icon: '',
+          partial: gaps.get(x.id)?.partial,
+          gap: gaps.get(x.id)?.count ?? 0,
+          grade: ['B', 'A', 'S'][x.rankType - 2]
+        };
 
         return showAll || item.gap ? [item] : [];
       });
@@ -68,6 +77,7 @@ export function frequencyReport(pools: Record<number, GachaItem[]>, text: string
   const page = Math.min(pages, Math.max(1, Number(text.match(/第(\d+)页$/)?.[1]) || 1));
 
   return {
+    distribution: distribution && pool ? summary.analyses[0] : undefined,
     uid,
     notice,
     period: first.slice(0, 10) + ' 至 ' + last.slice(0, 10),

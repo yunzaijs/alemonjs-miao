@@ -90,7 +90,7 @@ export async function replyZzzGacha(event: EventsEnum, text: string, access?: Ac
   const lines = [
     data.notice,
     '调频记录 · UID ' + uid,
-    ...data.channels.map(x => x.title + ' ' + x.count + ' 抽 · S 级 ' + x.top + ' · 已垫 ' + x.since),
+    ...data.channels.map(x => x.title + ' ' + x.count + ' 抽 · S 级 ' + x.top + ' · 已垫 ' + x.sinceLabel),
     ...data.items.map(x => x.grade + ' ' + x.name + ' ' + x.time)
   ];
 

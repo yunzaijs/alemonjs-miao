@@ -343,10 +343,15 @@ export interface GachaAnalysis {
   pityCount: number;
   /** 平均出金抽数 */
   fiveStarAvg: number;
+  samples: number;
+  bins: number[];
+  best: number;
+  pityLabel: string;
   /** 五星列表 (新→旧) */
   fiveStarList: {
     id?: string;
     name: string;
+    partial: boolean;
     count: number; // 本次花了多少抽
     time: string;
     itemType?: string;
@@ -382,6 +387,7 @@ export function analyzeGacha(items: GachaItem[], gachaType: number, game: string
       fiveStarList.push({
         id: item.id,
         name: item.name,
+        partial: fiveCount === 1,
         count: countSinceLast,
         time: item.time,
         itemType: item.itemType,
@@ -402,7 +408,20 @@ export function analyzeGacha(items: GachaItem[], gachaType: number, game: string
   // 反转 fiveStarList 使新的在前
   fiveStarList.reverse();
 
-  const fiveStarAvg = fiveCount > 0 ? Math.round((sorted.length - pityCount) / fiveCount) : 0;
+  // 最早一段可能被官方记录期限截断，只统计有两个出金端点的间隔。
+  const complete = fiveStarList.filter(x => !x.partial);
+  const samples = complete.length;
+  const bins = [0, 0, 0, 0, 0];
+  let best = 0;
+  let total = 0;
+
+  for (const { count } of complete) {
+    bins[count <= 20 ? 0 : count <= 40 ? 1 : count <= 60 ? 2 : count <= 75 ? 3 : 4]++;
+    total += count;
+    best = best ? Math.min(count, best) : count;
+  }
+  const fiveStarAvg = samples ? Number((total / samples).toFixed(1)) : 0;
+  const pityLabel = (fiveCount ? '' : '≥') + pityCount;
 
   return {
     gachaType,
@@ -413,6 +432,10 @@ export function analyzeGacha(items: GachaItem[], gachaType: number, game: string
     threeStarCount: threeCount,
     pityCount,
     fiveStarAvg,
+    samples,
+    bins,
+    best,
+    pityLabel,
     fiveStarList
   };
 }

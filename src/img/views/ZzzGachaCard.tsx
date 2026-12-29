@@ -1,3 +1,4 @@
+import { PullDistribution } from './PullDistribution';
 import React from 'react';
 import { Page, Section, Metrics } from './CardKit';
 import type { FrequencyReport } from '@src/model/miao/zzzGacha';
@@ -58,7 +59,7 @@ export default function ZzzGachaCard({ data: d }: { data: FrequencyReport | null
                     </div>
                     <div style={{ ...line, fontSize: 20, marginTop: 12, color: '#c9c9ca' }}>
                       <span>S 级 {x.top}</span>
-                      <span>已垫 {x.since}</span>
+                      <span>已垫 {x.sinceLabel}</span>
                       <span>平均 {x.avg || '—'}</span>
                     </div>
                   </div>
@@ -66,6 +67,7 @@ export default function ZzzGachaCard({ data: d }: { data: FrequencyReport | null
               </div>
             </Section>
           )}
+          {d.distribution && <PullDistribution game='zzz' analysis={d.distribution} />}
           <Section title={d.showAll ? '全部等级' : 'S 级记录'} extra={d.page + ' / ' + d.pages + ' 页'}>
             {!d.items.length && <div style={card}>当前记录中暂无 S 级</div>}
             {d.items.map((x, i) => {
@@ -85,7 +87,7 @@ export default function ZzzGachaCard({ data: d }: { data: FrequencyReport | null
                       {x.channel} · {x.time}
                     </div>
                   </div>
-                  <b style={{ color: yellow }}>{x.gap ? x.gap + ' 抽' : x.itemType}</b>
+                  <b style={{ color: yellow }}>{x.gap ? (x.partial ? '≥' : '') + x.gap + ' 抽' : x.itemType}</b>
                 </div>
               );
             })}

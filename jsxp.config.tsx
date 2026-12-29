@@ -285,10 +285,14 @@ export default defineConfig({
               fourStarCount: 32,
               threeStarCount: 284,
               pityCount: 45,
-              fiveStarAvg: 72.5,
+              fiveStarAvg: 71.7,
+              samples: 3,
+              bins: [0, 0, 0, 2, 1],
+              best: 65,
+              pityLabel: '45',
               fiveStarList: [
-                { name: '纳西妲', count: 78, time: '2026-03-10', rarity: 5 },
-                { name: '芙宁娜', count: 65, time: '2026-02-01', rarity: 5 }
+                { name: '纳西妲', partial: false, count: 78, time: '2026-03-10', rarity: 5 },
+                { name: '芙宁娜', partial: false, count: 65, time: '2026-02-01', rarity: 5 }
               ]
             }
           }}
@@ -310,7 +314,11 @@ export default defineConfig({
                 fourStarCount: 32,
                 threeStarCount: 284,
                 pityCount: 45,
-                fiveStarAvg: 72.5,
+                fiveStarAvg: 71.7,
+              samples: 3,
+              bins: [0, 0, 0, 2, 1],
+              best: 65,
+              pityLabel: '45',
                 fiveStarList: []
               }
             ],

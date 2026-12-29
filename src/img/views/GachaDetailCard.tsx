@@ -1,3 +1,4 @@
+import { PullDistribution } from './PullDistribution';
 import React from 'react';
 import type { GachaAnalysis } from '@src/model/miao/gachaLog.js';
 import { Page, Metrics, Section, Face, Gauge, Empty } from './CardKit.js';
@@ -8,10 +9,11 @@ export interface GachaDetailCardData {
   page?: number;
   pages?: number;
   game: string;
+  distribution?: boolean;
   analysis: GachaAnalysis;
 }
 
-export default function GachaDetailCard({ data: { game, uid, notice, page = 1, pages = 1, analysis: a } }: { data: GachaDetailCardData }) {
+export default function GachaDetailCard({ data: { game, uid, notice, page = 1, pages = 1, distribution, analysis: a } }: { data: GachaDetailCardData }) {
   const max = [302, 12, 22].includes(a.gachaType) ? 80 : 90;
 
   return (
@@ -21,10 +23,11 @@ export default function GachaDetailCard({ data: { game, uid, notice, page = 1, p
           ['总抽数', a.totalCount],
           ['五星', a.fiveStarCount],
           ['四星', a.fourStarCount],
-          ['已垫', a.pityCount],
+          ['已垫', a.pityLabel],
           ['平均出金', a.fiveStarAvg || '—']
         ]}
       />
+      {distribution && <PullDistribution game={game} analysis={a} />}
       <Section title='五星记录' extra={pages > 1 ? '第 ' + page + ' / ' + pages + ' 页' : '按时间倒序'}>
         {a.fiveStarList.length ? (
           <div className='paper track'>
@@ -34,7 +37,10 @@ export default function GachaDetailCard({ data: { game, uid, notice, page = 1, p
                 <Face name={x.name} src={x.faceImg} game={game} star={5} />
                 <strong>{x.name}</strong>
                 <Gauge value={x.count} max={max} />
-                <b>{x.count} 抽</b>
+                <b>
+                  {x.partial ? '≥' : ''}
+                  {x.count} 抽
+                </b>
               </div>
             ))}
           </div>

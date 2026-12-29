@@ -74,7 +74,7 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
   }
   const command = sync ? text.slice(0, sync.payload ? text.length - sync.payload.length : text.length) : '';
 
-  if ((sync?.game === '星铁' && command.includes('祈愿')) || (sync?.game !== '星铁' && command.includes('跃迁'))) {
+  if ((sync?.game === '星铁' && command.includes('祈愿')) || (sync && sync.game !== '星铁' && command.includes('跃迁'))) {
     return hint('请使用原神祈愿或星铁跃迁指令。');
   }
   const target = sync?.game === '星铁' ? 'sr' : 'gs';
@@ -123,9 +123,14 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
   }
   const summary = analyzeAllGacha(pools, game, pool);
   const actions: [string, string][] = [
-    [detail ? '全部统计' : '角色记录', prefix + (detail ? '抽卡统计' : '抽卡记录')],
-    ['喵喵帮助', '/喵喵帮助']
+    [detail ? '统计' : '记录', prefix + (detail ? '抽卡统计' : '抽卡记录')],
+    ['帮助', '/喵喵帮助']
   ];
+  const distribution = detail && /分析|出金分布/.test(text);
+
+  if (!distribution) {
+    actions.push(['分布', detail ? text.replace(/(?:祈愿|记录)(?:\s*第\d+页)?$/, '分析') : prefix + '出金分布']);
+  }
   const analysis = summary.analyses[0];
   const pages = detail && analysis ? Math.ceil(analysis.fiveStarCount / 12) : 0;
   const page = Math.max(1, Math.min(pages, Number(text.match(/第(\d+)页$/)?.[1] ?? 1)));
@@ -150,13 +155,15 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
   }
   const image =
     detail && summary.analyses.length
-      ? renderComponentIsHtmlToBuffer(GachaDetailCard, { data: { ...data, analysis, page, pages } })
+      ? renderComponentIsHtmlToBuffer(GachaDetailCard, { data: { ...data, analysis, distribution, page, pages } })
       : renderComponentIsHtmlToBuffer(GachaStatCard, { data });
   const fallback = summary.totalCount
     ? [
         notice,
         prefix.slice(1) + ' UID ' + uid,
-        ...summary.analyses.map(a => a.gachaTypeName + ' ' + a.totalCount + ' 抽 · 五星 ' + a.fiveStarCount + ' · 已垫 ' + a.pityCount)
+        ...summary.analyses.map(
+          a => a.gachaTypeName + ' ' + a.totalCount + ' 抽 · 五星 ' + a.fiveStarCount + ' · 已垫 ' + a.pityLabel + ' · 平均 ' + (a.fiveStarAvg || '—')
+        )
       ]
         .filter(Boolean)
         .join('\n')

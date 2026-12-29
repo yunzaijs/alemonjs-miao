@@ -141,6 +141,7 @@ export default defineRouter([
       },
       // ─── 抽卡记录与复刻统计 ─────────────────────────────
       { regular: miaoRouteRules.expectation, handler: lazy(() => import('@src/response/miao/expectation')) },
+      { regular: miaoRouteRules.personalMaterials, handler: lazy(() => import('@src/response/miao/personalMaterials')) },
       { regular: miaoRouteRules.zzzGacha, handler: lazy(() => import('@src/response/miao/zzzGacha')) },
       { regular: miaoRouteRules.gachaSync, handler: lazy(() => import('@src/response/miao/gachaStat')) },
       { regular: miaoRouteRules.gachaLink, handler: lazy(() => import('@src/response/miao/gachaStat')) },
