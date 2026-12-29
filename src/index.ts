@@ -1,8 +1,10 @@
+import { connectMaterials } from './model/miao/materials.js';
 import * as mhy from 'alemonjs-mhy';
 import router from './router';
 
 // ─── 模块注册 ────────────────────────────────────────
 
+connectMaterials(mhy);
 export default defineChildren({
   register() {
     return {

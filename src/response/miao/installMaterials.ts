@@ -1,3 +1,4 @@
+import * as mhy from 'alemonjs-mhy';
 import type { Transfer } from '@src/model/miao/materialMirrors';
 import {
   currentPack,
@@ -80,6 +81,11 @@ export function transferText({ host, bytes, rate }: Transfer) {
 }
 
 export default async (e: EventsEnum) => {
+  const shared = Reflect.get(mhy, 'handleMihoyoMaterials');
+
+  if (typeof shared === 'function') {
+    return shared(e);
+  }
   const event = createEvent({
     event: e,
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']

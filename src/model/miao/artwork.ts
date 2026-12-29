@@ -1,11 +1,14 @@
 import { library } from './artworkKeys.js';
-import { artwork, installed } from './materials.js';
+import { artwork, installed, sharedMaterials } from './materials.js';
 import type { ArtGame } from './artworkKeys.js';
 import { catalog } from './wiki.js';
 
 const misses = new Map<string, number>();
 
 export function reportMissing(feature: string, game: ArtGame, type: string, name?: string, id?: string | number) {
+  if (sharedMaterials?.reportMissing) {
+    return sharedMaterials.reportMissing(feature, game, type, name, id);
+  }
   if (!installed(library(game, type))) {
     return;
   }
