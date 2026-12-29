@@ -8,6 +8,8 @@ import { assignments } from '../../src/model/miao/zzzWeights.ts';
 import { demand } from './demand.mjs';
 
 const lock = new URL('./coverage.json', import.meta.url);
+const pinnedFile = new URL('../../src/assets/material-manifests.json', import.meta.url);
+const pinned = JSON.parse(readFileSync(pinnedFile));
 const update = process.argv.includes('--record');
 const base = process.env.MIAO_BUNDLES || 'data/alemonjs-miao/bundles';
 const checkFiles =
@@ -20,12 +22,18 @@ const digest = b => createHash('sha256').update(b).digest('hex');
 for (const [key, [label, slug]] of Object.entries(libraries)) {
   const dir = join(base, 'materials-' + slug);
   const old = snapshot[key];
+  if (
+    !update &&
+    (!pinned[key] || pinned[key].key !== key || pinned[key].digest !== old?.digest || pinned[key].version !== old?.version || pinned[key].count !== old?.count)
+  )
+    errors.push(label + ' 内置清单与覆盖记录不一致');
   if (!checkFiles) {
     if (!old) throw Error('缺少覆盖清单 ' + key);
     result[key] = old;
     continue;
   }
   const manifest = JSON.parse(readFileSync(join(dir, 'materials.json')));
+  if (update) pinned[key] = manifest;
   const bytes = readFileSync(join(dir, 'catalog.json'));
   const rows = parseCatalog(bytes);
   const paths = [...new Set(Object.values(rows))].sort();
@@ -99,4 +107,7 @@ if (errors.length) {
   console.error(errors.slice(0, 18).join('\n'));
   if (process.env.MIAO_CHECK_REPORT) writeFileSync(process.env.MIAO_CHECK_REPORT, errors.join('\n') + '\n');
   process.exitCode = 1;
-} else if (update) writeFileSync(lock, JSON.stringify(result, null, 2) + '\n');
+} else if (update) {
+  writeFileSync(lock, JSON.stringify(result, null, 2) + '\n');
+  writeFileSync(pinnedFile, JSON.stringify(pinned, null, 2) + '\n');
+}

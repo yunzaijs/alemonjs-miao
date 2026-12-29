@@ -1,3 +1,4 @@
+import published from '../../assets/material-manifests.json';
 import { artKey, faceAliases, libraries, library, type Library, type ArtGame } from './artworkKeys.js';
 import { facePattern, iconPattern, materialFormat, parseCatalog, blobPattern } from './materialFormat.js';
 import { createHash } from 'node:crypto';
@@ -108,32 +109,42 @@ export function installed(key: Pack) {
 }
 
 // 校验清单只信任官方仓库，Git 镜像只负责传输图片。
-async function latest(key: Pack): Promise<Manifest> {
-  const res = await fetch('https://raw.githubusercontent.com/yunzaijs/alemonjs-miao/' + packs[key].branch + '/materials.json', {
-    redirect: 'error',
-    signal: AbortSignal.timeout(8000)
-  });
+export function publishedPack(key: Pack): Manifest {
+  return { ...published[key], key };
+}
 
-  if (res.status === 404 && !isLibrary(key)) {
-    return baseline(key);
-  }
-  if (res.status === 404) {
-    const local = bundled(key);
+async function latest(key: Pack): Promise<Manifest | undefined> {
+  const branch = packs[key].branch;
+  const urls = [
+    'https://raw.githubusercontent.com/yunzaijs/alemonjs-miao/' + branch + '/materials.json',
+    'https://api.github.com/repos/yunzaijs/alemonjs-miao/contents/materials.json?ref=' + branch
+  ];
 
-    if (local) {
-      return local;
+  for (const url of urls) {
+    let pack: Manifest;
+
+    try {
+      const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(5000), headers: { Accept: 'application/vnd.github.raw+json' } });
+
+      if (res.status === 404 && !isLibrary(key)) {
+        return baseline(key);
+      }
+      if (!res.ok) {
+        throw Error('HTTP ' + res.status);
+      }
+      pack = await res.json();
+    } catch (error) {
+      globalThis.logger?.warn('[miao] 清单请求失败', key, new URL(url).host, error);
+      continue;
     }
-  }
-  if (!res.ok) {
-    throw Error('无法获取素材清单');
-  }
-  const pack = await res.json();
+    if (!valid(key, pack)) {
+      throw Error('素材清单无效');
+    }
 
-  if (!valid(key, pack)) {
-    throw Error('素材清单无效');
+    return pack;
   }
 
-  return pack;
+  return undefined;
 }
 
 export function artwork(game: ArtGame, type: string, name: string, detail = '') {
@@ -398,18 +409,21 @@ async function install(key: Pack, mirrors: unknown, update: boolean, repair: boo
     }
   }
   const local = bundled(key);
-  const remote =
-    local && (!update || repair) && local.version >= previous.version
-      ? local
-      : await latest(key).catch(error => {
-          if (local && (!exists || local.version > previous.version || repair)) {
-            return local;
-          }
-          if (!exists && !isLibrary(key)) {
-            return baseline(key);
-          }
-          throw error;
-        });
+  let remote = local && (!update || repair) && local.version >= previous.version ? local : await latest(key);
+
+  if (!remote) {
+    const pinned = publishedPack(key);
+
+    if (local && (!exists || local.version > previous.version || repair)) {
+      remote = local;
+    } else if (pinned.version > previous.version || (!exists && pinned.version === previous.version)) {
+      remote = pinned;
+    } else if (repair && previous.version >= 2) {
+      remote = previous;
+    } else {
+      throw Error('GitHub Raw 和 API 清单均不可用');
+    }
+  }
   const pack = local && local.version > remote.version ? local : remote;
 
   if (local && local.version === remote.version && local.digest !== remote.digest) {
@@ -433,6 +447,8 @@ async function install(key: Pack, mirrors: unknown, update: boolean, repair: boo
   }
 
   await mkdir(root, { recursive: true });
+  let reason = '';
+
   for (const url of [...(local?.digest === pack.digest ? [''] : []), ...sources(mirrors)]) {
     const dir = await mkdtemp(join(root, '.install-'));
 
@@ -453,12 +469,71 @@ async function install(key: Pack, mirrors: unknown, update: boolean, repair: boo
 
       return label + (repair ? '已修复' : exists ? '已更新' : '已安装') + '至 v' + pack.version + '，共 ' + pack.count + ' 张';
     } catch (error) {
+      const detail = materialFailure(error);
+
+      if (!reason || !detail.startsWith('Git ')) {
+        reason = detail;
+      }
       globalThis.logger?.warn('[miao] 素材下载失败', key, url ? new URL(url).host : 'local', error);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
   }
-  throw new Error('所有下载源均失败');
+  throw new Error('所有下载源均失败', { cause: reason });
+}
+
+// 回复只显示已知错误，避免把本机路径或镜像地址发到群里。
+export function materialFailure(error: unknown): string {
+  const code = (error as NodeJS.ErrnoException)?.code;
+
+  if (code === 'ENOSPC') {
+    return '磁盘空间不足';
+  }
+  if (code === 'EACCES' || code === 'EPERM' || code === 'EROFS') {
+    return '素材目录不可写';
+  }
+  if (error instanceof Error) {
+    if (error.message === '所有下载源均失败' && typeof error.cause === 'string') {
+      return error.cause;
+    }
+    if (code === 'HttpError') {
+      return 'Git 下载请求被拒绝，请检查镜像与分支';
+    }
+    if (code === 'NotFoundError' || code === 'RemoteRefNotFoundError') {
+      return 'Git 素材分支不存在或尚未同步';
+    }
+    if (code && ['ENOTFOUND', 'ECONNRESET', 'EAI_AGAIN', 'ECONNREFUSED'].includes(code)) {
+      return 'Git 连接失败，请检查网络或镜像';
+    }
+    if (error.message.startsWith('图片损坏')) {
+      return '图片损坏';
+    }
+    if (
+      [
+        'GitHub Raw 和 API 清单均不可用',
+        '素材清单无效',
+        '数量不匹配',
+        '素材校验失败',
+        '素材版本不匹配',
+        '素材分区错误',
+        '索引引用不完整',
+        '素材索引无效',
+        '超过容量限制',
+        '素材格式或大小异常',
+        '远端版本较旧，拒绝回退',
+        '同版本素材校验值发生变化',
+        '离线包与远端同版本内容不一致',
+        '安装标记异常'
+      ].includes(error.message)
+    ) {
+      return error.message;
+    }
+    if (error.name === 'TimeoutError' || error.name === 'AbortError' || code === 'ETIMEDOUT') {
+      return 'Git 下载超时，请检查镜像';
+    }
+  }
+
+  return 'Git 下载或文件处理失败，请查看机器人日志';
 }
 
 const pending = new Map<Pack, Promise<string>>();
