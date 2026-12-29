@@ -19,6 +19,8 @@ const prepare = getArtworkLoader({ prepareMihoyoIcons: async rows => online.push
 for (const k of Object.keys(libraries)) assert.match(await checkMaterials(k), /完整/);
 for (const { game, type, name, detail } of demand().values()) assert.ok(artwork(game, type, name, detail), [game, type, name, detail].join('/'));
 const snapshot = JSON.parse(readFileSync(new URL('coverage.json', import.meta.url)));
+const relics = JSON.parse(readFileSync(new URL('../../src/assets/gs/relicSets.json', import.meta.url)));
+const setIds = new Map(Object.entries(relics).map(([id, row]) => [row[0], id]));
 let parts = 0;
 for (const game of ['gs', 'sr']) {
   const names = game === 'gs' ? GS_FACE : SR_FACE;
@@ -33,7 +35,14 @@ for (const game of ['gs', 'sr']) {
   for (const k of snapshot[game + 'Equip'].keys) {
     const [, type, setName, pos] = k.split('|');
     if (type !== 'part') continue;
-    const [card] = await profileArt([{ name: game === 'gs' ? '胡桃' : '希儿', artifacts: [{ setName, pos: Number(pos), name: '' }] }], game);
+    const id = setIds.get(setName);
+    const artifact =
+      game === 'gs'
+        ? { setName: '999999', name: '888888', pos: Number(pos), icon: 'https://enka.network/ui/UI_RelicIcon_' + id + '_' + [0, 4, 2, 5, 1, 3][pos] + '.png' }
+        : { setName, pos: Number(pos), name: '' };
+    const [card] = await profileArt([{ name: game === 'gs' ? '胡桃' : '希儿', artifacts: [artifact] }], game);
+    assert.equal(card.artifacts[0].setName, setName, k);
+    if (game === 'gs') assert.equal(card.artifacts[0].name, relics[id][pos], k);
     assert.ok(card.artifacts[0].icon?.startsWith('data:image/'), k);
     parts++;
   }

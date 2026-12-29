@@ -1,3 +1,4 @@
+import relicSets from '../../assets/gs/relicSets.json';
 import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { artwork } from './materials.js';
 import * as mhy from 'alemonjs-mhy';
@@ -27,6 +28,16 @@ export function labels() {
     return Object.fromEntries(Object.entries(table).filter(([, name]) => typeof name === 'string' && name.length < 80)) as Record<string, string>;
   });
 }
+// UI_RelicIcon 的尾号是游戏内部槽位，展示顺序以 Enka 的 equipType 转换出的 pos 为准。
+// 表按套装 ID 存放 [套装名, 花, 羽, 沙, 杯, 冠]，旧面板缓存同样保留了图标路径。
+function resolveRelic(a: NonNullable<ProfileAvatar['artifacts']>[number]) {
+  const match = /(?:^|\/)UI_RelicIcon_(\d+)_[1-5](?:\.png)?$/.exec(a.icon ?? '');
+  const id = match?.[1] ?? String(a.setId ?? '');
+  const row = (relicSets as Record<string, string[]>)[id];
+
+  return row?.[a.pos] ? { ...a, setName: row[0], name: row[a.pos] } : a;
+}
+
 export async function profileArt(rows: ProfileAvatar[], game: 'gs' | 'sr', gear = true) {
   const sr = game === 'sr';
   const prepare = getArtworkLoader(mhy);
@@ -34,7 +45,7 @@ export async function profileArt(rows: ProfileAvatar[], game: 'gs' | 'sr', gear 
     rows.map(a => (sr && /^(星|穹)·/.test(a.name) ? { ...a, avatar: a.icon } : a)),
     game
   );
-  const arts = gear ? rows.flatMap(a => a.artifacts ?? []) : [];
+  const arts = gear ? rows.flatMap(a => (sr ? (a.artifacts ?? []) : (a.artifacts ?? []).map(resolveRelic))) : [];
   const weapons = gear ? rows.flatMap(a => (a.weapon ? [a.weapon] : [])) : [];
   const numeric = (s: string) => /^\d+$/.test(String(s));
   const dict = !sr && (arts.some(a => numeric(a.setName)) || weapons.some(w => numeric(w.name))) ? await labels().catch(() => null) : null;

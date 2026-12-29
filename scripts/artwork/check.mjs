@@ -62,6 +62,16 @@ for (const [pack, x] of Object.entries(result))
     all.add(k);
   }
 const required = new Set(demand().keys());
+const relicSets = JSON.parse(readFileSync('src/assets/gs/relicSets.json'));
+const mappedParts = new Set();
+for (const [id, [name, ...slots]] of Object.entries(relicSets)) {
+  if (!/^\d+$/.test(id) || slots.length !== 5 || !name) errors.push('圣遗物编号表异常 ' + id);
+  slots.forEach((slot, index) => {
+    if (slot) mappedParts.add(artKey('gs', 'part', name, String(index + 1)));
+  });
+}
+for (const key of mappedParts) required.add(key);
+for (const key of all) if (key.startsWith('gs|part|') && !mappedParts.has(key)) errors.push('Enka 缺少套装映射 ' + key);
 for (const id of Object.values(assignments).flat()) required.add(artKey('zzz', 'face', '#' + id));
 for (const type of ['basic', 'dodge', 'assist', 'special', 'chain', 'core']) required.add(artKey('zzz', 'button', type));
 if (process.argv.includes('--live')) {
@@ -74,6 +84,11 @@ if (process.argv.includes('--live')) {
         const list = await catalog(game, type);
         for (const row of list) required.add(artKey(game, type, row.title));
       }
+    const response = await fetch('https://gi.yatta.moe/api/v2/chs/reliquary', { signal: AbortSignal.timeout(12000), redirect: 'error' });
+    if (!response.ok) throw Error('无法获取原神套装编号表');
+    const sets = (await response.json()).data.items;
+    if (!Object.keys(sets).length) throw Error('套装编号表为空');
+    for (const [id, set] of Object.entries(sets)) if (relicSets[id]?.[0] !== set.name) errors.push('Enka 套装编号待同步 ' + id + ' ' + set.name);
     const root = 'https://static.nanoka.cc/';
     const read = async path => (await fetch(root + path, { signal: AbortSignal.timeout(10000), redirect: 'error' })).json();
     const version = (await read('manifest.json')).zzz.latest;

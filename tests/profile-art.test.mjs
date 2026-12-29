@@ -97,3 +97,23 @@ test('面板与排行榜使用相同双暴字段', () => {
     );
   }
 });
+
+test('Enka 未收录的文本编号按图标套装 ID 和面板部位解析，保留缓存原值', async t => {
+  await isolated(t);
+  let loc = 0;
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (String(url).includes('loc.json')) loc++;
+    throw Error('offline');
+  });
+  const piece = { setName: '1337665995', name: '1337987084', pos: 1, icon: 'https://enka.network/ui/UI_RelicIcon_15017_4.png' };
+  const [data] = await profileArt([{ name: '钟离', artifacts: [piece, { ...piece, pos: 4, icon: 'https://enka.network/ui/UI_RelicIcon_15017_1.png' }] }], 'gs');
+  assert.equal(loc, 0);
+  assert.deepEqual(
+    data.artifacts.map(x => [x.setName, x.name]),
+    [
+      ['千岩牢固', '勋绩之花'],
+      ['千岩牢固', '盟誓金爵']
+    ]
+  );
+  assert.equal(piece.setName, '1337665995');
+});
