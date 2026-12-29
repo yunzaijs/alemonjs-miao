@@ -16,6 +16,7 @@ export declare function profileArt(rows: ProfileAvatar[], game: 'gs' | 'sr', gea
     fetter: number;
     sideIcon: string;
     weapon?: {
+        id?: number;
         stats?: import("./enka").ArtifactSubstat[];
         name: string;
         icon: string;
@@ -92,6 +93,7 @@ export declare function profileArt(rows: ProfileAvatar[], game: 'gs' | 'sr', gea
     fetter: number;
     sideIcon: string;
     weapon?: {
+        id?: number;
         stats?: import("./enka").ArtifactSubstat[];
         name: string;
         icon: string;

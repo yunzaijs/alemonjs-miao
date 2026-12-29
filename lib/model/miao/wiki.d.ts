@@ -27,7 +27,12 @@ export declare function enemy(id: number): Promise<{
 } | null>;
 export declare function article(channel: Channel, id: number, local?: boolean): Promise<string | null>;
 export declare function syncBooks(channel: 31 | 68): Promise<{
-    channel: 68 | 31;
+    channel: Channel;
+    ok: number;
+    total: number;
+}>;
+export declare function syncEntries(channel: Channel, read: (id: number, local: boolean) => Promise<unknown>): Promise<{
+    channel: Channel;
     ok: number;
     total: number;
 }>;

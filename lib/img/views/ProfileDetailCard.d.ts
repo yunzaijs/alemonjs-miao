@@ -5,10 +5,11 @@ export interface ProfileDetailData {
     uid: string;
     avatar: ProfileAvatar;
     scene?: string;
+    source?: string;
     snapshot?: string;
 }
 interface Props {
     data: ProfileDetailData;
 }
-export default function ProfileDetailCard({ data: { avatar: a, game, uid, snapshot, scene } }: Props): React.JSX.Element;
+export default function ProfileDetailCard({ data: { avatar: a, game, uid, snapshot, scene, source } }: Props): React.JSX.Element;
 export {};

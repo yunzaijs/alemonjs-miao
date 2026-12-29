@@ -1,3 +1,6 @@
+import { type Scope, type GroupBoard } from './groupBoard';
+export { rankRoom, type Standing } from './groupBoard';
+export type Board = GroupBoard<Mode>;
 export declare const modes: {
     readonly defense: readonly ["式舆", "得分优先，同分比较评级"];
     readonly assault: readonly ["危局", "星数优先，同星比较得分"];
@@ -25,45 +28,11 @@ type Data = {
     floor?: number;
     mvp?: number;
 };
-type Scope = {
-    Platform?: string;
-    BotId?: string;
-    GuildId?: string;
-    UserId?: string;
-    SpaceId?: string;
-    IsPrivate?: boolean;
-    Target?: {
-        BotId?: string;
-        scope?: string;
-        targetId?: string;
-    };
-};
-type Item = {
-    suffix: string;
-    values: number[];
-    detail: string;
-    label: string;
-    at: number;
-};
-export type Standing = Item & {
-    rank: number;
-    mine: boolean;
-};
-export type Board = {
-    mode: Mode;
-    start: number;
-    end: number;
-    rows: Standing[];
-    total: number;
-    mine?: Standing;
-};
 export type Reader = (id: string, mode: Mode) => Promise<Data | undefined>;
 export declare function points(d: Data): {
     values: number[];
     label: string;
     detail: string;
 } | undefined;
-export declare function rankRoom(e: Scope): string | undefined;
-export declare function resetZzzRank(e: Scope): Promise<number>;
 export declare function zzzBoard(e: Scope, mode: Mode, action: string, read: Reader): Promise<Board | string>;
-export {};
+export declare function resetZzzRank(e: Scope): Promise<number>;

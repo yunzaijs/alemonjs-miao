@@ -4,6 +4,7 @@ export declare function diskReport(panel: Panel): {
     rows: {
         slot: number;
         disk: {
+            setId?: number;
             rarity?: string;
             name: string;
             slot: string;

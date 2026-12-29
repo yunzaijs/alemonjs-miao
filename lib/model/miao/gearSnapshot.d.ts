@@ -11,6 +11,7 @@ export type Snapshot = Frame & {
     auto: boolean;
 };
 declare function equipment(a: ProfileAvatar, pos: number): {
+    id?: number;
     stats?: import("./enka").ArtifactSubstat[];
     name: string;
     icon: string;

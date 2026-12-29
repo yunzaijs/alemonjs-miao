@@ -66,3 +66,4 @@
 经验数表取自 [原神角色](https://github.com/DimbreathBot/AnimeGameData/blob/master/ExcelBinOutput/AvatarLevelExcelConfigData.json)、[原神武器](https://github.com/DimbreathBot/AnimeGameData/blob/master/ExcelBinOutput/WeaponLevelExcelConfigData.json)、[星铁角色](https://github.com/DimbreathBot/TurnBasedGameData/blob/main/ExcelOutput/ExpType.json)和[光锥](https://github.com/DimbreathBot/TurnBasedGameData/blob/main/ExcelOutput/EquipmentExpType.json)。[原神天赋用量核对](https://detourgaming.com/genshin-impact/talents/)。
 
 使用 `/喵喵天赋分布`、`/喵喵今日天赋分布` 或 `/喵喵明日天赋分布`，查看主动天赋等级、缺失项及当日秘境适用角色。等级按账号接口返回值统计，可能包含命座加成。
+通过 `/喵喵养成帮助` 查看参数例子。使用 `/原神202612剧诗阵容分析` 查看该月最高难度的元素、特邀、开幕与等级匹配。

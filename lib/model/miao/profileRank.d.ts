@@ -38,3 +38,8 @@ export declare function getRankList(guildId: string, type: string, charId: numbe
  * @param charId 传 null 时重置全部
  */
 export declare function resetRank(guildId: string, charId: number | null): Promise<number>;
+export declare function refreshBoard(guild: string, id: number, page: number, load: (uid: string) => Promise<ProfileAvatar | undefined>): Promise<{
+    pages: number;
+    count: number;
+    updated: number;
+}>;

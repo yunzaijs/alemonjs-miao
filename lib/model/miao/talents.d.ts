@@ -17,6 +17,8 @@ export declare function talentReport(roster: AvatarInfo[], details: Detail[], sc
     distribution: number[];
     items: {
         name: string;
+        weapon: string;
+        rank: number;
         icon: string;
         rarity: number;
         level: number;

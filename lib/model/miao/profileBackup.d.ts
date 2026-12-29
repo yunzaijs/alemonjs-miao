@@ -10,6 +10,45 @@ declare function summary(a: ProfileAvatar, game: Game): {
     name: string;
     rarity: number;
     stats: Record<string, string>;
+    gear: {
+        weapon: {
+            name: string;
+            level: number;
+            affix: number;
+            rarity: number;
+            promotion: number | undefined;
+            stats: {
+                key: string;
+                name: string;
+                value: string;
+            }[] | undefined;
+        } | undefined;
+        artifacts: {
+            pos: number;
+            setId: number | undefined;
+            name: string;
+            setName: string;
+            rarity: number;
+            level: number;
+            mainKey: string;
+            mainName: string;
+            mainValue: string;
+            subStats: {
+                key: string;
+                name: string;
+                value: string;
+            }[];
+        }[];
+        combat: Record<string, number> | undefined;
+        stats: {
+            base: string | undefined;
+            plus: string | undefined;
+            key: string;
+            name: string;
+            value: string;
+        }[] | undefined;
+        talent: import("./enka").TalentData | undefined;
+    };
 };
 type Summary = ReturnType<typeof summary>;
 export declare function compareProfiles(now: Summary[], base?: Summary[]): {
@@ -19,6 +58,45 @@ export declare function compareProfiles(now: Summary[], base?: Summary[]): {
     name: string;
     rarity: number;
     stats: Record<string, string>;
+    gear: {
+        weapon: {
+            name: string;
+            level: number;
+            affix: number;
+            rarity: number;
+            promotion: number | undefined;
+            stats: {
+                key: string;
+                name: string;
+                value: string;
+            }[] | undefined;
+        } | undefined;
+        artifacts: {
+            pos: number;
+            setId: number | undefined;
+            name: string;
+            setName: string;
+            rarity: number;
+            level: number;
+            mainKey: string;
+            mainName: string;
+            mainValue: string;
+            subStats: {
+                key: string;
+                name: string;
+                value: string;
+            }[];
+        }[];
+        combat: Record<string, number> | undefined;
+        stats: {
+            base: string | undefined;
+            plus: string | undefined;
+            key: string;
+            name: string;
+            value: string;
+        }[] | undefined;
+        talent: import("./enka").TalentData | undefined;
+    };
 }[];
 export declare const swap = "\nlocal old=redis.call('GET',KEYS[1]) or ''\nif old~=ARGV[1] then return 0 end\nif ARGV[2]=='' then return redis.call('DEL',KEYS[1]) end\nredis.call('SET',KEYS[1],ARGV[2],'EX',2592000)\nreturn 1";
 export declare function profileKey(scope: Scope, game: Game, uid: string, kind?: string): string;
@@ -66,6 +144,45 @@ export declare function backup(scope: Scope, game: Game, op: string, getUid: () 
         name: string;
         rarity: number;
         stats: Record<string, string>;
+        gear: {
+            weapon: {
+                name: string;
+                level: number;
+                affix: number;
+                rarity: number;
+                promotion: number | undefined;
+                stats: {
+                    key: string;
+                    name: string;
+                    value: string;
+                }[] | undefined;
+            } | undefined;
+            artifacts: {
+                pos: number;
+                setId: number | undefined;
+                name: string;
+                setName: string;
+                rarity: number;
+                level: number;
+                mainKey: string;
+                mainName: string;
+                mainValue: string;
+                subStats: {
+                    key: string;
+                    name: string;
+                    value: string;
+                }[];
+            }[];
+            combat: Record<string, number> | undefined;
+            stats: {
+                base: string | undefined;
+                plus: string | undefined;
+                key: string;
+                name: string;
+                value: string;
+            }[] | undefined;
+            talent: import("./enka").TalentData | undefined;
+        };
     }[];
     readonly missingUid?: undefined;
     confirmation?: undefined;

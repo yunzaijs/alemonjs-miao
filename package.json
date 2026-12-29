@@ -1,6 +1,6 @@
 {
   "name": "alemonjs-miao",
-  "version": "0.0.21",
+  "version": "0.0.22",
   "description": "mhy-miao",
   "author": "ningmengchongshui",
   "type": "module",
@@ -25,6 +25,7 @@
     "artwork:build": "node --import tsx scripts/artwork/sync.mjs",
     "test:rank": "yarn build && node --test tests/rank.integration.mjs",
     "panel:convert": "yarn build && node scripts/convert-panel.mjs",
+    "wiki:stories": "node scripts/sync-stories.mjs",
     "wiki:sync": "node scripts/sync-books.mjs",
     "app": "node index.js",
     "app:local": "node --import ./scripts/local-mhy.mjs index.js",
@@ -56,5 +57,5 @@
       "prettier --write"
     ]
   },
-  "gitHead": "7981263edf3cd134f38494733b049bacaeba108e"
+  "gitHead": "111e6e391bfbb88b2be2af3574fe97d9b04c2506"
 }

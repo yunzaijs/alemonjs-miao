@@ -10,6 +10,7 @@ export declare const miaoRouteRules: {
     readonly zzzGuide: RegExp;
     readonly poolHistory: RegExp;
     readonly zzzPools: RegExp;
+    readonly exploreRank: RegExp;
     readonly zzzRank: RegExp;
     readonly quiz: RegExp;
     readonly domains: RegExp;
@@ -80,6 +81,12 @@ export declare const miaoRouteRules: {
     readonly bh3Estimate: RegExp;
     readonly gsAbyssGuide: RegExp;
     readonly gsRoute: RegExp;
+    readonly gallery: RegExp;
+    readonly recipe: RegExp;
+    readonly trialPull: RegExp;
+    readonly mapManage: RegExp;
+    readonly growthGuide: RegExp;
+    readonly reload: RegExp;
     readonly genShenMap: RegExp;
 };
 export declare const planetRule: RegExp;

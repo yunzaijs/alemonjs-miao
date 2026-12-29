@@ -28,6 +28,7 @@ export declare function parseWeapon(token: string, actor: ProfileAvatar, custom?
     icon: string;
 } | {
     affix: number;
+    id?: number;
     stats?: import("./enka.js").ArtifactSubstat[];
     name: string;
     icon: string;

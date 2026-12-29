@@ -2,6 +2,9 @@ import type { ProfileData } from './enka';
 type Reader = (uid: string, source: string, signal: AbortSignal) => Promise<ProfileData | null>;
 export interface ProfilePolicy {
     view?: boolean;
+    refresh?: boolean;
+    onCooldown?: (seconds: number) => void;
+    localOnly?: boolean;
     owner?: string;
 }
 export declare function requestProfile(url: string, signal: AbortSignal): Promise<any>;

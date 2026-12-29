@@ -41,6 +41,7 @@ export interface ProfileAvatar {
     icon: string;
     sideIcon: string;
     weapon?: {
+        id?: number;
         stats?: ArtifactSubstat[];
         name: string;
         icon: string;

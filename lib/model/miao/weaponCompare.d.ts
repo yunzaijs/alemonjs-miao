@@ -20,6 +20,7 @@ export declare function compareWeapons(avatars: ProfileAvatar[], target: string,
         one: number;
         bonus: string;
         five?: number;
+        refinements?: number[];
         current: boolean;
     }[];
 };

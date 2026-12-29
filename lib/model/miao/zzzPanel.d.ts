@@ -19,6 +19,7 @@ type Stat = {
 export type Panel = AgentRow & {
     properties: Stat[];
     weapon: {
+        id?: number;
         name: string;
         level: string;
         star: string;
@@ -29,6 +30,7 @@ export type Panel = AgentRow & {
         level: string;
     }[];
     disks: {
+        setId?: number;
         rarity?: string;
         name: string;
         slot: string;

@@ -1,4 +1,5 @@
 import type { Alias } from './roleAlias.js';
+import { damage } from './damage.js';
 import type { ProfileAvatar } from './enka.js';
 type Game = 'gs' | 'sr';
 export declare function simulateGear(game: Game, avatars: ProfileAvatar[], target: string, changes: string, enemy?: number, custom?: Alias[]): string | {
@@ -26,6 +27,11 @@ export declare function simulateGear(game: Game, avatars: ProfileAvatar[], targe
     }[];
     score: number[];
 };
+export declare function coneRanks(actor: ProfileAvatar, current: import('./damage.js').DamageReport, evaluate: (a: ProfileAvatar) => ReturnType<typeof damage>): {
+    title: string;
+    index: number;
+    hits: number[];
+}[];
 export declare function calculateGear(game: Game, actor: ProfileAvatar, selected: Map<number, ProfileAvatar>, candidate?: ProfileAvatar['weapon'], enemy?: number): string | {
     game: Game;
     level: number;
