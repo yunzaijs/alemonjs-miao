@@ -765,6 +765,7 @@ body.folio {
     background: linear-gradient(135deg, #80adbe, #465c7c);
   }
   .tier[data-tier='b'] > strong,
+  .tier[data-tier='c'] > strong,
   .tier[data-tier='f'] > strong {
     background: #617771;
   }
@@ -1193,6 +1194,18 @@ body.folio {
       padding-top: 14px;
     }
   }
+  &.usage .identity > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  &.usage .identity h1 {
+    white-space: nowrap;
+  }
+  &.usage .identity .meta {
+    margin: 0 0 0 21px;
+    font-size: 19px;
+  }
   &.usage .tier > strong {
     flex: none;
   }
@@ -1259,5 +1272,18 @@ body.folio {
   }
   &.blueprint .diagram {
     border: 4px double #dbc496;
+  }
+}
+
+body.folio[data-game='bh3'] {
+  --paper: #ecf7ff;
+  --ink: #123b62;
+  --soft: #536a81;
+  --accent: #146da3;
+  --gold: #21a5e8;
+  --line: #cee4f1;
+  --radius: 5px;
+  .cover {
+    background: repeating-linear-gradient(115deg, transparent 0 68px, #ffffff0d 69px 71px), linear-gradient(130deg, #15528c, #309ed6);
   }
 }

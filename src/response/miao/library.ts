@@ -1,12 +1,32 @@
 import { createEvent, EventsEnum } from 'alemonjs';
 import { libraryReply } from './libraryReply';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { scopeKey, customAliases } from '@src/model/miao/roleAlias';
 import { libraryQuery } from '@src/model/miao/library';
+import FilterHelpCard, { filterExamples } from '@src/img/views/FilterHelpCard';
 import LibraryCard from '@src/img/views/LibraryCard';
 
-export default (e: EventsEnum) => {
+import { reportArt } from '@src/model/miao/report';
+export default async (e: EventsEnum) => {
   const event = createEvent({ event: e, selects: ['message.create', 'private.message.create', 'interaction.create', 'private.interaction.create'] });
-  const data = libraryQuery(e.MessageText ?? '');
+  const text = e.MessageText ?? '';
+
+  if (/角色筛选\s*(?:帮助|说明)$/.test(text)) {
+    const rail = text.includes('星铁');
+    const examples = filterExamples(rail);
+    const actions: [string, string][] = examples.slice(0, 3).map(x => [x.label, x.command]);
+
+    actions.push([rail ? '原神筛选' : '星铁筛选', rail ? '/原神角色筛选帮助' : '/星铁角色筛选帮助']);
+
+    return libraryReply(
+      event,
+      renderComponentIsHtmlToBuffer(FilterHelpCard, { rail, examples }),
+      actions,
+      examples.map(x => x.command + ' · ' + x.desc).join('\n')
+    );
+  }
+  const custom = /角色(?:对比|筛选)/.test(text) ? await customAliases(scopeKey(event.Platform, event.BotId ?? event.Target?.BotId ?? '')).catch(() => []) : [];
+  const data = libraryQuery(text, custom);
   const buttons: [string, string][] = [];
 
   if (data.page > 1) {
@@ -15,6 +35,9 @@ export default (e: EventsEnum) => {
   if (data.page < data.pages) {
     buttons.push(['下一页', data.base + ' 第' + (data.page + 1) + '页']);
   }
+  if (data.mode === '角色筛选') {
+    buttons.push(['筛选帮助', data.game === 'gs' ? '/原神角色筛选帮助' : '/星铁角色筛选帮助']);
+  }
   buttons.push(['喵喵帮助', '/喵喵帮助']);
   const fallback = data.total
     ? [
@@ -22,7 +45,11 @@ export default (e: EventsEnum) => {
         ...data.items.map(({ role, detail }) => [role.name, ...role.tags, data.compare ? role.stats.join(' / ') : '', detail].filter(Boolean).join(' · '))
       ].join('\n')
     : data.hint;
-  const image = renderComponentIsHtmlToBuffer(LibraryCard, { data }).catch(() => false);
+  const faces = await reportArt(
+    data.items.map(x => x.role),
+    data.game
+  );
+  const image = renderComponentIsHtmlToBuffer(LibraryCard, { data, faces: faces.map(x => x.faceImg) }).catch(() => false);
 
   return libraryReply(event, image, buttons, fallback);
 };

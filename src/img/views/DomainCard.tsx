@@ -1,9 +1,9 @@
 import React from 'react';
 import { Page, Section } from './CardKit';
 import type { domainList } from '@src/model/miao/domains';
-export default function DomainCard({ data: d }: { data: ReturnType<typeof domainList> }) {
+export default function DomainCard({ data: d, icons = {} }: { data: ReturnType<typeof domainList>; icons?: Record<string, string> }) {
   return (
-    <Page game='gs' kind='artifacts' title='圣遗物副本' tag='喵喵工坊' meta='每次模拟从两套圣遗物中等概率抽取一套'>
+    <Page game='gs' kind='simulator' title='圣遗物副本' tag='喵喵工坊' meta='每次模拟从两套圣遗物中等概率抽取一套'>
       <Section title='副本与掉落' extra={d.page + ' / ' + d.pages + ' 页'}>
         <div style={{ display: 'grid', gap: 13 }}>
           {d.items.map((x, i) => (
@@ -15,8 +15,25 @@ export default function DomainCard({ data: d }: { data: ReturnType<typeof domain
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 11 }}>
                 {x.sets.map(name => (
-                  <div key={name} style={{ background: '#fffaf3', padding: '8px 13px', fontSize: 21, borderRadius: 6 }}>
-                    ✦ {name}
+                  <div
+                    key={name}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                      background: '#fffaf3',
+                      padding: '5px 10px',
+                      minHeight: 56,
+                      fontSize: 21,
+                      borderRadius: 6
+                    }}
+                  >
+                    {icons[name] ? (
+                      <img src={icons[name]} width={46} height={46} style={{ objectFit: 'contain', background: '#ecdfc8', borderRadius: 8 }} alt='' />
+                    ) : (
+                      <span style={{ color: '#b08e55' }}>✦</span>
+                    )}
+                    {name}
                   </div>
                 ))}
               </div>

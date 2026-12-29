@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {growth} from '../lib/model/miao/growth.js';
+import {growthRequest} from '../lib/model/miao/growthRequest.js';
+import {equipmentPlan} from '../lib/model/miao/equipment.js';
+import {libraryQuery} from '../lib/model/miao/library.js';
+import {miaoRouteRules} from '../lib/constants/mihoyo.js';
+test('前置养成计算复用原角色预算，单算天赋和突破前后',()=>{
+const plan=text=>{const r=growthRequest('/养成计算 '+text);return growth('gs',r.name,r.args)};
+const full=plan('刻晴 等级90 天赋10/9/10');
+assert.deepEqual(full.to,[90,1,10,9,10]);
+assert.ok(full.gear.every(x=>x===0));
+assert.equal(full.money,growth('gs','刻晴','90 1 10 9 10').money);
+const talent=plan('胡桃 天赋 9 9 10');
+assert.equal(talent.exp,0);
+assert.ok(!talent.rows.some(x=>x.name==='霓裳花'));
+assert.equal(plan('行秋 等级50-80+').money-plan('行秋 等级50-80').money,120000);
+assert.equal(plan('行秋 等级50-80+').money-plan('行秋 等级50+-80+').money,60000);
+assert.match(plan('行秋 等级51+'),/临界/);
+assert.equal(typeof growthRequest('/养成计算 刻晴 天赋 9 10'),'string');
+assert.ok(!miaoRouteRules.growthPrefix.test('/原神胡桃养成'));
+});
+test('武器等级 + 的边界与武器路由',()=>{
+const w=growthRequest('/养成计算 雾切 50-80+');
+assert.equal(w.kind,'weapon');
+const levels=miaoRouteRules.equipmentGrowth.exec(w.text).groups.levels;
+const d={game:'gs',tags:['五星'],info:{stages:[50,60,70,80].map(level=>({level,materials:['甲','乙','丙'].map(name=>({name,num:1}))}))}};
+assert.deepEqual(equipmentPlan(d,levels).caps,[50,60,70,80]);
+assert.deepEqual(equipmentPlan(d,'50+到80').caps,[60,70]);
+assert.deepEqual(equipmentPlan(d,'80到80+').caps,[80]);
+assert.equal(typeof equipmentPlan(d,'80+到80'),'string');
+assert.equal(typeof equipmentPlan(d,'80到90+'),'string');
+});
+test('图鉴主词条按部位最高权重筛选并保留并列项',()=>{
+const query=x=>libraryQuery('/原神角色筛选 '+x).items;
+assert.equal(query('生命沙 火伤杯 双暴头')[0].role.name,'胡桃');
+for(const t of ['充能沙 攻击杯 暴击头','充能沙漏 雷杯 爆伤冠'])assert.ok(query(t).some(x=>x.role.name==='雷电将军'));
+assert.equal(query('胡桃 充能沙').length,0);
+assert.equal(query('胡桃 生命沙 攻击沙').length,1);
+assert.equal(query('芭芭拉 治疗冠').length,1);
+assert.equal(libraryQuery('/星铁角色筛选 生命沙').total,0);
+});

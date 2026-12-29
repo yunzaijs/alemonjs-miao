@@ -7,6 +7,7 @@ export interface ArtifactListData {
   game: string;
   uid: string;
   avatars: ProfileAvatar[];
+  snapshot?: string;
 }
 
 interface Props {
@@ -28,7 +29,7 @@ export default function ArtifactListCard({ data }: Props) {
   return (
     <Page
       game={game}
-      tag='装备评分'
+      tag={data.snapshot ?? '装备评分'}
       title={sr ? '遗器总览' : '圣遗物总览'}
       uid={uid}
       kind='artifacts'

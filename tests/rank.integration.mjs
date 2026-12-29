@@ -6,6 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { existsSync } from 'node:fs';
 import Redis from 'ioredis';
+import { zzzBoard, resetZzzRank } from '../lib/model/miao/zzzRank.js';
 import { editRank, getRankList, resetRank, setRankConfig } from '../lib/model/miao/profileRank.js';
 test('真实 Redis 群榜提交、切换 UID、关闭和撤回', async t => {
   const dir = await mkdtemp('/tmp/miao-rank-');
@@ -38,6 +39,54 @@ test('真实 Redis 群榜提交、切换 UID、关闭和撤回', async t => {
 
   const redis = clients[0];
   globalThis.ioRedis = redis;
+  await t.test('绝区零群榜隔离、并发提交、重置及撤回', async () => {
+    const actor = { Platform: 'qq', BotId: 'bot', GuildId: 'zzz-room', UserId: 'one' };
+    const different = { ...actor, UserId: 'two' };
+    const now = Math.floor(Date.now() / 1000);
+    const payload = { mode: 'assault', uid: '123456789', start: now - 100, end: now + 60, stars: 8, score: 1000 };
+    const read = (u = actor) => zzzBoard(u, 'assault', '排名', () => assert.fail('查榜不可读账号'));
+    const submit = (u, d) => zzzBoard(u, 'assault', '提交排名', async () => ({ ...payload, ...d }));
+    const leave = () => zzzBoard(actor, 'assault', '退出排名', () => assert.fail('撤回不应读账号'));
+    assert.equal((await submit(actor)).mine.rank, 1);
+    assert.equal((await submit(actor, { score: 500 })).total, 1);
+    assert.match(await submit(different), /其他用户/);
+    assert.equal((await submit(actor, { uid: '123456780' })).total, 1);
+    const two = await submit(different, { score: 2000, stars: 7 });
+    assert.equal(two.mine.rank, 2);
+    assert.equal((await submit(different)).mine.rank, 1);
+    assert.equal((await read()).rows[1].rank, 1);
+    for (const key of ['Platform', 'BotId', 'GuildId']) assert.equal((await read({ ...actor, [key]: 'other' })).total, 0);
+    assert.equal((await zzzBoard(actor, 'hard', '排名')).total, 0);
+    assert.match(await submit(actor, { end: now + 80 }), /赛期/);
+    assert.match(await submit(actor, { start: now - 80 }), /赛期/);
+    assert.match(await submit(actor, { end: now - 1 }), /结束/);
+    const [key] = await redis.keys('data:alemonjs-miao:zzz:*:assault');
+    assert.ok((await redis.ttl(key)) > 0);
+    assert.doesNotMatch(JSON.stringify(await redis.hgetall(key)), /12345678|one|two|cookie/i);
+    const pending = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const saving = zzzBoard(actor, 'assault', '提交排名', () => {
+      started.resolve();
+      return pending.promise;
+    });
+    await started.promise;
+    assert.match(await leave(), /已撤回/);
+    pending.resolve(payload);
+    assert.match(await saving, /取消/);
+    assert.equal((await read()).total, 1);
+    await setRankConfig(actor.GuildId, { status: 1 });
+    assert.match(await read(), /关闭/);
+    assert.match(await zzzBoard(different, 'assault', '退出排名'), /撤回/);
+    await setRankConfig(actor.GuildId, { status: 0 });
+    const race = await Promise.all([submit(actor), submit(different)]);
+    assert.equal(race.filter(x => typeof x === 'string').length, 1);
+    assert.equal(await resetZzzRank(actor), 1);
+    assert.equal((await read()).total, 0);
+    await submit(actor);
+    await redis.pexpire(key, 5);
+    await wait(25);
+    assert.equal((await submit(different, { end: now + 80 })).total, 1);
+  });
   const id = 10000046,
     group = 'room';
   const submission = uid => ({

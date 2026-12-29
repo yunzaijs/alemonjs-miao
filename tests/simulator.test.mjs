@@ -61,7 +61,10 @@ test('双暴分只使用副词条显示值', () => {
 
 test('副本对应两套掉落，副本别名不改变指定套装的旧指令', async () => {
   const { domains, findDomain, domainList } = await import('../lib/model/miao/domains.js');
-  assert.equal(domains.length, 18);
+  assert.equal(domains.length, 24);
+  assert.deepEqual(findDomain('遥天', true).sets, ['遥天奉翠华引', '肇史之遗']);
+  assert.equal(findDomain('遥天'), undefined);
+  assert.equal(domainList('第99页').page,4);
   const aliases = new Set();
   for (const d of domains) {
     assert.equal(new Set(d.sets).size, 2);
@@ -77,7 +80,7 @@ test('副本对应两套掉落，副本别名不改变指定套装的旧指令',
   assert.equal(findDomain('绝缘之旗印'), undefined);
   assert.equal(findDomain('无效副本', true), undefined);
   assert.deepEqual(
-    [1, 2, 3].flatMap(i => domainList('第' + i + '页').items),
+    [1, 2, 3, 4].flatMap(i => domainList('第' + i + '页').items),
     domains
   );
 });

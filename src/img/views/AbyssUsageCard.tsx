@@ -22,10 +22,11 @@ const RANK_LABELS: Record<string, string> = {
   s: 'S',
   a: 'A',
   b: 'B',
+  c: 'C',
   f: 'F'
 };
 
-const RANK_ORDER = ['s1', 's', 'a', 'b', 'f', 'other'];
+const RANK_ORDER = ['s1', 's', 'a', 'b', 'c', 'f', 'other'];
 
 export default function AbyssUsageCard({ data }: { data: AbyssUsageCardData }) {
   const groups = new Map<string, AbyssUsageItem[]>();
@@ -68,7 +69,7 @@ export default function AbyssUsageCard({ data }: { data: AbyssUsageCardData }) {
                 <div key={c.name}>
                   <Face name={c.name} star={c.rarity} src={c.faceImg} square />
                   <small>{c.name}</small>
-                  <b>{c.useRate.toFixed(1)}%</b>
+                  <b>{c.useRate > 0 && c.useRate < 0.05 ? '<0.1' : c.useRate.toFixed(1)}%</b>
                 </div>
               ))}
             </div>

@@ -39,8 +39,10 @@ test('具体指令先于通用角色与卡池规则', () => {
   expect('/胡桃圣遗物', 'profileDetail');
   expect('/希儿遗器', 'profileDetail');
   expect('/喵喵老婆', 'avatarWife');
-  for (const command of ['/喵喵上传胡桃面板图', '/喵喵删除胡桃面板图1', '/喵喵更新', '/喵喵api', '/胡桃攻略', '/喵喵老婆设置胡桃'])
+  for (const command of ['/喵喵上传胡桃面板图', '/喵喵删除胡桃面板图1', '/喵喵更新', '/喵喵api', '/胡桃攻略8', '/喵喵老婆设置胡桃'])
     assert(!routes.some(r => r.regular.test(command)), command);
+  expect('/胡桃攻略','gsRoleGuide');
+  expect('/原神更新心海攻略4 第2页','gsRoleGuide');
   expect('/胡桃天赋', 'charWiki');
   expect('/喵喵抽卡统计', 'gachaStat');
   expect('/喵喵角色池统计', 'gachaStat');
@@ -189,7 +191,9 @@ test('帮助和版本卡片中的指令都能唯一匹配路由', async () => {
 });
 
 test('分类手册覆盖完整帮助，实际示例和快捷按钮均可用', async () => {
-  const { guideContent } = await import('../lib/img/views/MiaoHelp.js');
+  const { default: Help, guideContent } = await import('../lib/img/views/MiaoHelp.js');
+  const panel = renderToStaticMarkup(createElement(Help, { topic: '面板' }));
+  assert.match(panel, /white-space:nowrap">\/星铁面板变化<\/span>/);
   const { planetGuide } = await import('../lib/img/views/PlanetReport.js');
   const categories = ['面板', '资料', '社区', '管理'];
   const full = guideContent('完整').groups;
@@ -205,14 +209,42 @@ test('分类手册覆盖完整帮助，实际示例和快捷按钮均可用', as
     route('/喵喵' + key + '帮助');
     const page = guideContent(key);
     assert.ok(page.groups.length > 0);
+    if (key === '面板') {
+      assert.match(page.meta, /米游社帮助/);
+      assert.ok(page.buttons.flat().some(([, cmd]) => cmd === '/米游社帮助'));
+    }
     for (const g of page.groups) for (const item of g.list) if (item.title.startsWith('/')) route(item.title);
     for (const row of page.buttons) {
       assert.ok(row.length >= 1 && row.length <= 5);
       for (const [, cmd] of row) {
         assert.doesNotMatch(cmd, /排名重置|提交排名|强化圣遗物|成就标记|安装素材/);
-        if (cmd !== '/米哈游帮助') route(cmd);
+        if (cmd === '/米哈游帮助' || cmd === '/米游社帮助') {
+          assert.equal(router.current[0].children.some(r => r.regular.test(cmd)), false, cmd);
+        } else route(cmd);
       }
     }
   }
   for (const group of planetGuide) for (const [cmd] of group.items) route(cmd);
+});
+
+test('角色对比、猜角色和副本卡按原顺序显示图片，缺图保留对应文字', async () => {
+  const { default: Library } = await import('../lib/img/views/LibraryCard.js');
+  const { default: Quiz } = await import('../lib/img/views/QuizCard.js');
+  const { default: Domain } = await import('../lib/img/views/DomainCard.js');
+  const { libraryQuery } = await import('../lib/model/miao/library.js');
+  const { domainList } = await import('../lib/model/miao/domains.js');
+  const faces = ['first.webp',undefined,'third.webp'];
+  const compare = libraryQuery('/星铁角色对比 希儿 景元');
+  const render = (component, props) => renderToStaticMarkup(createElement(component, props));
+  const html = render(Library, { data: compare, faces });
+  assert.match(html, /<img src="first.webp"[^>]*>.*希儿.*景元/s);
+  assert.doesNotMatch(html,/third.webp/);
+  const quiz = render(Quiz, { data:{ game:'gs', status:'出题', mode:'猜角色', clue:'天赋', seconds:180, options:['胡桃','香菱','甘雨','刻晴'] },faces });
+  assert.match(quiz, /<img src="first.webp"[^>]*>.*胡桃.*香菱.*<img src="third.webp"[^>]*>.*甘雨.*刻晴/s);
+  const data = domainList('第4页');
+  const icons = { '肇史之遗': 'set.webp' };
+  const domain = render(Domain,{ data, icons });
+  assert.match(domain,/遥天奉翠华引.*<img src="set.webp"[^>]*>.*肇史之遗/s);
+  assert.doesNotMatch(domain,/仲夏庭园/);
+  assert.match(render(Domain,{data}),/影蚀的遗伤.*遥天奉翠华引.*肇史之遗/s);
 });

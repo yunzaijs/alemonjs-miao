@@ -8,7 +8,7 @@ import { loadSrCharacter, srElementIcon, srPathIcon } from './srData.js';
 const roster = Object.values(GS_CHARACTERS);
 
 type Icon = { name: string; icon?: string };
-type Prepare = (items: Icon[], kind?: 'gs' | 'sr' | 'material' | 'srMaterial') => Promise<void>;
+type Prepare = (items: Icon[], kind?: 'gs' | 'sr' | 'material' | 'railMaterial') => Promise<void>;
 
 export function guideRequest(text: string) {
   const groups =
@@ -29,7 +29,9 @@ export function guideRequest(text: string) {
   const section = groups.section ?? '图鉴';
   let tab = section;
 
-  if (/命座|命之座|星魂/.test(section)) {
+  if (/配装统计|武器使用率|圣遗物使用率/.test(section)) {
+    tab = '配装统计';
+  } else if (/命座|命之座|星魂/.test(section)) {
     tab = game === 'sr' ? '星魂' : '命座';
   } else if (/天赋|技能|行迹/.test(section)) {
     tab = game === 'sr' ? '行迹' : '天赋';
@@ -42,7 +44,11 @@ export function guideRequest(text: string) {
   const tabs = game === 'sr' ? ['图鉴', '行迹', '星魂', '素材'] : ['图鉴', '资料', '天赋', '命座', '素材'];
   const buttons: [string, string][] = tabs.filter(t => t !== tab).map(t => [t, prefix + name + t]);
 
-  buttons.push(['资料帮助', '/喵喵资料帮助']);
+  if (game === 'gs' && tab === '图鉴') {
+    buttons.push(['配装统计', prefix + name + '配装统计']);
+  } else if (tab !== '配装统计') {
+    buttons.push(['资料帮助', '/喵喵资料帮助']);
+  }
 
   return { game, name, tab, buttons, gs: game === 'gs' ? gs : undefined } as const;
 }
@@ -79,7 +85,7 @@ export async function characterGuide(
     const missing = materials.filter(item => !item.icon);
 
     if (missing.length) {
-      tasks.push(prepare(missing, game === 'gs' ? 'material' : 'srMaterial'));
+      tasks.push(prepare(missing, game === 'gs' ? 'material' : 'railMaterial'));
     }
     if (lookup) {
       const talent = ['天赋', '行迹', '图鉴'].includes(tab) ? (gsData ? [...gsData.talents, ...gsData.passives] : (srData?.skills ?? [])) : [];

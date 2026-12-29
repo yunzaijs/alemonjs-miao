@@ -1,3 +1,4 @@
+import { srTableName } from './srNames';
 /**
  * 星穹铁道角色数据加载 — 可选图标由素材包提供
  */
@@ -69,17 +70,11 @@ const BASE_ATTR_NAMES: Record<string, string> = {
 
 // ─── 主加载函数 ──────────────────────────────────────
 
+export function rawSrCharacter(name: string) {
+  return SR_CHARACTER_DATA[name] ?? SR_CHARACTER_DATA[srTableName(name).replace(/Pro$/, '')];
+}
 export function loadSrCharacter(name: string): SrCharacterData | null {
-  const aliases: Record<string, string> = {
-    三月七: '三月七 (冰)',
-    三月七·巡猎: '三月七 (虚数)',
-    开拓者·毁灭: '开拓者 (物理)',
-    开拓者·存护: '开拓者 (火)',
-    开拓者·同谐: '开拓者 (同谐)',
-    开拓者·记忆: '开拓者 (记忆)'
-  };
-  const key = name.replace(/^(星|穹)·/, '开拓者·');
-  const raw = SR_CHARACTER_DATA[name] ?? SR_CHARACTER_DATA[aliases[key] ?? name.replace(/Pro$/, '')];
+  const raw = rawSrCharacter(name);
 
   if (!raw) {
     return null;

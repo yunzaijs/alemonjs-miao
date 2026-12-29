@@ -5,7 +5,7 @@ import { backup } from '@src/model/miao/profileBackup';
 import { reportArt } from '@src/model/miao/report';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import BackupCard from '@src/img/views/BackupCard';
-import { sendRows } from './libraryReply';
+import { missingUidReply, sendRows } from './libraryReply';
 export default async (e: EventsEnum) => {
   const event = createEvent({ event: e, selects: ['message.create', 'private.message.create', 'interaction.create', 'private.interaction.create'] });
 
@@ -28,10 +28,17 @@ export default async (e: EventsEnum) => {
       ['面板帮助', '/喵喵面板帮助']
     ]
   ];
+
+  if (game === 'gs') {
+    menu.push([['装备快照', '/原神装备快照']]);
+  }
   const d = await backup(event, game, op, () => getUserMainUid(event.UserId, game), Number(page ?? 1)).catch(() => '备份或展示柜暂不可用，请稍后重试。');
 
   if (typeof d === 'string') {
     return sendRows(event, false, menu, d);
+  }
+  if ('missingUid' in d) {
+    return missingUidReply(event, game, 'backup');
   }
   if ('confirmation' in d) {
     return sendRows(

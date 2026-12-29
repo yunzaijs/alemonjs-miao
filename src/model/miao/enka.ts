@@ -3,6 +3,7 @@
  * 原神: https://enka.network/api/uid/{uid}
  * 星铁: https://api.mihomo.me/sr_info/{uid}
  */
+import weapons from '@src/assets/gs/weapons.json';
 import { tables } from './damageTables';
 import { getCharacterFace } from '@src/assets/character/index.js';
 import { FIGHT_PROP_MAP, getCharacterMeta } from './characters';
@@ -60,18 +61,22 @@ export interface ProfileAvatar {
   icon: string;
   sideIcon: string;
   weapon?: {
+    stats?: ArtifactSubstat[];
     name: string;
     icon: string;
     level: number;
     rarity: number;
     affix: number;
+    promotion?: number;
   };
   talent?: TalentData;
   stats?: StatEntry[];
   combat?: Record<string, number>;
   passiveLevel?: number;
+  tortureTrace?: boolean;
   quantumTrace?: boolean;
   promoted?: boolean;
+  ascension?: number;
   artifacts?: ArtifactData[];
 }
 
@@ -86,6 +91,7 @@ export interface ProfileData {
 
 // ─── Enka 原神 ──────────────────────────────────────
 
+const weaponNames = new Map(weapons.map(w => [w.id, w.name]));
 const ENKA_GS_URL = 'https://enka.network/api/uid';
 const ENKA_GS_MIRROR = 'http://profile.microgg.cn/api/uid';
 
@@ -99,7 +105,7 @@ const EQUIP_TYPE_POS: Record<string, number> = {
 };
 
 /** Enka 属性 ID → 可读文本 */
-const ARTIFACT_PROP_NAME: Record<string, string> = {
+export const ARTIFACT_PROP_NAME: Record<string, string> = {
   FIGHT_PROP_HP: '生命值',
   FIGHT_PROP_HP_PERCENT: '生命值',
   FIGHT_PROP_ATTACK: '攻击力',
@@ -129,7 +135,7 @@ function fmtArtifactValue(propId: string, value: number): string {
 }
 
 /** 从 fightPropMap 提取属性面板 */
-function extractStats(fightProps: Record<string, number>): StatEntry[] {
+export function extractStats(fightProps: Record<string, number>): StatEntry[] {
   const stats: StatEntry[] = [];
   const entries: [string, string][] = [
     ['2000', '1'],
@@ -270,7 +276,14 @@ export async function fetchEnkaGS(uid: string): Promise<ProfileData | null> {
             const affixLevel = Object.values(affixMap)[0] as number | undefined;
 
             weapon = {
-              name: Number(equip.itemId) === 13501 ? '护摩之杖' : Number(equip.itemId) === 13401 ? '匣里灭辰' : String(equip.flat.nameTextMapHash ?? ''),
+              stats: Array.isArray(equip.flat.weaponStats)
+                ? equip.flat.weaponStats.map((stat: { appendPropId: string; statValue: number }) => ({
+                    key: stat.appendPropId,
+                    name: ARTIFACT_PROP_NAME[stat.appendPropId] ?? stat.appendPropId,
+                    value: fmtArtifactValue(stat.appendPropId, stat.statValue)
+                  }))
+                : undefined,
+              name: weaponNames.get(Number(equip.itemId)) ?? String(equip.flat.nameTextMapHash ?? ''),
               icon: `https://enka.network/ui/${equip.flat.icon}.png`,
               level: equip.weapon?.level ?? 1,
               rarity: equip.flat.rankLevel ?? 4,
@@ -311,6 +324,7 @@ export async function fetchEnkaGS(uid: string): Promise<ProfileData | null> {
 
       avatars.push({
         id: avatarId,
+        ascension: /^\d+$/.test(String(av.propMap?.['1002']?.val)) ? Number(av.propMap['1002'].val) : undefined,
         promoted: level > 70 || Number(av.propMap?.['1002']?.val) >= 4,
         name: meta.name,
         abbr: meta.abbr,
@@ -387,6 +401,7 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
           icon: ch.light_cone.icon ?? '',
           level: ch.light_cone.level ?? 1,
           rarity: ch.light_cone.rarity ?? 4,
+          promotion: ch.light_cone.promotion,
           affix: ch.light_cone.rank ?? 1
         };
       }
@@ -411,6 +426,11 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
       if (Number.isFinite(baseSpeed)) {
         combat.spdBase = baseSpeed;
       }
+      for (const attr of ch.attributes ?? []) {
+        if (['hp', 'atk', 'def'].includes(attr.field) && Number.isFinite(attr.value)) {
+          combat[attr.field + 'Base'] = attr.value;
+        }
+      }
       const fields = new Map<string, { name: string; percent: boolean }>();
 
       for (const attr of [...(ch.attributes ?? []), ...(ch.additions ?? [])]) {
@@ -420,7 +440,13 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
           continue;
         }
         combat[key] = (combat[key] ?? 0) + attr.value;
-        fields.set(key, { name: SR_STAT_MAP[key] ?? attr.name ?? key, percent: !!attr.percent || String(attr.display).endsWith('%') });
+        fields.set(key, {
+          name: SR_STAT_MAP[key] ?? attr.name ?? key,
+          percent:
+            !!attr.percent ||
+            String(attr.display).endsWith('%') ||
+            /^(?:crit_rate|crit_dmg|effect_hit|effect_res|break_dmg|heal_rate|sp_rate|[a-z]+_dmg)$/.test(key)
+        });
       }
       for (const [key, { name, percent }] of fields) {
         const value = combat[key];
@@ -446,7 +472,7 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
           }
 
           artifacts.push({
-            pos: (relic.type ?? 1) as number,
+            pos: Number(relic.type ?? 1),
             name: relic.name ?? '',
             setName: relic.set_name ?? '',
             icon: relic.icon ?? '',
@@ -465,6 +491,11 @@ export async function fetchMihomoSR(uid: string): Promise<ProfileData | null> {
       avatars.push({
         id: Number(ch.id),
         passiveLevel: ch.skills?.find((x: { type: string }) => x.type === 'Talent')?.level ?? ch.skills?.[3]?.level,
+        tortureTrace:
+          Number(ch.id) === 1005 &&
+          ch.skill_trees?.some(
+            (x: { id?: string | number; name?: string; level: number }) => (x.id === undefined || x.id === null ? x.name === '折磨' : String(x.id) === '1005101') && x.level > 0
+          ),
         quantumTrace: ch.skill_trees?.some((x: { name: string; level: number }) => x.name === '割裂' && x.level > 0),
         name: chName,
         abbr: chName,

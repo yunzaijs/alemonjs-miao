@@ -1,12 +1,14 @@
+import { publicFilter, publicTraits } from './libraryFilter.js';
 import { GS_CHARACTER_DATA } from '@src/assets/gs/character/index.js';
 import { SR_CHARACTER_DATA } from '@src/assets/sr/character/index.js';
 import { ELEM_CN, WEAPON_CN, loadGsCharacter } from './gsData.js';
 import { loadSrCharacter } from './srData.js';
-import { GS_CHARACTERS } from './characters.js';
+import { findAliases, type Alias } from './roleAlias.js';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 
 type Game = 'gs' | 'sr';
 type Entry = {
+  features?: ReturnType<typeof publicTraits>;
   name: string;
   tags: string[];
   star: number;
@@ -35,8 +37,9 @@ function row(game: Game, name: string): Entry | null {
     return {
       name,
       star: c.star,
+      features: publicTraits(c),
       tags: [ELEM_CN[c.elem] || c.elem, WEAPON_CN[c.weapon] || c.weapon, c.allegiance],
-      birth: c.birthday,
+      birth: validBirthday(c.birthday),
       skills: c.talents.map(x => x.name),
       constellations: c.constellations.map(x => x.name),
       cv: [c.cncv, c.jpcv],
@@ -74,27 +77,44 @@ const normalize = (v: string) => v
     .toLowerCase()
     .replace(/[「」·•\s]/g, '');
 
+export function validBirthday(raw: string) {
+  const date = /^(\d{1,2})-(\d{1,2})$/.exec(raw);
+
+  if (!date) {
+    return '';
+  }
+  const month = Number(date[1]),
+    day = Number(date[2]);
+
+  return month >= 1 && month <= 12 && day >= 1 && day <= [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] ? month + '-' + day : '';
+}
+export function actors(raw: string) {
+  return (raw || '')
+    .split(/[&＆、／/，,]/)
+    .map(s => s.trim())
+    .filter(s => s && !/^[-—\s]+$|^(?:未知|暂无|无|待定|未公开)$/.test(s));
+}
+export const actorKey = normalize;
 function match(c: Entry, mode: string, term: string) {
   const needle = normalize(term);
   const has = (v: string) => normalize(v).includes(needle);
 
   switch (mode) {
-    case '角色筛选':
-      return term
-        .split(/\s+/)
-        .every(w => [...c.tags, c.star + '星', c.name].some(v => v && normalize(v) === normalize(w.replace('五星', '5星').replace('四星', '4星').replace(/属性$/, '')))
-        )
-        ? c.materials.slice(0, 3).join(' · ') || '暂无材料'
-        : null;
     case '材料反查':
       return c.materials.filter(has).join(' · ') || null;
-    case '声优查询':
-      return c.cv.some(has) ? c.cv.map((v, i) => (i ? '日配 ' : '中配 ') + (v || '—')).join(' · ') : null;
+    case '声优查询': {
+      const exact = /^(中配|日配) +(.+)$/.exec(term);
+      const found = exact
+        ? actors(c.cv[exact[1] === '中配' ? 0 : 1]).some(v => actorKey(v) === actorKey(exact[2]))
+        : c.cv.some(v => actors(v).length && has(v));
+
+      return found ? c.cv.map((v, i) => (i ? '日配 ' : '中配 ') + (v || '—')).join(' · ') : null;
+    }
     case '生日查询': {
       const date = term.match(/^(\d{1,2})(?:月|[./-])?(\d{1,2})?日?$/);
       const [m, d] = c.birth.split('-').map(Number);
 
-      return date && m === Number(date[1]) && (!date[2] || d === Number(date[2])) ? m + '月' + d + '日' : null;
+      return c.birth && date && m === Number(date[1]) && (!date[2] || d === Number(date[2])) ? m + '月' + d + '日' : null;
     }
     case '文本检索': {
       const line = c.lines.find(v => v?.toLowerCase().includes(term.toLowerCase()));
@@ -110,7 +130,7 @@ function match(c: Entry, mode: string, term: string) {
       return null;
   }
 }
-export function libraryQuery(text: string) {
+export function libraryQuery(text: string, custom: Alias[] = []) {
   const [, a, b, mode, raw = ''] = miaoRouteRules.library.exec(text) ?? [];
 
   if (!mode) {
@@ -128,12 +148,42 @@ export function libraryQuery(text: string) {
   let hint = game === 'sr' && mode === '生日查询' ? '当前星铁角色库没有生日字段，请使用 /原神生日查询 7月' : '未找到匹配项，请检查名称或改用较短的关键词。';
   const entries: { role: Entry; detail: string }[] = [];
 
-  if (compare) {
+  if (mode === '角色筛选') {
+    const filter = publicFilter(all, term, word => findAliases(word, game, custom)[0]?.name);
+
+    if (term === '帮助') {
+      hint =
+        (game === 'gs'
+          ? '示例 /原神角色筛选 璃月 火 水 五星。可选地区、性别、元素、武器、星级、突破暴伤、夜魂、护盾、生命沙、火伤杯、双暴头等。能力标签依据技能文字推断。'
+          : '示例 /星铁角色筛选 量子 巡猎 五星。可选属性、命途、星级。') + ' 同类取任一，不同类别同时满足。';
+    } else if (filter.error) {
+      hint = filter.error;
+    } else {
+      for (const role of all) {
+        if (!filter.matches(role)) {
+          continue;
+        }
+        const f = role.features;
+
+        entries.push({
+          role,
+          detail:
+            f && /沙|杯|头|冠|帽/.test(term)
+              ? '主词条参考 · ' + f.mains.map(slot => slot.join('/') || '—').join(' · ')
+              : f
+                ? [f.region, f.gender, f.ascension, ...f.capabilities].filter(Boolean).join(' · ')
+                : role.materials.slice(0, 3).join(' · ') || '暂无材料'
+        });
+      }
+      entries.sort((a, b) => filter.compare(a.role, b.role));
+    }
+  } else if (compare) {
     const names = term.split(/\s*(?:对比|vs|[,，/])\s*|\s+/i).filter(Boolean);
 
     for (const name of names) {
       const exact = all.find(x => normalize(x.name) === normalize(name));
-      const role = exact ?? (game === 'gs' ? all.find(x => x.name === Object.values(GS_CHARACTERS).find(t => t.abbr === name)?.name) : undefined);
+      const other = findAliases(name, game, custom)[0]?.name;
+      const role = exact ?? all.find(x => x.name === other);
 
       if (role) {
         entries.push({ role, detail: role.materials.join(' · ') });
@@ -143,7 +193,7 @@ export function libraryQuery(text: string) {
       entries.length = 0;
       hint = '请输入两名不同的角色，例 ' + (game === 'gs' ? '/原神角色对比 胡桃 行秋' : '/星铁角色对比 希儿 景元');
     }
-  } else if (!normalize(term) && mode !== '角色筛选') {
+  } else if (!normalize(term)) {
     hint = '请在指令后空一格输入关键词，可查看 /喵喵帮助。';
   } else {
     for (const role of all) {

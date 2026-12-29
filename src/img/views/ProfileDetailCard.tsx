@@ -7,23 +7,26 @@ export interface ProfileDetailData {
   game: string;
   uid: string;
   avatar: ProfileAvatar;
+  scene?: string;
+  snapshot?: string;
 }
 interface Props {
   data: ProfileDetailData;
 }
 
-export default function ProfileDetailCard({ data: { avatar: a, game, uid } }: Props) {
+export default function ProfileDetailCard({ data: { avatar: a, game, uid, snapshot, scene } }: Props) {
   const sr = game === 'sr',
     score = scoreCharacterArtifacts(a);
 
   return (
     <Page
+      scene={scene}
       title={a.name}
       uid={uid}
       game={game}
       kind='detail'
       footer={score.artifacts.length ? '加权词条按角色权重计算 · 总评按已装备部位的平均值计算' : undefined}
-      tag='角色面板'
+      tag={snapshot ?? '角色面板'}
       hero={<Face name={a.name} src={a.icon} game={game} star={a.rarity} />}
       meta={[a.element, 'Lv.' + a.level, a.cons + (sr ? '魂' : '命'), !sr && a.fetter ? '好感 ' + a.fetter : ''].filter(Boolean).join(' · ')}
     >

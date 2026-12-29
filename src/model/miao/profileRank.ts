@@ -21,7 +21,7 @@ function rankKey(guildId: string, type: string, charId: number): string {
   return `${RANK_PREFIX}:${guildId}:${type}:${charId}`;
 }
 
-function cfgKey(guildId: string): string {
+export function cfgKey(guildId: string): string {
   return `${RANK_PREFIX}:${guildId}:cfg`;
 }
 

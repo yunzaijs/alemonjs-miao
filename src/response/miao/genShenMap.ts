@@ -55,6 +55,10 @@ export default async (e: EventsEnum) => {
   }
   const { resource, mapParam } = resolveSubMap(query.name);
 
+  if (!mapParam && resource.length <= 24 && miaoRouteRules.gsRoute.test('/原神' + resource + '采集路线')) {
+    buttons.unshift(['采集路线', '/原神' + resource + '采集路线']);
+  }
+
   logger.debug('[genShenMap] 地图资源查询', { resource, mapParam, refresh: query.refresh });
 
   const url = `https://map.minigg.cn/map/get_map?resource_name=${encodeURIComponent(resource)}&is_cluster=false${mapParam}`;

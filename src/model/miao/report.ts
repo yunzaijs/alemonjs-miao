@@ -1,3 +1,4 @@
+import { srArtName } from './srNames';
 import { getCharacterFace } from '@src/assets/character/index.js';
 import { GS_CHARACTERS } from './characters.js';
 import * as mhy from 'alemonjs-mhy';
@@ -7,11 +8,12 @@ const roster = Object.values(GS_CHARACTERS);
 export function characterMeta(input: string) {
   return roster.find(item => item.name === input) ?? roster.find(item => item.abbr === input);
 }
-export async function reportArt<T extends { name: string; avatar?: string }>(rows: T[], kind: 'gs' | 'sr' | 'weapon' = 'gs') {
+export async function reportArt<T extends { name: string; avatar?: string }>(rows: T[], kind: 'gs' | 'sr' | 'weapon' | 'lightCone' = 'gs') {
   const icons = rows.map(({ name, avatar }) => ({
-    name,
+    name: kind === 'sr' ? srArtName(name) : name,
     icon:
-      (kind !== 'weapon' ? getCharacterFace(kind, name) : undefined) ??
+      (kind === 'gs' || kind === 'sr' ? getCharacterFace(kind, name) : undefined) ??
+      (kind === 'gs' && name === '旅行者' ? 'https://upload-bbs.mihoyo.com/game_record/genshin/character_icon/UI_AvatarIcon_PlayerGirl.png' : undefined) ??
       (typeof avatar === 'string' && /^https:\/\/[\w.-]+\.(?:mihoyo|miyoushe)\.com\//.test(avatar) ? avatar : '')
   }));
   const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');

@@ -11,7 +11,7 @@ import type { MiaoEvent } from '../mw.js';
 import { createEvent } from 'alemonjs';
 import { getUserMainUid } from 'alemonjs-mhy';
 import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
-import { libraryReply } from './libraryReply';
+import { missingUidReply, libraryReply } from './libraryReply';
 
 export default async (e: MiaoEvent) => {
   const event = createEvent({ event: e, selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create'] });
@@ -61,7 +61,7 @@ export default async (e: MiaoEvent) => {
     const uid = await getUserMainUid(event.UserId, game);
 
     if (!uid) {
-      return reply('请先绑定游戏 UID。', [['账号中心', '/米游社帮助'], help]);
+      return missingUidReply(event, game, 'rank');
     }
     const profile = await fetchProfile(uid, game).catch(() => null);
     const avatar = profile?.avatars.find(a => a.id === id);

@@ -1,0 +1,112 @@
+import React from 'react';
+import { Page, Section, Face } from './CardKit.js';
+import type { Growth } from '@src/model/miao/growth.js';
+const num = (n: number) => n.toLocaleString('en-US');
+
+export default function GrowthCard({
+  data: d,
+  face,
+  example,
+  mode,
+  origin
+}: {
+  origin?: { personal: boolean; notice: string };
+  mode?: 'talent' | 'character';
+  data: Growth;
+  face?: string;
+  example: string;
+}) {
+  const sr = d.game === 'sr';
+
+  return (
+    <Page
+      game={d.game}
+      title={d.name}
+      kind='growth'
+      tag={origin?.personal ? '展示柜差额' : example ? '养成计算示例' : '养成计算'}
+      meta={
+        mode === 'talent'
+          ? origin?.personal
+            ? '天赋差额 · 当前等级 ' + d.from[0]
+            : '仅计算天赋 · 假设已完成角色突破'
+          : '角色等级  ' + d.from[0] + (d.promoted[0] ? '+' : '') + ' → ' + d.to[0] + (d.promoted[1] ? '+' : '')
+      }
+      hero={<Face game={d.game} name={d.name} src={face} />}
+      footer='按整级计算 · 突破临界等级按技能所需最低阶段计'
+    >
+      <style>
+        {
+          '.growth .paper{padding:20px 24px}.growth .steps{display:flex;text-align:center;justify-content:space-around}.growth .steps>div{flex:1;border-left:1px solid #8883}.growth .steps>div:first-child{border:0}.growth .steps strong{display:block;font-size:26px;margin-top:6px}.growth .cost{display:flex;align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid #8882;font-size:22px}.growth .cost b{margin-left:auto;font-size:26px}.growth .cost img{width:46px;height:46px;object-fit:contain}.growth .note{font-size:19px;margin-top:12px;opacity:.8}.growth .cost:last-child{border:none}'
+        }
+      </style>
+      <Section title='培养目标'>
+        <div className='paper'>
+          <div className='steps'>
+            {d.labels.map((l, i) => mode && (i === 1 || (i === 0 && mode === 'talent')) ? null : (
+                <div key={l}>
+                  {l}
+                  <strong>
+                    {d.from[i]}
+                    {i === 0 && d.promoted[0] ? '+' : ''} → {d.to[i]}
+                    {i === 0 && d.promoted[1] ? '+' : ''}
+                  </strong>
+                </div>
+              )
+            )}
+          </div>
+          {origin && <div className='note'>{origin.notice}</div>}
+          {example && (
+            <div className='note'>
+              {example}
+              <br />
+              按上方顺序填写目标等级，或输入「当前等级 到 目标等级」。
+            </div>
+          )}
+        </div>
+      </Section>
+      <Section title={sr ? '晋阶与行迹' : mode === 'talent' ? '天赋升级' : '突破与天赋'} extra={sr ? '仅含四项主行迹' : '系列数量按低阶到高阶排列'}>
+        <div className='paper'>
+          {mode !== 'talent' && (
+            <div className='cost'>
+              角色经验<b>{num(d.exp)}</b>
+            </div>
+          )}
+          <div className='cost'>
+            {sr ? '晋阶与行迹信用点' : mode === 'talent' ? '天赋升级摩拉' : '升级、突破与天赋摩拉'}
+            <b>{num(sr ? d.money : d.totalMora)}</b>
+          </div>
+          {!sr && d.exp > 0 && (
+            <div className='cost'>
+              大英雄的经验<b>约 {num(d.books)} 本</b>
+            </div>
+          )}
+          {d.rows.map(x => (
+            <div key={x.name} className='cost'>
+              {x.icon && <img src={x.icon} />} {x.name}
+              {x.series ? '系列' : ''}
+              <b>{x.counts.join(' / ')}</b>
+            </div>
+          ))}
+          <div className='note'>
+            {mode === 'talent' && !origin?.personal
+              ? '按三项天赋从 1 级起算，未扣除背包库存。'
+              : sr
+                ? '费用不含经验消耗的货币，未扣除背包库存。'
+                : '按整级差额估算，未扣除背包库存。'}
+          </div>
+        </div>
+      </Section>
+      {!mode && (
+        <Section title={d.labels[1] + '经验'} extra='按星级任选一列'>
+          <div className='paper steps'>
+            {d.gear.map((v, i) => (
+              <div key={i}>
+                {i + 3} 星<strong>{num(v)}</strong>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+    </Page>
+  );
+}

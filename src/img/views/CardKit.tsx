@@ -6,7 +6,13 @@ import gs from '@src/assets/common/bg/cover-gs.webp';
 import sr from '@src/assets/common/bg/cover-sr.webp';
 import zzz from '@src/assets/common/bg/cover-zzz.webp';
 
-const games: Record<string, [string, string]> = { gs: ['原神', gs], sr: ['崩坏：星穹铁道', sr], zzz: ['绝区零', zzz], common: ['喵喵', gs] };
+const games: Record<string, [string, string]> = {
+  gs: ['原神', gs],
+  sr: ['崩坏：星穹铁道', sr],
+  zzz: ['绝区零', zzz],
+  bh3: ['崩坏3', ''],
+  common: ['喵喵', gs]
+};
 
 export function Page({
   game = 'gs',
@@ -18,6 +24,7 @@ export function Page({
   kind,
   hero,
   footer,
+  scene,
   compact = false
 }: {
   game?: string;
@@ -29,13 +36,25 @@ export function Page({
   kind: string;
   hero?: ReactNode;
   footer?: ReactNode;
+  scene?: string;
   compact?: boolean;
 }) {
   const [label, cover] = games[game] ?? games.gs;
 
   return (
     <HTML game={game} style={{ width: '780px' }} className={'folio ' + kind + (compact ? ' compact' : '')}>
-      <main style={{ '--scene': 'url(' + encodeURI(cover).replaceAll('(', '%28').replaceAll(')', '%29') + ')' } as React.CSSProperties}>
+      <main
+        style={
+          {
+            '--scene':
+              'url(' +
+              encodeURI(scene ?? cover)
+                .replaceAll('(', '%28')
+                .replaceAll(')', '%29') +
+              ')'
+          } as React.CSSProperties
+        }
+      >
         <header className='cover'>
           <div className='strap'>
             <span>

@@ -3,6 +3,7 @@
  * 命令: /喵喵排名开启、/喵喵排名关闭、/喵喵排名重置
  */
 import { miaoRouteRules } from '@src/constants/mihoyo';
+import { resetZzzRank, rankRoom } from '@src/model/miao/zzzRank';
 import { resetRank, setRankConfig } from '@src/model/miao/profileRank';
 import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
 
@@ -18,7 +19,7 @@ export default async (e: EventsEnum) => {
   });
 
   const [message] = useMessage(event);
-  const guildId = (e as any).GuildId as string | undefined;
+  const guildId = rankRoom(event);
   const isMaster = event.IsMaster;
 
   logger.debug('[rankAdmin] 进入', { guildId, isMaster });
@@ -52,7 +53,7 @@ export default async (e: EventsEnum) => {
   const md = Format.createMarkdown();
 
   if (action === '重置') {
-    const count = await resetRank(guildId, null);
+    const count = (await resetRank(guildId, null)) + (await resetZzzRank(event));
 
     md.addText(`已重置群内排名数据 (清除 ${count} 个榜单)`);
   } else {

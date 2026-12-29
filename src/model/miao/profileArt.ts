@@ -3,10 +3,10 @@ import { cached, catalog, pieces } from './wiki';
 import { reportArt } from './report';
 import type { ProfileAvatar } from './enka';
 
-const slots = { gs: ['生之花', '死之羽', '时之沙', '空之杯', '理之冠'], sr: ['头部', '手部', '躯干', '脚部', '位面球', '连结绳'] };
+export const slots = { gs: ['生之花', '死之羽', '时之沙', '空之杯', '理之冠'], sr: ['头部', '手部', '躯干', '脚部', '位面球', '连结绳'] };
 
 // Enka 的装备中文名以文本编号传输。仅缓存中文映射，不向字典服务发送 UID。
-function labels() {
+export function labels() {
   return cached<Record<string, string>>('enka-zh-cn', 7 * 86400000, async () => {
     const response = await fetch('https://raw.githubusercontent.com/EnkaNetwork/API-docs/master/store/loc.json', {
       redirect: 'error',

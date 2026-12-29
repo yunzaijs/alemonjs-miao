@@ -11,6 +11,7 @@ export interface AbyssStatItem {
   avgCons?: number;
 }
 export interface AbyssStatCardData {
+  subject?: string;
   title: string;
   version: string;
   update: string;
@@ -22,7 +23,7 @@ export interface AbyssStatCardData {
 export default function AbyssStatCard({ data: d }: { data: AbyssStatCardData }) {
   return (
     <Page title={d.title} tag='社区样本' kind='ownership' meta={[d.version, d.caption].filter(Boolean).join(' · ')} footer={d.update} compact>
-      <Section title={d.average ? '登场角色平均命座' : '深渊样本持有率'} extra='命座仅统计登场角色'>
+      <Section title={d.average ? '登场角色平均命座' : (d.subject ?? '深渊') + '样本持有率'} extra='命座仅统计登场角色'>
         <div className='ownership-grid'>
           {d.list.map(c => {
             const rate = c.holdRate === undefined ? '持有率未知' : c.holdRate.toFixed(1) + '%';

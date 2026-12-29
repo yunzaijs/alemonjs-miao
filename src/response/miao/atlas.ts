@@ -1,6 +1,9 @@
 import * as mhy from 'alemonjs-mhy';
 import { createEvent, EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
+import EquipmentUsageCard from '@src/img/views/EquipmentUsageCard';
+import { equipmentUsage } from '@src/model/miao/lelaerApi';
+import { equipmentUsageArt } from '@src/model/miao/equipmentUsageArt';
 import AtlasCard from '@src/img/views/AtlasCard';
 import CharMaterialCard from '@src/img/views/CharMaterialCard';
 import CharWikiCard from '@src/img/views/CharWikiCard';
@@ -15,6 +18,22 @@ export default async (e: EventsEnum) => {
     return libraryReply(event, false, [['资料帮助', '/喵喵资料帮助']], '请核对角色所属游戏，例如 /原神胡桃图鉴 或 /星铁希儿图鉴。');
   }
   const { gs, tab, name, buttons } = request;
+
+  if (gs && tab === '配装统计') {
+    const record = await equipmentUsage(name);
+
+    if (!record) {
+      return libraryReply(event, false, buttons, name + ' 暂无社区配装样本，请稍后再试。');
+    }
+    const data = await equipmentUsageArt(record);
+    const setsFirst = e.MessageText?.includes('圣遗物使用率');
+    const summary = [name + ' · 配装统计', ...data.weapons.concat(data.sets).map(row => row.name + ' ' + row.rate + '%')].join('\n');
+
+    return libraryReply(event, render(EquipmentUsageCard, { data: { ...data, setsFirst } }), buttons, summary);
+  }
+  if (tab === '素材') {
+    buttons.splice(-1, 1, ['突破攻略', (gs ? '/原神' : '/星铁') + name + '突破']);
+  }
   const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
   const lookup = Reflect.get(mhy, 'mihoyoCharacterEntry');
   const data = await characterGuide(

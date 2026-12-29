@@ -4,11 +4,33 @@ import { getBannerHistory } from '@src/model/miao/bannerData.js';
 import { characterMeta, reportArt, reportPage, reportBanner } from '@src/model/miao/report.js';
 import { createEvent, EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer } from 'jsxp';
-import { libraryReply } from './libraryReply.js';
+import { rerunQuery, rerunText } from '@src/model/miao/rerun';
+import RerunCard from '@src/img/views/RerunCard';
+import { customAliases, scopeKey } from '@src/model/miao/roleAlias';
+import { libraryReply, sendRows } from './libraryReply.js';
 
 export default async (e: EventsEnum) => {
   const event = createEvent({ event: e, selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create'] });
   const text = e.MessageText ?? '';
+
+  if (miaoRouteRules.rerun.test(text)) {
+    let d = rerunQuery(text);
+
+    if (d.error) {
+      const custom = await customAliases(scopeKey(event.Platform, event.BotId ?? event.Target?.BotId ?? '')).catch(() => []);
+
+      if (custom.length) {
+        d = rerunQuery(text, custom);
+      }
+    }
+    if (d.error !== undefined) {
+      return sendRows(event, false, d.actions, d.error);
+    }
+    const gallery = d.equipment ? (d.game === 'sr' ? 'lightCone' : 'weapon') : d.game;
+    const icons = await reportArt(d.entries, gallery);
+
+    return sendRows(event, renderComponentIsHtmlToBuffer(RerunCard, { data: d, faces: icons.map(row => row.faceImg) }), d.actions, rerunText(d));
+  }
   const input = miaoRouteRules.banner.exec(text)?.groups?.character;
   const name = input ? (characterMeta(input)?.name ?? input) : undefined;
   const weapon = !name && text.includes('武器');

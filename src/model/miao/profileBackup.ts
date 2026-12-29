@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { getIoRedis } from '@alemonjs/db';
 import { fetchProfile, type ProfileAvatar } from './enka';
 type Game = 'gs' | 'sr';
-type Scope = { Platform: string; BotId?: string; UserId: string };
+export type Scope = { Platform: string; BotId?: string; UserId: string };
 function summary(a: ProfileAvatar, game: Game) {
   const c = a.combat ?? {};
   const ratio = (x: number) => (Number.isFinite(x) ? (100 * x).toFixed(1) + '%' : '—');
@@ -13,7 +13,7 @@ function summary(a: ProfileAvatar, game: Game) {
     攻击力: Number.isFinite(c.atk) ? String(Math.round(c.atk)) : '—',
     暴击率: ratio(c[game === 'gs' ? 'cpct' : 'crit_rate']),
     暴击伤害: ratio(c[game === 'gs' ? 'cdmg' : 'crit_dmg']),
-    技能: a.talent ? [a.talent.a, a.talent.e, a.talent.q].join('/') : '—',
+    技能: a.talent ? [a.talent.a, a.talent.e, a.talent.q].map(level => (level > 0 ? level : '—')).join('/') : '—',
     [game === 'gs' ? '武器' : '光锥']: weapon
       ? (/^\d+$/.test(weapon.name) ? '编号 ' + weapon.name : weapon.name.slice(0, 25)) + ' Lv.' + weapon.level + ' · ' + weapon.affix + '阶'
       : '—',
@@ -51,20 +51,31 @@ export function compareProfiles(now: Summary[], base?: Summary[]) {
 
   return rows;
 }
-const swap = `
+export const swap = `
 local old=redis.call('GET',KEYS[1]) or ''
 if old~=ARGV[1] then return 0 end
 if ARGV[2]=='' then return redis.call('DEL',KEYS[1]) end
 redis.call('SET',KEYS[1],ARGV[2],'EX',2592000)
 return 1`;
 
+export function profileKey(scope: Scope, game: Game, uid: string, kind = 'backup') {
+  return 'data:alemonjs-miao:' + kind + ':' + JSON.stringify([scope.Platform, scope.BotId, scope.UserId, game, uid]);
+}
+
+export function confirmVersion(key: string, raw: string | null, action = '') {
+  return createHash('sha256')
+    .update(JSON.stringify(action ? [key, raw, action] : [key, raw]))
+    .digest('hex')
+    .slice(0, 12);
+}
+
 export async function backup(scope: Scope, game: Game, op: string, getUid: () => Promise<string | undefined | null>, page = 1, fetcher = fetchProfile) {
   const uid = await getUid();
 
   if (!uid || !/^\d{9,10}$/.test(uid)) {
-    return '请先绑定该游戏的 UID。';
+    return { missingUid: true } as const;
   }
-  const key = 'data:alemonjs-miao:backup:' + JSON.stringify([scope.Platform, scope.BotId, scope.UserId, game, uid]);
+  const key = profileKey(scope, game, uid);
   const db = getIoRedis(),
     raw = await db.get(key);
   const history: Versions | undefined = raw ? JSON.parse(raw) : undefined;
@@ -75,10 +86,7 @@ export async function backup(scope: Scope, game: Game, op: string, getUid: () =>
   if (!current && op !== '备份面板') {
     return '当前 UID 没有备份，请先发送备份面板指令。';
   }
-  const token = createHash('sha256')
-    .update(JSON.stringify([key, raw]))
-    .digest('hex')
-    .slice(0, 12);
+  const token = confirmVersion(key, raw);
 
   if (op === '删除面板备份') {
     return { confirmation: token, uid };
@@ -91,8 +99,11 @@ export async function backup(scope: Scope, game: Game, op: string, getUid: () =>
     }
     const rows = profile.avatars.map(a => summary(a, game));
 
-    if (new Set(rows.map(a => a.id)).size !== rows.length || rows.some(a => !Number.isSafeInteger(a.id) || !a.id)) {
-      return '角色编号异常，原备份已保留。';
+    if (
+      new Set(rows.map(a => a.id)).size !== rows.length ||
+      rows.some(a => !Number.isSafeInteger(a.id) || a.id <= 0 || !a.name || !(Number(a.stats.等级) > 0))
+    ) {
+      return '角色资料异常，原备份已保留。';
     }
     base = current;
     current = { at: profile.updateTime, rows };
@@ -146,4 +157,4 @@ export async function backup(scope: Scope, game: Game, op: string, getUid: () =>
     rows: all.slice((page - 1) * 4, page * 4)
   };
 }
-export type BackupReport = Exclude<Awaited<ReturnType<typeof backup>>, string | { confirmation: string }>;
+export type BackupReport = Extract<Awaited<ReturnType<typeof backup>>, { rows: unknown[] }>;

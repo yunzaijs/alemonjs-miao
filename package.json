@@ -8,6 +8,7 @@
     "lib",
     "README.md",
     "LICENSE",
+    "src/assets/character/quizSpecial.LICENSE",
     ".puppeteerrc.cjs"
   ],
   "main": "./lib/index.js",
@@ -18,6 +19,7 @@
   "scripts": {
     "test": "yarn build && node --test tests/*.test.mjs",
     "test:rank": "yarn build && node --test tests/rank.integration.mjs",
+    "panel:convert": "yarn build && node scripts/convert-panel.mjs",
     "wiki:sync": "node scripts/sync-books.mjs",
     "app": "node index.js",
     "app:local": "node --import ./scripts/local-mhy.mjs index.js",

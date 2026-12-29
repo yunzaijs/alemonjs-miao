@@ -1,6 +1,7 @@
 /**
- * 原神/星铁 抽卡记录 API + Redis 存储
+ * 原神/星铁/绝区零 抽卡记录 API + Redis 存储
  */
+import { parseArchive, sameRecord } from './gachaArchive.js';
 import { getIoRedis } from '@alemonjs/db';
 import { getCharacterFace } from '@src/assets/character/index.js';
 
@@ -10,7 +11,7 @@ export interface GachaItem {
   id: string;
   name: string;
   itemType: string; // "角色" | "武器" | "光锥"
-  rankType: number; // 3 | 4 | 5
+  rankType: number; // 原神、星铁 3–5，绝区零 2–4
   gachaType: number;
   time: string; // YYYY-MM-DD HH:mm:ss
 }
@@ -32,17 +33,35 @@ export const SR_GACHA_TYPES: Record<number, string> = {
   22: '联动光锥跃迁'
 };
 
-type Game = 'gs' | 'sr';
+export const ZZZ_GACHA_TYPES: Record<number, string> = {
+  1001: '常驻频段',
+  2001: '独家频段',
+  3001: '音擎频段',
+  5001: '邦布频段',
+  12001: '独家重映',
+  13001: '音擎回响'
+};
+const zzzBase: Record<number, string> = { 1001: '1', 2001: '2', 3001: '3', 5001: '5', 12001: '102', 13001: '103' };
+
+type Game = 'gs' | 'sr' | 'zzz';
+const names = (game: string) => (game === 'zzz' ? ZZZ_GACHA_TYPES : game === 'sr' ? SR_GACHA_TYPES : GS_GACHA_TYPES);
+
+export type GachaReader = { page: (type: number, cursor: string) => Promise<GachaItem[]>; current: () => Promise<boolean> };
+export type ImportRow = { name: string; received: number; added: number; total: number };
+export type SyncOptions = { archive?: string; reader?: GachaReader; local?: boolean; current?: () => Promise<boolean> };
+
 type Pools = Record<number, GachaItem[]>;
-const types = (game: Game) => Object.keys(game === 'sr' ? SR_GACHA_TYPES : GS_GACHA_TYPES).map(Number);
+const types = (game: Game) => Object.keys(names(game)).map(Number);
 const endpoints = {
+  nap_cn: 'https://public-operation-common.mihoyo.com/common/gacha_record/api/getGachaLog',
+  nap_global: 'https://public-operation-common-sg.hoyoverse.com/common/gacha_record/api/getGachaLog',
   hk4e_cn: 'https://public-operation-hk4e.mihoyo.com/gacha_info/api/getGachaLog',
   hk4e_global: 'https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getGachaLog',
   hkrpg_cn: 'https://public-operation-hkrpg.mihoyo.com/common/gacha_record/api/getGachaLog',
   hkrpg_global: 'https://public-operation-hkrpg-sg.hoyoverse.com/common/gacha_record/api/getGachaLog'
 };
 
-type Access = { game: Game; biz: keyof typeof endpoints; key: string; region: string };
+export type Access = { game: Game; biz: keyof typeof endpoints; key: string; region: string; gachaId?: string };
 
 export function parseGachaLink(text: string): Access | null {
   try {
@@ -60,7 +79,15 @@ export function parseGachaLink(text: string): Access | null {
     }
     const biz = url.searchParams.get('game_biz');
 
-    if (biz !== 'hk4e_cn' && biz !== 'hk4e_global' && biz !== 'hkrpg_cn' && biz !== 'hkrpg_global') {
+    if (url.searchParams.getAll('game_biz').length !== 1 || url.searchParams.getAll('region').length > 1) {
+      return null;
+    }
+    const region = url.searchParams.get('region') ?? '';
+
+    if ((biz === 'nap_cn' && region !== 'prod_gf_cn') || (biz === 'nap_global' && !/^prod_gf_(us|jp|eu|sg)$/.test(region))) {
+      return null;
+    }
+    if (biz !== 'nap_cn' && biz !== 'nap_global' && biz !== 'hk4e_cn' && biz !== 'hk4e_global' && biz !== 'hkrpg_cn' && biz !== 'hkrpg_global') {
       return null;
     }
     const keys = url.searchParams.getAll('authkey');
@@ -69,7 +96,19 @@ export function parseGachaLink(text: string): Access | null {
       return null;
     }
 
-    return { game: biz.startsWith('hk4e') ? 'gs' : 'sr', key: keys[0], biz, region: url.searchParams.get('region') ?? '' };
+    const ids = url.searchParams.getAll('gacha_id');
+
+    if (biz.startsWith('nap_') && ids.length && (ids.length > 1 || !/^[a-zA-Z0-9_-]{1,100}$/.test(ids[0]))) {
+      return null;
+    }
+
+    return {
+      ...(biz.startsWith('nap_') && ids.length ? { gachaId: ids[0] } : {}),
+      game: biz.startsWith('nap_') ? 'zzz' : biz.startsWith('hk4e') ? 'gs' : 'sr',
+      key: keys[0],
+      biz,
+      region
+    };
   } catch {
     return null;
   }
@@ -98,6 +137,22 @@ async function fetchPool(access: Access, uid: string, type: number, signal: Abor
       authkey: access.key
     });
 
+    if (access.game === 'zzz') {
+      const base = zzzBase[type];
+
+      if (!base) {
+        throw invalid;
+      }
+      params.set('init_log_gacha_type', String(type));
+      params.set('init_log_gacha_base_type', base);
+      params.set('real_gacha_type', base);
+      params.set('timestamp', String(Math.floor(Date.now() / 1000)));
+      params.set('device_type', 'mobile');
+      params.set('plat_type', 'ios');
+    }
+    if (access.game === 'zzz' && access.gachaId) {
+      params.set('gacha_id', access.gachaId);
+    }
     if (access.region) {
       params.set('region', access.region);
     }
@@ -106,10 +161,13 @@ async function fetchPool(access: Access, uid: string, type: number, signal: Abor
     if (!res.ok) {
       throw invalid;
     }
-    const json = (await res.json()) as { retcode: number; data?: { list?: unknown } };
+    const json = (await res.json()) as { retcode: number; data?: { list?: unknown; region?: string } };
 
     if (json.retcode === -101 || json.retcode === -100) {
       throw expired;
+    }
+    if (access.game === 'zzz' && json.data?.region && json.data.region !== access.region) {
+      throw mismatch;
     }
     const list = json.data?.list;
 
@@ -123,19 +181,31 @@ async function fetchPool(access: Access, uid: string, type: number, signal: Abor
       if (
         typeof row.id !== 'string' ||
         !/^\d+$/.test(row.id) ||
+        (access.game === 'zzz' &&
+          (!/^[1-9]\d{0,39}$/.test(row.id) ||
+            typeof row.item_type !== 'string' ||
+            !row.item_type.trim() ||
+            !/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(row.time))) ||
         !row.name ||
         typeof row.name !== 'string' ||
         typeof row.time !== 'string' ||
-        ![3, 4, 5].includes(Number(row.rank_type))
+        !(access.game === 'zzz' ? [2, 3, 4] : [3, 4, 5]).includes(Number(row.rank_type))
       ) {
         throw invalid;
       }
       const pool = Number(row.gacha_type);
 
-      if (pool !== type && !(type === 301 && pool === 400)) {
+      if (pool !== type && !(type === 301 && pool === 400) && !(access.game === 'zzz' && String(pool) === zzzBase[type])) {
         throw invalid;
       }
-      items.set(row.id, { id: row.id, name: row.name, time: row.time, itemType: row.item_type, rankType: Number(row.rank_type), gachaType: pool });
+      items.set(row.id, {
+        id: row.id,
+        name: row.name,
+        time: row.time,
+        itemType: row.item_type,
+        rankType: Number(row.rank_type),
+        gachaType: access.game === 'zzz' ? type : pool
+      });
     }
     if (list.length < 20) {
       return [...items.values()];
@@ -157,7 +227,30 @@ redis.call('SET',KEYS[1],ARGV[3])
 if ARGV[4]~='' then redis.call('SETEX',KEYS[2],86400,ARGV[4]) end
 return 1`;
 
-export async function queryGacha(userId: string, uid: string, game: Game, access?: Access, pool?: number) {
+async function readChannel(reader: GachaReader, type: number, signal: AbortSignal) {
+  const all: GachaItem[] = [];
+  const cursors = new Set<string>();
+  let cursor = '0';
+
+  for (let i = 0; i <= 100; i++) {
+    if (signal.aborted || cursors.has(cursor)) {
+      throw invalid;
+    }
+    cursors.add(cursor);
+    const rows = await reader.page(type, cursor);
+
+    if (!rows.length) {
+      return all;
+    }
+    if (rows.some(x => x.gachaType !== type || !/^\d+$/.test(x.id) || ![2, 3, 4].includes(x.rankType))) {
+      throw invalid;
+    }
+    all.push(...rows);
+    cursor = rows[rows.length - 1].id;
+  }
+  throw invalid;
+}
+export async function queryGacha(userId: string, uid: string, game: Game, access?: Access, pool?: number, options: SyncOptions = {}) {
   const redis = getIoRedis();
   const scope = 'data:miao:gacha:v2:' + encodeURIComponent(userId) + ':' + game + ':' + uid;
   const auth = scope + ':auth';
@@ -165,30 +258,64 @@ export async function queryGacha(userId: string, uid: string, game: Game, access
   const pools: Pools = raw ? JSON.parse(raw) : {};
   const credential: Access | undefined = access ?? (saved ? JSON.parse(saved) : undefined);
 
-  if (!credential) {
+  const reader = options.reader;
+
+  if (options.local) {
+    return { pools, notice: '' };
+  }
+  const archive = options.archive !== undefined && game !== 'zzz' ? parseArchive(options.archive, game, uid, types(game)) : undefined;
+
+  if (typeof archive === 'string') {
+    return { pools, notice: archive };
+  }
+  if (!archive && !credential && !reader) {
     return { pools, notice: raw ? '已保存的记录 · 私聊发送新链接可更新' : '' };
   }
-  if (credential.game !== game || !Object.hasOwn(endpoints, credential.biz)) {
+  if (
+    !archive &&
+    !reader &&
+    credential &&
+    (credential.game !== game || !Object.hasOwn(endpoints, credential.biz) || credential.biz.startsWith('nap_') !== (game === 'zzz'))
+  ) {
     return { pools, notice: '链接游戏不匹配' };
   }
   try {
     const next = { ...pools };
     const signal = AbortSignal.timeout(90000);
     let count = 0;
+    let added = 0;
+    const receipt: ImportRow[] = [];
 
     for (const type of pool && !access ? [pool] : types(game)) {
-      const incoming = await fetchPool(credential, uid, type, signal);
+      const incoming = archive ? (archive[type] ?? []) : reader ? await readChannel(reader, type, signal) : await fetchPool(credential!, uid, type, signal);
 
       count += incoming.length;
       const merged = new Map((pools[type] ?? []).map(item => [item.id, item]));
 
+      const before = merged.size;
+
       for (const item of incoming) {
+        const old = merged.get(item.id);
+
+        if (archive && old) {
+          if (!sameRecord(old, item)) {
+            return { pools, notice: '历史记录与已有存档冲突，整批未导入。' };
+          }
+          continue;
+        }
+        if (!merged.has(item.id)) {
+          added++;
+        }
         merged.set(item.id, item);
       }
+      receipt.push({ name: names(game)[type], received: incoming.length, added: merged.size - before, total: merged.size });
       next[type] = [...merged.values()].sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1));
     }
     if (!count) {
       return { pools, notice: access ? '链接中没有可核对角色的记录，未导入' : '查询范围内暂无新记录' };
+    }
+    if ((reader && !(await reader.current())) || (options.current && !(await options.current()))) {
+      throw mismatch;
     }
     const ok = await redis.eval(commit, 2, scope, auth, raw ?? '', saved ?? '', JSON.stringify(next), access ? JSON.stringify(access) : '');
 
@@ -196,7 +323,7 @@ export async function queryGacha(userId: string, uid: string, game: Game, access
       return { pools: JSON.parse((await redis.get(scope)) ?? '{}') as Pools, notice: '记录已变化，已读取最新存档' };
     }
 
-    return { pools: next, notice: access ? '已导入当前角色的抽卡记录' : '' };
+    return { pools: next, receipt, notice: game === 'zzz' ? '本次新增 ' + added + ' 条调频记录' : access ? '已导入当前角色的抽卡记录' : '' };
   } catch (error) {
     const reason = error === expired ? '授权已过期，请私聊发送新链接' : error === mismatch ? '链接角色与当前 UID 不一致' : '抽卡查询未完成，请稍后重试';
 
@@ -218,6 +345,7 @@ export interface GachaAnalysis {
   fiveStarAvg: number;
   /** 五星列表 (新→旧) */
   fiveStarList: {
+    id?: string;
     name: string;
     count: number; // 本次花了多少抽
     time: string;
@@ -229,7 +357,8 @@ export interface GachaAnalysis {
 
 /** 分析一个卡池的抽卡数据 */
 export function analyzeGacha(items: GachaItem[], gachaType: number, game: string): GachaAnalysis {
-  const typeName = game === 'sr' ? (SR_GACHA_TYPES[gachaType] ?? `池${gachaType}`) : (GS_GACHA_TYPES[gachaType] ?? `池${gachaType}`);
+  const typeName = names(game)[gachaType] ?? '池' + gachaType;
+  const top = game === 'zzz' ? 4 : 5;
 
   // items 按 id 降序 (新的在前)
   const sorted = [...items].sort((a, b) => (BigInt(b.id) > BigInt(a.id) ? 1 : -1));
@@ -248,18 +377,19 @@ export function analyzeGacha(items: GachaItem[], gachaType: number, game: string
   for (const item of reversed) {
     countSinceLast++;
 
-    if (item.rankType === 5) {
+    if (item.rankType === top) {
       fiveCount++;
       fiveStarList.push({
+        id: item.id,
         name: item.name,
         count: countSinceLast,
         time: item.time,
         itemType: item.itemType,
-        faceImg: getCharacterFace(game as 'gs' | 'sr', item.name),
-        rarity: 5
+        faceImg: game === 'zzz' ? undefined : getCharacterFace(game as 'gs' | 'sr', item.name),
+        rarity: top
       });
       countSinceLast = 0;
-    } else if (item.rankType === 4) {
+    } else if (item.rankType === top - 1) {
       fourCount++;
     } else {
       threeCount++;
@@ -288,7 +418,7 @@ export function analyzeGacha(items: GachaItem[], gachaType: number, game: string
 }
 
 type Icon = { name: string; icon?: string };
-type Gallery = 'gs' | 'sr' | 'weapon' | 'lightCone';
+type Gallery = Game | 'weapon' | 'lightCone' | 'buddy' | 'wEngine';
 export async function prepareGachaArt(analyses: GachaAnalysis[], game: Game, prepare: (items: Icon[], kind: Gallery) => Promise<void>) {
   const groups = new Map<Gallery, Map<string, Icon>>();
   const targets = new Map<GachaAnalysis['fiveStarList'][number], Icon>();
@@ -298,7 +428,16 @@ export async function prepareGachaArt(analyses: GachaAnalysis[], game: Game, pre
       if (item.faceImg) {
         continue;
       }
-      const kind = item.itemType === '武器' ? 'weapon' : item.itemType === '光锥' ? 'lightCone' : game;
+      const kind =
+        item.itemType === '音擎'
+          ? 'wEngine'
+          : item.itemType === '邦布'
+            ? 'buddy'
+            : item.itemType === '武器'
+              ? 'weapon'
+              : item.itemType === '光锥'
+                ? 'lightCone'
+                : game;
       const batch = groups.get(kind) ?? new Map<string, Icon>();
       const icon = batch.get(item.name) ?? { name: item.name };
 

@@ -17,7 +17,14 @@ export const domains = [
   { name: '临瀑之城', sets: ['昔时之歌', '回声之林夜话'], aliases: ['昔时', '回声', '回声之林'] },
   { name: '褪色的剧场', sets: ['谐律异想断章', '未竟的遐思'], aliases: ['谐律', '遐思'] },
   { name: '虹灵的净土', sets: ['烬城勇者绘卷', '黑曜秘典'], aliases: ['烬城', '秘典', '黑曜', '勇者'] },
-  { name: 'BOSS掉落', sets: ['角斗士的终幕礼', '流浪大地的乐团'], aliases: ['乐团', '角斗士'] }
+  { name: 'BOSS掉落', sets: ['角斗士的终幕礼', '流浪大地的乐团'], aliases: ['乐团', '角斗士'] },
+  // 按米游社观测枢秘境词条 504914、506330、507740、508675、509458、510724 核对。
+  { name: '荒废砌造坞', sets: ['长夜之誓', '深廊终曲'], aliases: ['长夜', '深廊'] },
+  { name: '霜凝的机枢', sets: ['穹境示现之夜', '纺月的夜歌'], aliases: ['穹境', '纺月'] },
+  { name: '月童的库藏', sets: ['晨星与月的晓歌', '风起之日'], aliases: ['晨星', '风起'] },
+  { name: '山风的荆冕', sets: ['影中沉凝的幻灭', '天之美赐'], aliases: ['幻灭', '美赐'] },
+  { name: '逆悬的冰河', sets: ['血红之证', '炉火融炼之心'], aliases: ['血红', '炉火'] },
+  { name: '影蚀的遗伤', sets: ['遥天奉翠华引', '肇史之遗'], aliases: ['遥天', '肇史'] }
 ];
 export function findDomain(keyword: string, explicit = false) {
   return domains.find(d => d.name === keyword || ((explicit || keyword.endsWith('本')) && (d.aliases.includes(keyword) || d.sets.includes(keyword))));

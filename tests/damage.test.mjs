@@ -19,6 +19,8 @@ test('希儿同面板回归，基础加装备，按暴击率算期望', async t 
   t.mock.method(globalThis, 'fetch', async () => Response.json({ player: {}, characters: [ch] }));
   const a = (await fetchProfile('100000001', 'sr')).avatars[0];
   assert.equal(a.stats.find(x => x.key === 'atk').value, '2000');
+  assert.equal(a.stats.find(x => x.key === 'crit_rate').value, '50.0%');
+  assert.equal(a.stats.find(x => x.key === 'crit_dmg').value, '100.0%');
   const report = damage('sr', a);
   assert.deepEqual(
     report.rows.map(x => [x.normal, x.critical, x.expected]),
@@ -50,11 +52,25 @@ test('原神选择真实元素增伤，物理分开计算，神里绫华按技�
 test('已收录角色在相同装备属性下按每条倍率独立回归', () => {
   for (const [id, spec] of Object.entries(tables)) {
     const gs = spec.ids.length > 0;
-    const a = { id: +id, level: gs ? 90 : 80, talent: { a: 1, e: 1, q: 1 }, combat: { atk: 2000, cpct: 0.4, cdmg: 1.5, crit_rate: 0.4, crit_dmg: 1.5 } };
+    const a = {
+      id: +id,
+      level: gs ? 90 : 80,
+      passiveLevel: 1,
+      talent: { a: 1, e: 1, q: 1 },
+      combat: { atk: 2000, cpct: 0.4, cdmg: 1.5, crit_rate: 0.4, crit_dmg: 1.5 }
+    };
     const r = damage(gs ? 'gs' : 'sr', a);
     assert.equal(r.rows.length, spec.skills.length, id);
     for (const [i, x] of r.rows.entries()) {
-      const expected = spec.skills[i].rates[0] * (gs ? 9 : 10) * 1.6;
+      const skill = spec.skills[i];
+      // 七层及以上奥迹自然结算无视 20% 防御。按双方 80 级独立核算。
+      const factor = gs ? 9 : +id === 1307 && skill.layers >= 7 ? (20 * 100) / 180 : 10;
+      // 独立使用一级技能表数值，避免与生成器共享状态增益的实现。
+      const topaz = +id === 1112 && i >= 3;
+      const extraRate = topaz ? 75 : +id === 1314 && i === 3 ? 40 : 0;
+      const bonus = +id === 1112 && i > 0 ? 1.25 : +id === 1220 && i === 3 ? 1.3 : 1;
+      const cd = 1.5 + (topaz ? 0.125 : +id === 1221 && i >= 3 ? 0.6 : 0);
+      const expected = (skill.rates[0] + extraRate) * (skill.detonate?.rates[0] ?? 1) * factor * bonus * (skill.dot ? 1 : 1 + 0.4 * cd);
       assert.ok(Math.abs(expected - x.expected) <= 0.501, id);
     }
   }
