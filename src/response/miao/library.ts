@@ -56,7 +56,7 @@ export default async (e: EventsEnum) => {
     data.items.map(x => x.role),
     data.game
   );
-  const materialIcon = data.singleMaterial ? (await reportArt([{ name: data.singleMaterial }], 'railMaterial'))[0].faceImg : undefined;
+  const materialIcon = data.singleMaterial ? (await reportArt([{ name: data.singleMaterial }], 'srMaterial'))[0].faceImg : undefined;
   const image = renderComponentIsHtmlToBuffer(LibraryCard, { data, materialIcon, faces: faces.map(x => x.faceImg) }).catch(() => false);
 
   return libraryReply(event, image, buttons, fallback);

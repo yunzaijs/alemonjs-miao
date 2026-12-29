@@ -43,10 +43,10 @@
     "react-dom": "^19.2.5"
   },
   "peerDependencies": {
-    "alemonjs-mhy": "^1.0.0-rc.2"
+    "alemonjs-mhy": ">=0.0.17 <0.1.0 || ^1.0.2"
   },
   "devDependencies": {
-    "alemonjs-mhy": "^1.0.0-rc.2",
+    "alemonjs-mhy": "https://github.com/yunzaijs/alemonjs-mhy/archive/3441648f98236bbf7d220f049b905250546266a2.tar.gz",
     "@alemonjs/bubble": "^2.1.7",
     "@alemonjs/db": "^0.0.16",
     "@alemonjs/discord": "^2.1.10",

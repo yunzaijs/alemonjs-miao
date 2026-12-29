@@ -220,9 +220,5 @@ export const SR_FACE = new Set([
 ]);
 
 export function getCharacterFace(game: 'gs' | 'sr', name: string): string | undefined {
-  if (!(game === 'gs' ? GS_FACE : SR_FACE).has(name)) {
-    return undefined;
-  }
-
   return imageData(game, 'face/' + name + '.webp');
 }

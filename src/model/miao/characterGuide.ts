@@ -12,7 +12,7 @@ import { loadSrCharacter, srElementIcon, srPathIcon } from './srData.js';
 const roster = Object.values(GS_CHARACTERS);
 
 type Icon = { name: string; icon?: string };
-type Prepare = (items: Icon[], kind?: 'gs' | 'sr' | 'material' | 'railMaterial') => Promise<void>;
+type Prepare = (items: Icon[], kind?: 'gs' | 'sr' | 'material' | 'srMaterial') => Promise<void>;
 
 export function guideRequest(text: string) {
   const groups =
@@ -104,7 +104,7 @@ export async function characterGuide(
     const missing = materials.filter(item => !item.icon);
 
     if (missing.length) {
-      tasks.push(prepare(missing, game === 'gs' ? 'material' : 'railMaterial'));
+      tasks.push(prepare(missing, game === 'gs' ? 'material' : 'srMaterial'));
     }
     if (lookup) {
       const talent = ['天赋', '行迹', '图鉴'].includes(tab) ? (gsData ? [...gsData.talents, ...gsData.passives] : (srData?.skills ?? [])) : [];

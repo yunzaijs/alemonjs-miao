@@ -1,3 +1,4 @@
+import { facePattern, iconPattern, materialFormat } from './materialFormat.js';
 import { createHash } from 'node:crypto';
 import fs, { readFileSync } from 'node:fs';
 import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
@@ -32,17 +33,84 @@ export const packs = {
 export type Pack = keyof typeof packs;
 export const keys = Object.keys(packs) as Pack[];
 const root = join(process.cwd(), 'data', 'alemonjs-miao', 'materials');
-const target = (key: Pack) => join(root, packs[key].revision);
-const repository = 'https://github.com/yunzaijs/alemonjs-miao.git';
-const iconPattern = /^icon\/(skill|item)\/[a-zA-Z0-9_]+\.png$/;
-const facePattern = /^face\/[^/\\:]+\.webp$/u;
 
-export function installed(key: Pack) {
+const repository = 'https://github.com/yunzaijs/alemonjs-miao.git';
+
+type Manifest = { key: Pack; version: number; count: number; digest: string; size: string };
+const pointer = (key: Pack) => join(root, key + '.json');
+const target = (pack: Manifest) => join(root, pack.version === 1 ? packs[pack.key].revision : pack.key + '-' + pack.digest);
+
+function valid(key: Pack, data: Manifest) {
+  return (
+    data?.key === key &&
+    Number.isSafeInteger(data.version) &&
+    data.version >= 2 &&
+    Number.isInteger(data.count) &&
+    data.count > 0 &&
+    data.count <= 20000 &&
+    typeof data.digest === 'string' &&
+    /^[a-f0-9]{64}$/.test(data.digest) &&
+    typeof data.size === 'string' &&
+    /^\d{1,3}\.\d$/.test(data.size)
+  );
+}
+
+function complete(pack: Manifest) {
   try {
-    return readFileSync(join(target(key), 'complete'), 'utf8') === packs[key].digest;
+    return readFileSync(join(target(pack), 'complete'), 'utf8') === pack.digest;
   } catch {
     return false;
   }
+}
+function baseline(key: Pack): Manifest {
+  const { count, digest, size } = packs[key];
+
+  return { key, version: 1, count, digest, size };
+}
+const active = new Map<Pack, Manifest>();
+
+export function currentPack(key: Pack) {
+  if (!active.has(key)) {
+    try {
+      const pack = JSON.parse(readFileSync(pointer(key), 'utf8'));
+
+      if (valid(key, pack) && complete(pack)) {
+        active.set(key, pack);
+      }
+    } catch {
+      // 旧版使用提交号目录，无需迁移。
+    }
+    if (!active.has(key)) {
+      active.set(key, baseline(key));
+    }
+  }
+
+  return active.get(key)!;
+}
+export function installed(key: Pack) {
+  return complete(currentPack(key));
+}
+
+// 校验清单只信任官方仓库，Git 镜像只负责传输图片。
+async function latest(key: Pack): Promise<Manifest> {
+  const res = await fetch('https://raw.githubusercontent.com/yunzaijs/alemonjs-miao/' + packs[key].branch + '/materials.json', {
+    redirect: 'error',
+    signal: AbortSignal.timeout(8000)
+  });
+
+  if (res.status === 404) {
+    return baseline(key);
+  }
+  if (!res.ok) {
+    throw Error('无法获取素材清单');
+  }
+  const pack = await res.json();
+
+  if (!valid(key, pack)) {
+    throw Error('素材清单无效');
+  }
+
+  return pack;
 }
 
 export function imageData(key: Pack, path: string) {
@@ -50,7 +118,10 @@ export function imageData(key: Pack, path: string) {
     return undefined;
   }
   try {
-    return 'data:image/' + (key === 'icons' ? 'png' : 'webp') + ';base64,' + readFileSync(join(target(key), path), 'base64');
+    const data = readFileSync(join(target(currentPack(key)), path));
+    const type = materialFormat(data, key === 'icons');
+
+    return type ? 'data:image/' + type + ';base64,' + data.toString('base64') : undefined;
   } catch {
     return undefined;
   }
@@ -84,25 +155,26 @@ export function sources(mirrors: unknown) {
   return [...urls];
 }
 
-// 只检出受信任的提交。镜像即使返回了别的分支，也不会写入运行目录。
-async function download(key: Pack, url: string, dir: string) {
+async function download(pack: Manifest, url: string, dir: string) {
   const git = await import('isomorphic-git');
   const { request } = await import('isomorphic-git/http/node');
-  const pack = packs[key];
+  const { key } = pack;
   const signal = AbortSignal.timeout(300000);
   const options = { fs, dir, cache: {} };
 
   await git.clone({
     ...options,
     url,
-    ref: pack.branch,
+    ref: packs[key].branch,
     depth: 1,
     singleBranch: true,
     noTags: true,
     noCheckout: true,
     http: { request: args => request({ ...args, signal }) }
   });
-  if ((await git.resolveRef({ ...options, ref: 'HEAD' })) !== pack.revision) {
+  const oid = await git.resolveRef({ ...options, ref: 'HEAD' });
+
+  if (pack.version === 1 && oid !== packs[key].revision) {
     throw new Error('素材版本不匹配');
   }
   const paths = (await git.listFiles({ ...options, ref: 'HEAD' })).filter(path => (key === 'icons' ? iconPattern : facePattern).test(path)).sort();
@@ -116,9 +188,15 @@ async function download(key: Pack, url: string, dir: string) {
   for (const folder of new Set(paths.map(dirname))) {
     await mkdir(join(output, folder), { recursive: true });
   }
-  for (const path of paths) {
-    const { blob } = await git.readBlob({ ...options, oid: pack.revision, filepath: path });
+  let bytes = 0;
 
+  for (const path of paths) {
+    const { blob } = await git.readBlob({ ...options, oid, filepath: path });
+
+    bytes += blob.length;
+    if (!materialFormat(Buffer.from(blob), key === 'icons') || bytes > 256 * 1024 * 1024) {
+      throw Error('素材格式或大小异常');
+    }
     hash.update(path + '\0').update(blob);
     await writeFile(join(output, path), blob, { flag: 'wx' });
   }
@@ -126,27 +204,58 @@ async function download(key: Pack, url: string, dir: string) {
     throw new Error('素材校验失败');
   }
   await writeFile(join(output, 'complete'), pack.digest);
-  await rename(output, target(key));
+  await rename(output, target(pack));
 }
 
-async function install(key: Pack, mirrors: unknown) {
-  const { label, count } = packs[key];
+async function install(key: Pack, mirrors: unknown, update: boolean) {
+  const { label } = packs[key];
+  const previous = currentPack(key);
+  const exists = installed(key);
 
-  if (installed(key)) {
+  if (exists && !update) {
     return label + '已安装，跳过下载';
   }
+  if (!exists && update) {
+    return label + '未安装，已跳过';
+  }
+
+  const pack = await latest(key).catch(error => {
+    if (exists) {
+      throw error;
+    }
+
+    return baseline(key);
+  });
+
+  if (exists && pack.version < previous.version) {
+    throw Error('远端版本较旧，拒绝回退');
+  }
+  if (exists && pack.version === previous.version) {
+    if (pack.digest !== previous.digest) {
+      throw Error('同版本素材校验值发生变化');
+    }
+
+    return label + '已是最新版本 v' + pack.version;
+  }
+
   await mkdir(root, { recursive: true });
   for (const url of sources(mirrors)) {
     const dir = await mkdtemp(join(root, '.install-'));
 
     try {
-      await download(key, url, dir);
-
-      return label + '已安装，共 ' + count + ' 张';
-    } catch (error) {
-      if (installed(key)) {
-        return label + '已安装';
+      if (!complete(pack)) {
+        await download(pack, url, dir);
       }
+      if (pack.version > 1) {
+        const tmp = join(dir, 'active.json');
+
+        await writeFile(tmp, JSON.stringify(pack));
+        await rename(tmp, pointer(key));
+      }
+      active.set(key, pack);
+
+      return label + (exists ? '已更新' : '已安装') + '至 v' + pack.version + '，共 ' + pack.count + ' 张';
+    } catch (error) {
       globalThis.logger?.warn('[miao] 素材下载失败', key, new URL(url).host, error);
     } finally {
       await rm(dir, { recursive: true, force: true });
@@ -157,13 +266,13 @@ async function install(key: Pack, mirrors: unknown) {
 
 const pending = new Map<Pack, Promise<string>>();
 
-export function installMaterials(key: Pack, mirrors: unknown = []) {
+export function installMaterials(key: Pack, mirrors: unknown = [], update = false) {
   const current = pending.get(key);
 
   if (current) {
     return current;
   }
-  const task = install(key, mirrors).finally(() => pending.delete(key));
+  const task = install(key, mirrors, update).finally(() => pending.delete(key));
 
   pending.set(key, task);
 

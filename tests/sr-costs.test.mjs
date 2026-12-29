@@ -32,7 +32,7 @@ test('星铁养成材料覆盖完整角色名单，按档位展示且不误接�
 test('总量按角色读取，星神与普通欢愉角色分开，加载图标不污染下次查询', async () => {
   const req = guideRequest('/星铁星神★阿哈养成材料');
   const d = await characterGuide(req, async (rows, kind) => {
-    if (kind === 'railMaterial') for (const x of rows) x.icon = 'icon-' + x.id;
+    if (kind === 'srMaterial') for (const x of rows) x.icon = 'icon-' + x.id;
   });
   assert.deepEqual(
     d.training.flat().map(x => x.num),

@@ -86,7 +86,7 @@ export default async (e: EventsEnum) => {
   const prepare = Reflect.get(mhy, 'prepareMihoyoIcons');
 
   if (typeof prepare === 'function') {
-    await Promise.allSettled([prepare([portrait], game), prepare(d.rows, game === 'gs' ? 'material' : 'railMaterial')]);
+    await Promise.allSettled([prepare([portrait], game), prepare(d.rows, game === 'gs' ? 'material' : 'srMaterial')]);
   }
   if ((origin?.personal && (await getUid()) !== saved?.uid) || (inventory?.status === 'ok' && (await getUid()) !== inventoryUid)) {
     return sendRows(event, false, examples, '当前 UID 已切换，请重新计算。');

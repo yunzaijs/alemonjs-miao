@@ -40,7 +40,7 @@ test('仅补当前页面缺失图标，离线仍有资料，过滤内部技能',
   assert.ok(calls.includes('material'));
   calls.length = 0;
   const s = await characterGuide(guideRequest('/希儿行迹'), fill);
-  assert.ok(!calls.includes('railMaterial'));
+  assert.ok(!calls.includes('srMaterial'));
   assert.ok(!s.srData.skills.some(x => x.type_text.startsWith('dev_')));
   assert.ok(s.srData.skills.find(x => x.name === '幻身').simple_desc.includes('隐身'));
   const offline = await characterGuide(guideRequest('/希儿素材'), async () => {

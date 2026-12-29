@@ -8,7 +8,7 @@ const roster = Object.values(GS_CHARACTERS);
 export function characterMeta(input: string) {
   return roster.find(item => item.name === input) ?? roster.find(item => item.abbr === input);
 }
-export async function reportArt<T extends { name: string; avatar?: string }>(rows: T[], kind: 'gs' | 'sr' | 'weapon' | 'lightCone' | 'railMaterial' = 'gs') {
+export async function reportArt<T extends { name: string; avatar?: string }>(rows: T[], kind: 'gs' | 'sr' | 'weapon' | 'lightCone' | 'srMaterial' = 'gs') {
   const icons = rows.map(({ name, avatar }) => ({
     name: kind === 'sr' && !/^(星|穹)·/.test(name) ? srArtName(name) : name,
     icon:

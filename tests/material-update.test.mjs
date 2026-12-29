@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+
+test('初版迁移、独立更新、新头像读取、重启恢复及拒绝降级', async t => {
+  const cwd = process.cwd();
+  const dir = await mkdtemp(join(tmpdir(), 'miao-update-'));
+  t.after(async () => {
+    process.chdir(cwd);
+    await rm(dir, { recursive: true, force: true });
+  });
+  const path = 'face/新增头像.webp';
+  await mkdir(join(dir, 'face'));
+  const png = await readFile(new URL('../src/assets/common/icon.png', import.meta.url));
+  await writeFile(join(dir, path), png);
+  execFileSync(process.execPath, ['--import', 'tsx', 'scripts/material-manifest.mjs', 'gs', '2', dir]);
+  const manifest = JSON.parse(await readFile(join(dir, 'materials.json'), 'utf8'));
+  assert.equal(manifest.count, 1);
+  process.chdir(dir);
+  const { packs, currentPack, installMaterials, installed } = await import('../lib/model/miao/materials.js');
+  const root = join(dir, 'data/alemonjs-miao/materials');
+  const old = join(root, packs.gs.revision);
+  await mkdir(old, { recursive: true });
+  await writeFile(join(old, 'complete'), packs.gs.digest);
+  assert.ok(installed('gs'));
+  assert.equal(currentPack('gs').version, 1);
+  const staged = join(root, 'gs-' + manifest.digest);
+  await mkdir(join(staged, 'face'), { recursive: true });
+  await writeFile(join(staged, path), png);
+  await writeFile(join(staged, 'complete'), manifest.digest);
+  const fetch = t.mock.method(globalThis, 'fetch', async url => {
+    assert.equal(url, 'https://raw.githubusercontent.com/yunzaijs/alemonjs-miao/materials-gs/materials.json');
+    return Response.json(manifest);
+  });
+  assert.match(await installMaterials('gs', [], true), /已更新至 v2/);
+  const { getCharacterFace } = await import('../lib/assets/character/index.js');
+  assert.ok(getCharacterFace('gs', '新增头像')?.startsWith('data:image/png;base64,'));
+  assert.match(await installMaterials('gs', [], true), /最新版本/);
+  assert.equal((await import('../lib/model/miao/materials.js?restart')).currentPack('gs').version, 2);
+  fetch.mock.mockImplementation(async () => new Response(null, { status: 404 }));
+  await assert.rejects(installMaterials('gs', [], true), /拒绝回退/);
+  fetch.mock.mockImplementation(async () => Response.json({ ...manifest, key: 'sr' }));
+  await assert.rejects(installMaterials('gs', [], true), /清单无效/);
+  assert.ok(getCharacterFace('gs', '新增头像'));
+  assert.equal(await readFile(join(old, 'complete'), 'utf8'), packs.gs.digest);
+  assert.equal(installed('sr'), false);
+});
