@@ -105,6 +105,9 @@ export declare function backup(scope: Scope, game: Game, op: string, getUid: () 
     readonly missingUid: true;
     confirmation?: undefined;
     uid?: undefined;
+    restore?: undefined;
+    from?: undefined;
+    to?: undefined;
     game?: undefined;
     op?: undefined;
     at?: undefined;
@@ -118,6 +121,25 @@ export declare function backup(scope: Scope, game: Game, op: string, getUid: () 
     confirmation: string;
     uid: string;
     readonly missingUid?: undefined;
+    restore?: undefined;
+    from?: undefined;
+    to?: undefined;
+    game?: undefined;
+    op?: undefined;
+    at?: undefined;
+    base?: undefined;
+    total?: undefined;
+    changed?: undefined;
+    page?: undefined;
+    pages?: undefined;
+    rows?: undefined;
+} | {
+    restore: string;
+    uid: string;
+    from: string;
+    to: string;
+    readonly missingUid?: undefined;
+    confirmation?: undefined;
     game?: undefined;
     op?: undefined;
     at?: undefined;
@@ -186,6 +208,9 @@ export declare function backup(scope: Scope, game: Game, op: string, getUid: () 
     }[];
     readonly missingUid?: undefined;
     confirmation?: undefined;
+    restore?: undefined;
+    from?: undefined;
+    to?: undefined;
 }>;
 export type BackupReport = Extract<Awaited<ReturnType<typeof backup>>, {
     rows: unknown[];
