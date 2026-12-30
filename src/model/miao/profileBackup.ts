@@ -1,3 +1,4 @@
+import { issueConfirmation, consumeConfirmation } from './confirmation';
 import { createHash } from 'node:crypto';
 import { getIoRedis } from '@alemonjs/db';
 import { fetchProfile, type ProfileAvatar } from './enka';
@@ -99,6 +100,12 @@ export function confirmVersion(key: string, raw: string | null, action = '') {
 }
 
 export async function backup(scope: Scope, game: Game, op: string, getUid: () => Promise<string | undefined | null>, page = 1, fetcher = fetchProfile) {
+  const purpose = 'backup:' + game;
+  const claimed = /^(确认|取消)/.test(op) ? await consumeConfirmation(scope, purpose, op.split(' ')[1]) : null;
+
+  if (op.startsWith('取消备份操作 ')) {
+    return claimed ? '已取消备份操作。' : '确认已失效。';
+  }
   const uid = await getUid();
 
   if (!uid || !/^\d{9,10}$/.test(uid)) {
@@ -118,7 +125,7 @@ export async function backup(scope: Scope, game: Game, op: string, getUid: () =>
   const token = confirmVersion(key, raw);
 
   if (op === '删除面板备份') {
-    return { confirmation: token, uid };
+    return { confirmation: await issueConfirmation(scope, purpose, token), uid };
   }
   if (op === '备份面板' || op === '面板变化') {
     const profile = await fetcher(uid, game);
@@ -149,16 +156,16 @@ export async function backup(scope: Scope, game: Game, op: string, getUid: () =>
     const restore = confirmVersion(key, raw, 'restore');
 
     if (op === '恢复面板') {
-      return { restore, uid, from: current!.at, to: base.at };
+      return { restore: await issueConfirmation(scope, purpose, restore), uid, from: current!.at, to: base.at };
     }
-    if (op !== '确认恢复面板 ' + restore) {
-      return '备份或 UID 已变更，请重新确认恢复。';
+    if (claimed !== restore) {
+      return '确认已失效或备份、UID 已变更，请重新确认恢复。';
     }
     [current, base] = [base, current];
     next = JSON.stringify({ current, previous: base });
   } else if (op.startsWith('确认删除面板备份')) {
-    if (op !== '确认删除面板备份 ' + token) {
-      return '备份或 UID 已变更，请重新确认删除。';
+    if (claimed !== token) {
+      return '确认已失效或备份、UID 已变更，请重新确认删除。';
     }
     next = '';
   }

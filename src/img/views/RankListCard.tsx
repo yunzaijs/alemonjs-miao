@@ -10,6 +10,7 @@ export interface RankListData {
   charElement?: string;
   type: string; // 'mark' | 'crit'
   entries: RankEntry[];
+  submitted?: boolean;
 }
 interface Props {
   data: RankListData;
@@ -22,9 +23,13 @@ export default function RankListCard({ data: d }: Props) {
     <Page
       title={d.charName}
       hero={<Face src={d.faceImg} name={d.charName} game={d.game} />}
-      tag='群内排行榜'
+      tag={d.submitted ? '已提交 · 群内排行' : '群内排行榜'}
       kind='league'
-      footer={'/' + (d.game === 'sr' ? '星铁' : '原神') + d.charName + '提交排名　公开 UID 和分数 · 退出排名可撤回'}
+      footer={
+        d.submitted
+          ? 'UID 和分数已在本群公开，可随时撤回。'
+          : '/' + (d.game === 'sr' ? '星铁' : '原神') + d.charName + '提交排名　公开 UID 和分数 · 退出排名可撤回'
+      }
       game={d.game}
       meta={[d.charElement, mark ? (d.game === 'sr' ? '遗器评分' : '圣遗物评分') : '双暴'].filter(Boolean).join(' · ')}
     >

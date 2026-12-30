@@ -5,8 +5,17 @@ test('面板摘要按账号隔离，比较、回退、并发保护与失效的�
   const old = globalThis.ioRedis,
     db = new Map();
   globalThis.ioRedis = {
+    setex: async (key, ttl, value) => {
+      assert.equal(ttl, 60);
+      db.set(key, value);
+    },
     get: async k => db.get(k) ?? null,
     eval: async (script, n, key, prev, next) => {
+      if (key.startsWith('data:alemonjs-miao:confirm:')) {
+        const value = db.get(key);
+        db.delete(key);
+        return value;
+      }
       assert.ok(script.includes('2592000'));
       if ((db.get(key) ?? '') !== prev) return 0;
       if (next) db.set(key, next);
@@ -38,6 +47,15 @@ test('面板摘要按账号隔离，比较、回退、并发保护与失效的�
   const results = await Promise.all([run('备份面板'), run('备份面板')]);
   assert.equal(results.filter(x => x.at === '90').length, 1);
   assert.match(await run('确认删除面板备份 ' + confirmation), /已变更/);
+  for (const [action, field] of [
+    ['恢复面板', 'restore'],
+    ['删除面板备份', 'confirmation']
+  ]) {
+    const code = (await run(action))[field];
+    assert.match(await run('取消备份操作 ' + code), /已取消/);
+    assert.match(await run('确认' + action + ' ' + code), /失效/);
+    assert.equal((await run('面板备份')).at, '90');
+  }
   const request = await run('恢复面板');
   assert.equal((await run('面板备份')).at, '90');
   assert.equal((await run('确认恢复面板 ' + request.restore)).at, '80');

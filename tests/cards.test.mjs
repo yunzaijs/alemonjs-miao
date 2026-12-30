@@ -248,3 +248,14 @@ test('角色对比、猜角色和副本卡按原顺序显示图片，缺图保�
   assert.doesNotMatch(domain,/仲夏庭园/);
   assert.match(render(Domain,{data}),/影蚀的遗伤.*遥天奉翠华引.*肇史之遗/s);
 });
+
+test('历史面板标签优先于本地重算，新鲜缓存仍显示本地重算', async () => {
+  const { default: ProfileListCard } = await import('../lib/img/views/ProfileListCard.js');
+  for (const game of ['gs', 'sr']) {
+    const data = { game, uid: '100000001', avatars: [], reload: true, updateTime: '12:00' };
+    const render = stale => renderToStaticMarkup(createElement(ProfileListCard, { data: { ...data, stale } }));
+    assert.match(render(true), /历史面板/);
+    assert.doesNotMatch(render(true), /本地重算/);
+    assert.match(render(false), /本地重算/);
+  }
+});

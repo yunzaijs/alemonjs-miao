@@ -7,10 +7,41 @@ export interface ProfilePolicy {
   refresh?: boolean;
   onCooldown?: (seconds: number) => void;
   localOnly?: boolean;
+  onHistory?: (status: 'expired' | 'missing' | 'available') => void;
   owner?: string;
 }
-type Entry = { owner?: string; data: ProfileData; until: number; retryAt: number; discard: number };
+type Entry = { data: ProfileData; until: number; retryAt: number; discard: number };
 const entries = new Map<string, Entry>();
+
+// 私聊记录只引用本人看过的版本，公开查询刷新或其他用户清理时不会替换它。
+type Query = Promise<ProfileData | null>;
+type Recent = { key: string; entry: Entry } | { key: string; entry?: undefined; discard: number; state: 'expired' | 'cleared'; blocked?: WeakSet<Query> };
+const recent = new Map<string, Recent>();
+// 同一用户只允许最新一次未被清理的请求写回；不同用户仍共享公开请求。
+const active = new Map<string, { key: string; task: Query }>();
+
+function saveRecent(owner: string, record: Recent) {
+  recent.delete(owner);
+  if (recent.size >= 256) {
+    recent.delete(recent.keys().next().value!);
+  }
+  recent.set(owner, record);
+}
+
+function invalidate(key: string) {
+  entries.delete(key);
+  for (const [owner, record] of recent) {
+    if (record.key === key) {
+      recent.delete(owner);
+    }
+  }
+}
+function remember(owner: string | undefined, key: string, entry: Entry) {
+  if (!owner) {
+    return;
+  }
+  saveRecent(owner, { key, entry });
+}
 const health = new Map<string, { failures: number; until: number }>();
 
 type Activity = { name: string; state: string; ok?: number; until: number };
@@ -55,7 +86,7 @@ async function query(key: string, uid: string, game: 'gs' | 'sr', sources: strin
     } catch (error) {
       if (error instanceof Error && error.message === 'unavailable-role') {
         update('角色不可用');
-        entries.delete(key);
+        invalidate(key);
         if (main) {
           return null;
         }
@@ -72,14 +103,14 @@ async function query(key: string, uid: string, game: 'gs' | 'sr', sources: strin
     if (!data) {
       update('无有效响应');
       if (main) {
-        entries.delete(key);
+        invalidate(key);
       }
       continue;
     }
     health.delete(service);
     update(data.avatars.length ? '正常' : '展示为空', 0, true);
     if (!data.avatars.length) {
-      entries.delete(key);
+      invalidate(key);
       if (main) {
         return data;
       }
@@ -126,40 +157,85 @@ export async function loadPublic(
       entries.delete(id);
     }
   }
+  // 过期后立即释放面板内容，仅保留五分钟状态，供本人查询。
+  for (const [owner, record] of recent) {
+    if (record.entry && record.entry.discard <= now) {
+      recent.set(owner, { key: record.key, state: 'expired', discard: record.entry.discard + 300000 });
+      if (record.entry.discard + 300000 <= now) {
+        recent.delete(owner);
+      }
+    } else if (!record.entry && record.discard <= now) {
+      recent.delete(owner);
+    }
+  }
+  const previous = policy.owner ? recent.get(policy.owner) : undefined;
+  const history = previous?.key === key ? previous : undefined;
+  const saved = history?.entry;
+
+  policy.onHistory?.(saved ? 'available' : history && !history.entry && history.state === 'expired' ? 'expired' : 'missing');
   const fresh = entries.get(key);
 
   if (policy.localOnly) {
-    return fresh && policy.owner && fresh.owner === policy.owner ? structuredClone({ ...fresh.data, cached: true, stale: fresh.until <= now }) : null;
+    return saved ? structuredClone({ ...saved.data, cached: true, stale: saved.until <= now }) : null;
   }
   if (policy.refresh && fresh && fresh.retryAt > now) {
     policy.onCooldown?.(Math.ceil((fresh.retryAt - now) / 1000));
 
     return null;
   }
-  if (!policy.refresh && fresh && fresh.until > now && (policy.view || Number(fresh.data.ttl) > 0)) {
+  // 本人清理后跳过共享命中一次，保留其他人的缓存和数据源冷却。
+  const cleared = history && !history.entry && history.state === 'cleared';
+
+  if (!cleared && !policy.refresh && fresh && fresh.until > now && (policy.view || Number(fresh.data.ttl) > 0)) {
+    remember(policy.owner, key, fresh);
+
     return structuredClone({ ...fresh.data, cached: true });
   }
   let task = pending.get(key);
 
-  if (!task) {
-    task = query(key, uid, game, sources, read).finally(() => pending.delete(key));
+  if (!task || (cleared && history.blocked?.has(task))) {
+    // 清理后首次查询排在旧请求之后，防止两次数据源响应乱序覆盖。
+    const run = () => query(key, uid, game, sources, read);
+
+    task = (task ? task.then(run, run) : run()).finally(() => {
+      if (pending.get(key) === task) {
+        pending.delete(key);
+      }
+    });
     pending.set(key, task);
   }
-  const data = await task;
+  const owner = policy.owner;
+  const request = { key, task };
 
+  if (owner) {
+    active.set(owner, request);
+  }
+  let data: ProfileData | null;
+  let canWrite = false;
+
+  try {
+    data = await task;
+  } finally {
+    if (owner && active.get(owner) === request) {
+      active.delete(owner);
+      canWrite = true;
+    }
+  }
   if (data) {
     const item = entries.get(key);
 
-    if (item && policy.owner) {
-      item.owner = policy.owner;
+    if (canWrite && item && item.data === data) {
+      remember(policy.owner, key, item);
     }
 
     return structuredClone(data);
   }
+  if (saved && policy.owner && recent.get(policy.owner)?.entry !== saved) {
+    policy.onHistory?.('missing');
+  }
   // 只有本人私聊列表可降级。排名、快照、详情和计算调用只接收有效数据。
-  const saved = entries.get(key);
 
-  if (!policy.refresh && policy.owner && saved?.owner === policy.owner && saved.discard > Date.now()) {
+  if (!policy.refresh && policy.owner && saved && recent.get(policy.owner)?.entry === saved && saved.discard > Date.now()) {
     return structuredClone({ ...saved.data, stale: true });
   }
 
@@ -168,16 +244,24 @@ export async function loadPublic(
 
 // 清理仅限当前用户私聊产生的降级快照。备份、排行和历史装备快照使用独立存储。
 export function clearOwnedPanels(owner: string) {
-  let count = 0;
+  const record = recent.get(owner);
+  const running = active.get(owner);
 
-  for (const [key, entry] of entries) {
-    if (entry.owner === owner) {
-      entries.delete(key);
-      count++;
-    }
+  active.delete(owner);
+  if (!record?.entry && !running) {
+    return 0;
   }
+  const key = running?.key ?? record!.key;
+  const task = pending.get(key);
 
-  return count;
+  saveRecent(owner, {
+    key,
+    state: 'cleared',
+    discard: Math.max(Date.now() + 1800000, record?.entry?.discard ?? 0),
+    blocked: task ? new WeakSet([task]) : undefined
+  });
+
+  return 1;
 }
 export function panelDiagnostics(now = Date.now()) {
   return [...activity.values()].map(s => {

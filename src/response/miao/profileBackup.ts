@@ -64,10 +64,10 @@ export default async (e: EventsEnum) => {
       [
         [
           ['确认恢复', base + '确认恢复面板 ' + d.restore],
-          ['取消', base + '面板备份']
+          ['取消', base + '取消备份操作 ' + d.restore]
         ]
       ],
-      ['确认交换本地备份？', 'UID ' + d.uid, '当前版本  ' + d.from, '恢复版本  ' + d.to, '不会改变游戏内装备。'].join('\n')
+      ['确认交换本地备份？', 'UID ' + d.uid, '当前版本  ' + d.from, '恢复版本  ' + d.to, '不会改变游戏内装备。请在 60 秒内确认。'].join('\n')
     );
   }
   if ('confirmation' in d) {
@@ -77,10 +77,26 @@ export default async (e: EventsEnum) => {
       [
         [
           ['确认删除', base + '确认删除面板备份 ' + d.confirmation],
-          ['取消', base + '面板备份']
+          ['取消', base + '取消备份操作 ' + d.confirmation]
         ]
       ],
-      '将删除 UID ' + d.uid + ' 的两版面板与配装。确认后无法恢复。'
+      '将删除 UID ' + d.uid + ' 的两版面板与配装。确认后无法恢复。\n请在 60 秒内确认。'
+    );
+  }
+  if (op === '备份面板' || op.startsWith('确认恢复面板 ')) {
+    const title = base.slice(1) + (op === '备份面板' ? '面板已备份' : '已恢复上版备份');
+
+    return sendRows(
+      event,
+      false,
+      [
+        [
+          ['查看', base + '面板备份'],
+          ['变化', base + '面板变化'],
+          ['管理', base + '备份管理']
+        ]
+      ],
+      [title, '', 'UID ' + d.uid, '角色　' + d.total + ' 位', '数据时间　' + d.at].join('\n')
     );
   }
   const rows = await reportArt(d.rows, game).catch(() => d.rows);

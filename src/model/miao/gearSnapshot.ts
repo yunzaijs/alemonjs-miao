@@ -1,3 +1,4 @@
+import { issueConfirmation, consumeConfirmation } from './confirmation';
 import { randomBytes } from 'node:crypto';
 import { promisify } from 'node:util';
 import { gzip, gunzip } from 'node:zlib';
@@ -164,6 +165,22 @@ export function findSnapshot(list: Snapshot[], input: string) {
       : list.find(s => s.name === input || '@' + s.id === input);
 }
 export async function snapshot(scope: Scope, getUid: GetUid, op: string, args: string, fetcher = fetchProfile) {
+  const purpose = 'gear-snapshot';
+  const confirming = op.startsWith('确认');
+  const cancel = op === '取消快照操作';
+  const parts = args
+    .trim()
+    .split(/[\s,，、/]+/)
+    .filter(Boolean);
+  const code = confirming || cancel ? parts.pop() : undefined;
+  const claimed = code && /^[a-f0-9]{12}$/.test(code) ? await consumeConfirmation(scope, purpose, code) : null;
+
+  if ((confirming || cancel) && !claimed) {
+    return '确认已失效，请重新发起操作。';
+  }
+  if (cancel) {
+    return '已取消快照操作。';
+  }
   const uid = await getUid();
 
   if (!uid || !/^\d{9,10}$/.test(uid)) {
@@ -171,12 +188,6 @@ export async function snapshot(scope: Scope, getUid: GetUid, op: string, args: s
   }
   const { archive, write, token } = await read(scope, uid);
   const list = archive.list;
-  const parts = args
-    .trim()
-    .split(/[\s,，、/]+/)
-    .filter(Boolean);
-  const confirming = op.startsWith('确认');
-  const code = confirming ? parts.pop() : '';
   const selector = parts.shift() ?? '';
   let notice = '';
 
@@ -189,11 +200,13 @@ export async function snapshot(scope: Scope, getUid: GetUid, op: string, args: s
     const old = list.find(s => s.name === name);
     const confirmation = token('覆盖' + name);
 
-    if (confirming && (!old || confirmation !== code)) {
+    if (confirming && (!old || confirmation !== claimed)) {
       return '快照或 UID 已变化，请重新确认覆盖。';
     }
     if (old && !confirming) {
-      return { kind: 'confirm', uid, label: '覆盖', name, command: '/原神确认覆盖快照 ' + name + ' ' + confirmation } as const;
+      const ticket = await issueConfirmation(scope, purpose, confirmation);
+
+      return { kind: 'confirm', uid, label: '覆盖', name, ticket, command: '/原神确认覆盖快照 ' + name + ' ' + ticket } as const;
     }
     if (!old && list.filter(s => !s.auto).length >= 50) {
       return '已保存 50 份手动快照，请先删除旧快照。';
@@ -229,15 +242,18 @@ export async function snapshot(scope: Scope, getUid: GetUid, op: string, args: s
     const confirmation = token('删除' + id);
 
     if (!confirming) {
+      const ticket = await issueConfirmation(scope, purpose, confirmation);
+
       return {
+        ticket,
         kind: 'confirm',
         uid,
         label: '删除',
         name: all ? '全部 ' + list.length + ' 份快照与更新基线' : item!.name,
-        command: '/原神确认删除快照 ' + id + ' ' + confirmation
+        command: '/原神确认删除快照 ' + id + ' ' + ticket
       } as const;
     }
-    if (code !== confirmation) {
+    if (claimed !== confirmation) {
       return '快照或 UID 已变化，请重新确认删除。';
     }
     archive.list = all ? [] : list.filter(s => s !== item);

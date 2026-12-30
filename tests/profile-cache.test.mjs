@@ -120,3 +120,86 @@ test('更新跳过默认缓存，并发合并，冷却明确提示，失败不�
   assert.equal(calls, 3);
   assert.equal((await run(false)).stale, true);
 });
+
+test('公开缓存命中后关联到本人，独立清理、历史回退和过期均不串号',async t=>{
+ const {clearOwnedPanels}=await import('../lib/model/miao/profileCache.js');
+ let now=Date.now(),hits=0;
+ t.mock.method(Date,'now',()=>now);
+ t.mock.method(globalThis,'fetch',async()=>{hits++;return Response.json(gs)});
+ const get=(owner,localOnly=false,onHistory)=>fetchProfile('800099221','gs',{view:true,owner,localOnly,onHistory});
+ await get();
+ for(const owner of ['Alice','Bob']){
+   assert.equal(await get(owner,true),null);
+   assert.equal((await get(owner)).cached,true);
+   assert.equal((await get(owner,true)).avatars.length,1);
+ }
+ assert.equal(hits,1);
+ assert.equal(clearOwnedPanels('Alice'),1);
+ assert.equal(await get('Alice',true),null);
+ assert.equal(clearOwnedPanels('Alice'),0);
+ await get('Alice');
+ assert.equal(hits,2);
+ assert.equal((await get('Bob',true)).avatars.length,1);
+ now+=21000;
+ assert.equal((await get('Bob',true)).stale,true);
+ now+=1800000;
+ let state;
+ assert.equal(await get('Bob',true,s=>{state=s}),null);
+ assert.equal(state,'expired');
+ assert.equal(hits,2);
+});
+
+test('共享请求中清理仅阻止本人的旧响应回写，其他用户继续正常重载', async t => {
+  const { loadPublic, clearOwnedPanels } = await import('../lib/model/miao/profileCache.js');
+  let now = Date.now(), calls = 0, release;
+  t.mock.method(Date, 'now', () => now);
+  const read = async () => {
+    if (++calls === 2) await new Promise(resolve => { release = resolve; });
+    return { avatars: [{ name: '琴' }], ttl: 1, version: calls };
+  };
+  const run = (owner, localOnly=false) => loadPublic('800099301','gs',undefined,undefined,'fixture-a',read,{owner,localOnly,view:true});
+  await run('clear-A');
+  now += 2000;
+  const first = run('clear-A'), shared = run('clear-B');
+  assert.equal(calls,2);
+  assert.equal(clearOwnedPanels('clear-A'),1);
+  release();
+  await Promise.all([first,shared]);
+  assert.equal(await run('clear-A',true),null);
+  assert.equal((await run('clear-B',true)).version,2);
+  assert.equal((await run('clear-A')).version,3);
+  assert.equal((await run('clear-B',true)).version,2);
+});
+
+test('首查未返回时清理，紧接着两次查询合并到新的请求，旧结果不写入',async()=>{
+  const { loadPublic,clearOwnedPanels }=await import('../lib/model/miao/profileCache.js');
+  const releases=[];
+  const read=()=>new Promise(resolve=>releases.push(resolve));
+  const run=(localOnly=false)=>loadPublic('800099302','sr',undefined,undefined,'fixture-b',read,{owner:'clear-C',localOnly,view:true});
+  const first=run();
+  assert.equal(clearOwnedPanels('clear-C'),1);
+  const next=run(),same=run();
+  releases[0]({avatars:[{}],ttl:10,version:1});
+  await first;
+  assert.equal(await run(true),null);
+  assert.equal(releases.length,2);
+  releases[1]({avatars:[{}],ttl:10,version:2});
+  assert.equal(await run(true),null);
+  for(const result of await Promise.all([next,same]))assert.equal(result.version,2);
+  assert.equal((await run(true)).version,2);
+});
+
+test('其他账号触发过期回收，保留五分钟过期标记且不再读取历史数据',async t=>{
+  const {loadPublic}=await import('../lib/model/miao/profileCache.js');
+  let now=Date.now(),state;
+  t.mock.method(Date,'now',()=>now);
+  const run=(owner,localOnly=false)=>loadPublic('800099303','gs',undefined,undefined,'fixture-c',async()=>({avatars:[{}],ttl:1}),{owner,localOnly,view:true,onHistory:s=>{state=s}});
+  await run('expiry-A');
+  now+=1800001;
+  await run('expiry-B');
+  assert.equal(await run('expiry-A',true),null);
+  assert.equal(state,'expired');
+  now+=300000;
+  assert.equal(await run('expiry-A',true),null);
+  assert.equal(state,'missing');
+});

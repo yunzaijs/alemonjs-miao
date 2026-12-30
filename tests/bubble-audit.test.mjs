@@ -50,3 +50,16 @@ test('群排名未参与时隐藏撤回，参与后才显示更新和退出', as
     );
   }
 });
+test('历史翻页保留私聊重载和 UID，删除与取消分别路由', async () => {
+  const { miaoRouteRules: r } = await import('../lib/constants/mihoyo.js');
+  const { reportPage } = await import('../lib/model/miao/report.js');
+  for (const game of ['原神', '星铁']) {
+    const base = '/喵喵重载' + game + '面板 100000001';
+    const next = reportPage(base, Array(8).fill(0), 6).buttons[0][1];
+    assert.deepEqual(r.reload.exec(next).slice(1), [game, '100000001']);
+    assert.equal(reportPage(next, Array(8).fill(0), 6).buttons[0][1], base + ' 第1页');
+    assert.match('/' + game + '取消备份操作 0123456789ab', r.profileBackup);
+    for (const op of ['取消删除', '确认删除'])
+      assert.equal(r.panelCover.exec('/' + game + op + (game === '原神' ? '胡桃' : '希儿') + '面板图1 0123456789abcdef').groups.op, op);
+  }
+});

@@ -39,6 +39,23 @@ test('真实 Redis 群榜提交、切换 UID、关闭和撤回', async t => {
 
   const redis = clients[0];
   globalThis.ioRedis = redis;
+  await t.test('确认会话隔离身份、会话和目标，60 秒过期且并发仅消费一次', async () => {
+    const { issueConfirmation, consumeConfirmation } = await import('../lib/model/miao/confirmation.js');
+    const e = { Platform: 'qq', BotId: 'b', UserId: 'u', ChannelId: 'c', name: 'message.create' };
+    for (const purpose of ['backup:sr', 'cover']) {
+      const code = await issueConfirmation(e, purpose, 'version', purpose === 'cover' ? 8 : 6);
+      const consume = (who = e, target = purpose) => consumeConfirmation(who, target, code);
+      for (const k of Object.keys(e)) assert.equal(await consume({ ...e, [k]: k === 'name' ? 'private.message.create' : 'other' }), null);
+      assert.equal(await consume(e, 'other'), null);
+      assert.deepEqual((await Promise.all([consume(), consume()])).filter(Boolean), ['version']);
+      const old = await issueConfirmation(e, purpose, 'old');
+      const [key] = await redis.keys('data:alemonjs-miao:confirm:*' + old + '*');
+      assert.ok([59, 60].includes(await redis.ttl(key)));
+      await redis.pexpire(key, 1);
+      await wait(10);
+      assert.equal(await consumeConfirmation(e, purpose, old), null);
+    }
+  });
   await t.test('角色图审批绑定具体投稿，未审核不得公开，撤回校验所有者', async () => {
     const { readArt, reviewArt } = await import('../lib/model/miao/gallery.js');
     const item = { id: '1234567890ab', owner: 'writer', bytes: 'test', type: 'png' };
@@ -54,23 +71,26 @@ test('真实 Redis 群榜提交、切换 UID、关闭和撤回', async t => {
     assert.equal(await readArt('pic'), undefined);
   });
   await t.test('探索榜按群、用户、游戏指标隔离，查榜与撤回不查私人数据', async () => {
-    const {exploreBoard,resetExploreRank}=await import('../lib/model/miao/exploreRank.js');
-    const actor={Platform:'qq',BotId:'bot',GuildId:'exploration',UserId:'one'};
-    const other={...actor,UserId:'two'};
-    const submit=(e,uid,score)=>exploreBoard(e,'gsChest','提交排名',async (user,mode)=>({uid,mode,score}));
-    const view=(e=actor,mode='gsChest')=>exploreBoard(e,mode,'排名',()=>assert.fail('查榜不读账号'));
-    assert.equal((await submit(actor,'100000001',123)).mine.label,'123');
-    assert.match(await submit(other,'100000001',456),/其他用户/);
-    const tied=await submit(other,'100000002',123);
-    assert.deepEqual(tied.rows.map(x=>x.rank),[1,1]);
-    assert.doesNotMatch(JSON.stringify(tied),/100000001|100000002/);
-    assert.equal((await view(actor,'gsAchievement')).total,0);
-    assert.equal((await view({...actor,GuildId:'other'})).total,0);
-    assert.equal((await submit(actor,'100000003',42)).mine.rank,2);
-    assert.match(await exploreBoard(actor,'gsChest','退出排名',()=>assert.fail('撤回不读账号')),/撤回/);
-    assert.equal((await view()).total,1);
-    assert.equal(await resetExploreRank(actor),1);
-    assert.equal((await view()).total,0);
+    const { exploreBoard, resetExploreRank } = await import('../lib/model/miao/exploreRank.js');
+    const actor = { Platform: 'qq', BotId: 'bot', GuildId: 'exploration', UserId: 'one' };
+    const other = { ...actor, UserId: 'two' };
+    const submit = (e, uid, score) => exploreBoard(e, 'gsChest', '提交排名', async (user, mode) => ({ uid, mode, score }));
+    const view = (e = actor, mode = 'gsChest') => exploreBoard(e, mode, '排名', () => assert.fail('查榜不读账号'));
+    assert.equal((await submit(actor, '100000001', 123)).mine.label, '123');
+    assert.match(await submit(other, '100000001', 456), /其他用户/);
+    const tied = await submit(other, '100000002', 123);
+    assert.deepEqual(
+      tied.rows.map(x => x.rank),
+      [1, 1]
+    );
+    assert.doesNotMatch(JSON.stringify(tied), /100000001|100000002/);
+    assert.equal((await view(actor, 'gsAchievement')).total, 0);
+    assert.equal((await view({ ...actor, GuildId: 'other' })).total, 0);
+    assert.equal((await submit(actor, '100000003', 42)).mine.rank, 2);
+    assert.match(await exploreBoard(actor, 'gsChest', '退出排名', () => assert.fail('撤回不读账号')), /撤回/);
+    assert.equal((await view()).total, 1);
+    assert.equal(await resetExploreRank(actor), 1);
+    assert.equal((await view()).total, 0);
   });
   await t.test('绝区零群榜隔离、并发提交、重置及撤回', async () => {
     const actor = { Platform: 'qq', BotId: 'bot', GuildId: 'zzz-room', UserId: 'one' };

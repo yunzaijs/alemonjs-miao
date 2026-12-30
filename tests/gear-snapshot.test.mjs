@@ -11,7 +11,8 @@ const avatar=(id,n)=>({name:'角色'+id,id,icon:'secret',sideIcon:'secret',weapo
 function mock(t){
  const saved=globalThis.ioRedis,db=new Map();
  t.after(()=>{globalThis.ioRedis=saved});
- globalThis.ioRedis={get:async k=>db.get(k)??null,eval:async(_,n,k,before,next)=>{
+ globalThis.ioRedis={setex:async(k,ttl,v)=>{assert.equal(ttl,60);db.set(k,v)},get:async k=>db.get(k)??null,eval:async(_,n,k,before,next)=>{
+ if(k.startsWith('data:alemonjs-miao:confirm:')){const v=db.get(k);db.delete(k);return v}
  if((db.get(k)??'')!==before)return 0;
  if(next)db.set(k,next);else db.delete(k);return 1;
  }};
@@ -65,3 +66,26 @@ test('自动更新只保存变更前的配装且仅保留五份',async t=>{
  assert.ok(!miaoRouteRules.gearSnapshot.test('/星铁装备快照'));
 });
 
+
+test('快照覆盖、删除单份和清空共用一次性确认，取消、过期和重放均无效',async t=>{
+ const db=mock(t);
+ const run=(op,args='')=>snapshot(scope,uid,op,args,async id=>({uid:id,updateTime:'12:05',avatars:[avatar(1,1)]}));
+ await run('保存快照','深渊');
+ for(const [op,arg] of [['保存快照','深渊'],['删除快照','1'],['删除全部快照','']]){
+   for(const expire of [false,true]){
+     const ask=await run(op,arg);
+     const [action,...rest]=ask.command.split(' ');
+     assert.match(ask.command,miaoRouteRules.gearSnapshot);
+     assert.match('/原神取消快照操作 '+ask.ticket,miaoRouteRules.gearSnapshot);
+     if(expire) db.delete([...db.keys()].find(k=>k.includes(ask.ticket)));
+     else assert.match(await run('取消快照操作',ask.ticket),/已取消/);
+     assert.match(await run(action.slice(3),rest.join(' ')),/失效/);
+     assert.equal((await run('装备快照')).list.length,1);
+   }
+ }
+ const ask=await run('删除全部快照');
+ const args=ask.command.split(' ').slice(1).join(' ');
+ const result=await Promise.all([run('确认删除快照',args),run('确认删除快照',args)]);
+ assert.equal(result.filter(x=>x.kind==='list').length,1);
+ assert.equal(result.filter(x=>typeof x==='string'&&x.includes('失效')).length,1);
+});

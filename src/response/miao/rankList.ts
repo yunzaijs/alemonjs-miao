@@ -82,7 +82,10 @@ export default async (e: MiaoEvent) => {
       nav
     );
   }
-  if (action === '提交排名') {
+  const submitted = action === '提交排名';
+  const leave: [string, string] = ['退出排名', base + '退出排名'];
+
+  if (submitted) {
     const uid = await getUserMainUid(event.UserId, game);
 
     if (!uid) {
@@ -110,11 +113,16 @@ export default async (e: MiaoEvent) => {
       return reply('本群排名已关闭。');
     }
 
-    return reply(result === 'saved' ? '已向本群公开 ' + name + ' 的 UID 和分数。发送 ' + base + '退出排名 可撤回。' : unavailable, links);
+    if (result !== 'saved') {
+      return reply(unavailable, links);
+    }
   }
   const type = /双爆|双暴/.test(groups.metric ?? '') ? 'crit' : 'mark';
   const entries = await getRankList(guild, type, id, top ? 1 : cfg.number).catch(() => null);
 
+  if (submitted && !entries?.length) {
+    return reply('已提交' + name + '的成绩。\n暂时无法读取榜单。', [list, leave]);
+  }
   if (!entries) {
     return reply(unavailable);
   }
@@ -139,9 +147,20 @@ export default async (e: MiaoEvent) => {
     );
   }
   const [art] = await reportArt([{ name }], game);
-  const data = { game, charName: name, charElement: game === 'sr' ? raw.element : characterMeta(name)?.element, faceImg: art.faceImg, type, entries };
+  const data = {
+    game,
+    charName: name,
+    charElement: game === 'sr' ? raw.element : characterMeta(name)?.element,
+    faceImg: art.faceImg,
+    type,
+    entries,
+    submitted
+  };
   const buttons = [type === 'crit' ? list : crit, help];
 
+  if (submitted) {
+    buttons.push(leave);
+  }
   if (!entries.length) {
     buttons.unshift(['面板', base + '面板']);
   }
@@ -156,7 +175,7 @@ export default async (e: MiaoEvent) => {
     [
       name + (type === 'mark' ? '评分榜' : '双暴榜'),
       ...entries.map(x => x.rank + ' · UID ' + x.uid + ' · ' + x.score + (type === 'crit' ? '%' : '分')),
-      base + '提交排名 会公开 UID 和分数'
+      submitted ? '已提交，UID 和分数已在本群公开。' : base + '提交排名 会公开 UID 和分数'
     ].join('\n')
   );
 };

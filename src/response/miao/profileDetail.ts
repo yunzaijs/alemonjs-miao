@@ -62,6 +62,11 @@ export default async (e: MiaoEvent) => {
   const uid = text.match(/(\d{9,10})\s*$/)?.[1] ?? (await mhy.getUserMainUid(event.UserId, game));
   const help: [string, string] = ['面板帮助', '/喵喵面板帮助'];
 
+  if (reload?.[2] && reload[2] !== uid) {
+    return libraryReply(event, false, [help], '当前角色已切换，请重新查询。');
+  }
+  const suffix = e.MessageText.match(/\s+第\d+页$/)?.[0] ?? '';
+
   if (!uid) {
     return missingUidReply(event, game, 'profile');
   }
@@ -70,12 +75,16 @@ export default async (e: MiaoEvent) => {
   const explicit = /\d{9,10}\s*$/.test(text);
   const update: [string, string] = ['更新面板', base + '更新面板' + (explicit ? ' ' + uid : '')];
   let cooldown = 0;
+  let historyStatus = 'missing';
   const profileData = await fetchProfile(uid, game, {
     refresh,
     onCooldown: seconds => {
       cooldown = seconds;
     },
     localOnly: !!reload,
+    onHistory: status => {
+      historyStatus = status;
+    },
     view: true,
     owner: privateList ? profileKey(event, game, uid, 'recent') : undefined
   }).catch(() => null);
@@ -84,7 +93,11 @@ export default async (e: MiaoEvent) => {
     return libraryReply(
       event,
       false,
-      [update, privateList ? ['读缓存', '/喵喵重载' + base.slice(1) + '面板'] : ['查面板', base + '面板 ' + uid], help],
+      [
+        ...(privateList && historyStatus === 'available' ? [['读缓存', '/喵喵重载' + base.slice(1) + '面板'] as [string, string]] : []),
+        ['查面板', base + '面板' + (privateList ? '' : ' ' + uid)],
+        help
+      ],
       'UID 尾号 ' +
         uid.slice(-4) +
         '\n数据源仍在冷却，本次未更新。\n' +
@@ -94,7 +107,12 @@ export default async (e: MiaoEvent) => {
     );
   }
   if (reload && !profileData) {
-    return libraryReply(event, false, [['查询', base + '面板']], '暂无本人私聊缓存，请先查询公开面板。');
+    return libraryReply(
+      event,
+      false,
+      [['查询', base + '面板'], help],
+      (historyStatus === 'expired' ? '本人面板缓存已过期。' : '暂无可用的本人私聊缓存。') + '\n请重新查询面板。'
+    );
   }
   if ((privateList || profileData?.stale) && (await mhy.getUserMainUid(event.UserId, game)) !== uid) {
     return libraryReply(event, false, [help], '当前角色已切换，请重新查询。');
@@ -107,9 +125,27 @@ export default async (e: MiaoEvent) => {
     const target = 'UID 尾号 ' + uid.slice(-4);
     const hint = profileData
       ? target + '\n展示柜没有返回角色详情。\n请核对 UID、已展示的角色和角色详情开关。\n刚修改过设置可稍后重试。'
-      : target + '\n展示柜查询失败，暂时无法判断角色是否公开。\n请稍后重试。';
+      : target +
+        '\n展示柜查询失败，暂时无法判断角色是否公开。' +
+        (privateList
+          ? historyStatus === 'expired'
+            ? '\n历史缓存已过期。'
+            : historyStatus === 'available'
+              ? '\n可尝试重载本人缓存。'
+              : '\n暂无可用的本人缓存。'
+          : '') +
+        '\n请稍后重试。';
 
-    return libraryReply(event, false, [['重试', refresh ? update[1] : text.trim()], ['我的UID', base + 'uid'], help], (refresh ? '面板更新失败。' : '') + hint);
+    return libraryReply(
+      event,
+      false,
+      [
+        ['重试', listPage ? e.MessageText.trim() : text.trim()],
+        privateList && !profileData && historyStatus === 'available' ? ['读缓存', '/喵喵重载' + base.slice(1) + '面板'] : ['我的UID', base + 'uid'],
+        help
+      ],
+      (refresh ? '面板更新失败。' : '') + hint
+    );
   }
   if (game === 'gs' && !profileData.stale && privateList && refresh) {
     await autoSnapshot(event, profileData, () => mhy.getUserMainUid(event.UserId, 'gs')).catch(() => undefined);
@@ -204,10 +240,10 @@ export default async (e: MiaoEvent) => {
 
   if (!charName) {
     const artifacts = miaoRouteRules.artifactList.test(text);
-    const listCommand = artifacts ? gear[1] : list[1];
-    const page = reportPage(listCommand + (e.MessageText.match(/\s+第\d+页$/)?.[0] ?? ''), profileData.avatars, 6);
+    const listCommand = reload || profileData.stale ? '/喵喵重载' + base.slice(1) + '面板 ' + uid : artifacts ? gear[1] : list[1];
+    const page = reportPage(listCommand + suffix, profileData.avatars, 6);
     const avatars = await profileArt(page.items, game);
-    const data = { ...profileData, source: page.pages > 1 ? source + ' · ' + page.label : source, uid, game, avatars, reload: !!reload };
+    const data = { ...profileData, source: page.pages > 1 ? source + ' · ' + page.label : source, uid, game, avatars, reload: !!reload || !!profileData.stale };
     const choices: [string, string][] = [];
 
     for (const a of avatars) {
@@ -226,7 +262,7 @@ export default async (e: MiaoEvent) => {
       [
         base.slice(1) + ' · UID ' + uid,
         source,
-        ...(profileData.stale ? ['服务暂不可用 · 历史数据 ' + profileData.updateTime] : []),
+        ...(profileData.stale ? [(reload ? '主动重载 · 历史数据 ' : '服务暂不可用 · 历史数据 ') + profileData.updateTime] : []),
         page.label,
         ...avatars.map(
           a => a.name +

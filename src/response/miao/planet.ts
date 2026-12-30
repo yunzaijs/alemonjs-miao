@@ -16,6 +16,9 @@ export default async (e: EventsEnum) => {
   }
   const event = createEvent({ event: e, selects: ['message.create', 'private.message.create'] });
 
+  const receipt = (text: string, buttons: [string, string][] = [['成长帮助', '/星布喵喵帮助']]) => libraryReply(event, false, buttons, text);
+  const save: [string, string] = ['保存快照', '/星布保存快照'];
+
   function reply(...lines: string[]) {
     const Frame = Reflect.get(mhy, 'MihoyoRecordFrame');
     const image = renderComponentIsHtmlToBuffer(PlanetReport, { data: { title: cmd, lines, Frame } }).catch(() => false);
@@ -45,7 +48,7 @@ export default async (e: EventsEnum) => {
   const redis = getIoRedis();
 
   if (!redis) {
-    return reply('存储暂不可用');
+    return receipt('存储暂不可用');
   }
   const guild = (e as EventsEnum & { GuildId?: string }).GuildId;
   const user = event.UserId;
@@ -53,17 +56,20 @@ export default async (e: EventsEnum) => {
 
   if (cmd.includes('排')) {
     if (!guild || event.IsPrivate) {
-      return reply('请在群或频道内使用');
+      return receipt('请在群或频道内使用');
     }
     if (cmd === '退出排名') {
       await redis.hdel(board, user);
 
-      return reply('已移除本群星布排名数据');
+      return receipt('已撤回本群星布成绩。', [
+        ['房屋排名', '/星布房屋排名'],
+        ['收藏排名', '/星布收藏排名']
+      ]);
     }
     const config = await getRankConfig(guild);
 
     if (config.status) {
-      return reply('本群排名已关闭');
+      return receipt('本群排名已关闭');
     }
     if (cmd !== '提交排名') {
       const entries = await redis.hgetall(board);
@@ -80,12 +86,12 @@ export default async (e: EventsEnum) => {
   const query = (mhy as { queryPlanet?: PlanetQuery }).queryPlanet;
 
   if (!query) {
-    return reply('请配套更新 alemonjs-mhy 后使用');
+    return receipt('请配套更新 alemonjs-mhy 后使用');
   }
   const result = await query(user, cmd !== '成长记录');
 
   if ('error' in result) {
-    return reply(result.error);
+    return receipt(result.error);
   }
   const p = result.data;
   const now = snapshot(p);
@@ -99,10 +105,13 @@ export default async (e: EventsEnum) => {
       .exec();
 
     if (!saved || saved.some(([error]) => error)) {
-      return reply('保存失败，请稍后重试');
+      return receipt('保存失败，请稍后重试');
     }
 
-    return reply('已提交 ' + p.name + ' 的六项指标', '/星布房屋排名　/星布退出排名');
+    return receipt('已加入本群星布排名\n\n' + p.name + ' · 已提交六项指标', [
+      ['房屋排名', '/星布房屋排名'],
+      ['退出', '/星布退出排名']
+    ]);
   }
   const key = 'data:alemonjs-miao:planet:history:' + JSON.stringify([user, p.uid]);
 
@@ -115,15 +124,18 @@ export default async (e: EventsEnum) => {
       .exec();
 
     if (!saved || saved.some(([error]) => error)) {
-      return reply('保存失败，请稍后重试');
+      return receipt('保存失败，请稍后重试');
     }
 
-    return reply(p.name + '　' + stamp(p.at), '已保存个人快照，未提交群排名。', '/星布成长记录　/星布成长对比');
+    return receipt('已保存个人快照\n\n' + p.name + '\n' + stamp(p.at), [
+      ['记录', '/星布成长记录'],
+      ['对比', '/星布成长对比']
+    ]);
   }
   const history = (await redis.lrange(key, 0, 59)).map(v => JSON.parse(v) as Snapshot);
 
   if (!history.length) {
-    return reply('请先发送 /星布保存快照');
+    return receipt('暂无成长记录，请先保存快照。', [save]);
   }
   if (cmd === '成长记录') {
     return reply(
@@ -135,5 +147,5 @@ export default async (e: EventsEnum) => {
   }
   const base = cmd === '周报' ? history.find(v => p.at - v.at >= 7 * 86400000 && p.at - v.at < 8 * 86400000) : history[0];
 
-  return base ? reply(p.name, ...compare(now, base)) : reply('缺少 7 天前的快照，请定期发送 /星布保存快照');
+  return base ? reply(p.name, ...compare(now, base)) : receipt('缺少 7 天前的快照，暂时无法生成周报。', [save]);
 };

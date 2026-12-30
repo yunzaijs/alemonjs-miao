@@ -1,3 +1,4 @@
+import { issueConfirmation, consumeConfirmation } from '@src/model/miao/confirmation';
 import { createEvent, type EventsEnum } from 'alemonjs';
 import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
 import { miaoRouteRules } from '@src/constants/mihoyo';
@@ -50,20 +51,34 @@ export default async (e: EventsEnum) => {
         return reply('每个角色最多 6 张配图，请先删除不需要的配图。');
       }
     } else if (op && op !== '管理') {
+      const purpose = JSON.stringify(['cover', key, g.slot]);
+      const claimed = op === '确认删除' || op === '取消删除' ? await consumeConfirmation(event, purpose, g.id) : g.id;
+
+      if (op === '取消删除') {
+        return reply(claimed ? '已取消删除配图。' : '确认已失效。');
+      }
+      if (op === '确认删除' && !claimed) {
+        return reply('确认已失效，请重新选择配图。');
+      }
       const item = (await covers(key)).find(i => i.slot === g.slot);
 
-      if (!item || (g.id && g.id !== item.id)) {
+      if (!item || (claimed && claimed !== item.id)) {
         return reply('配图已变更或编号不存在，请重新查看列表。');
       }
       if (op === '删除') {
+        const code = await issueConfirmation(event, purpose, item.id, 8);
+
         return libraryReply(
           event,
           false,
-          [['确认删除', base + '确认删除' + name + '面板图' + g.slot + ' ' + item.id], list],
-          '将删除' + name + '的第 ' + g.slot + ' 张配图。请核对列表后确认。'
+          [
+            ['确认删除', base + '确认删除' + name + '面板图' + g.slot + ' ' + code],
+            ['取消', base + '取消删除' + name + '面板图' + g.slot + ' ' + code]
+          ],
+          '将删除' + name + '的第 ' + g.slot + ' 张配图。请在 60 秒内确认。'
         );
       }
-      const status = await editCover(key, op === '切换' ? 'select' : 'delete', g.slot, g.id ?? item.id);
+      const status = await editCover(key, op === '切换' ? 'select' : 'delete', g.slot, claimed ?? item.id);
 
       if (status === '已变更') {
         return reply('配图已变更，请重新查看配图列表。');
@@ -87,7 +102,7 @@ export default async (e: EventsEnum) => {
       render(PanelCovers, { data: { name, game, items, manage: op === '管理' } }),
       rows,
       name + ' · 配图 ' + items.length + '/6，当前 ' + (items.find(i => i.active)?.slot ?? '默认封面') + '\n预览失败，请重新查看。',
-      [[list, help]]
+      [[['重试', op === '管理' ? base + '管理' + name + '面板图' : list[1]], help]]
     );
   } catch {
     return reply('配图服务暂不可用，请稍后查看列表。');

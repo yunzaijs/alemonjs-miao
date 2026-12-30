@@ -15,7 +15,7 @@ export default function ProfileListCard({ data: d }: Props) {
       uid={d.uid}
       meta={d.level ? 'Lv.' + d.level : undefined}
       kind='profiles'
-      tag={d.reload ? '本地重算' : d.stale ? '历史面板' : d.cached ? '缓存面板' : '面板列表'}
+      tag={d.stale ? '历史面板' : d.reload ? '本地重算' : d.cached ? '缓存面板' : '面板列表'}
       footer={d.source ?? [d.servName ?? (d.game === 'sr' ? 'Mihomo' : 'Enka'), d.updateTime].filter(Boolean).join(' · ')}
     >
       {d.source && !d.stale && (
