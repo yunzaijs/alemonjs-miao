@@ -46,6 +46,7 @@ export declare function snapshot(scope: Scope, getUid: GetUid, op: string, args:
     uid?: undefined;
     readonly label?: undefined;
     name?: undefined;
+    readonly ticket?: undefined;
     readonly command?: undefined;
     readonly item?: undefined;
     readonly detail?: undefined;
@@ -60,6 +61,7 @@ export declare function snapshot(scope: Scope, getUid: GetUid, op: string, args:
     readonly uid: string;
     readonly label: "覆盖";
     readonly name: string;
+    readonly ticket: string;
     readonly command: string;
     readonly item?: undefined;
     readonly detail?: undefined;
@@ -70,6 +72,7 @@ export declare function snapshot(scope: Scope, getUid: GetUid, op: string, args:
     readonly baseline?: undefined;
     readonly list?: undefined;
 } | {
+    readonly ticket: string;
     readonly kind: "confirm";
     readonly uid: string;
     readonly label: "删除";
@@ -103,6 +106,7 @@ export declare function snapshot(scope: Scope, getUid: GetUid, op: string, args:
     }[];
     readonly label?: undefined;
     name?: undefined;
+    readonly ticket?: undefined;
     readonly command?: undefined;
     readonly avatars?: undefined;
     readonly notice?: undefined;
@@ -115,6 +119,7 @@ export declare function snapshot(scope: Scope, getUid: GetUid, op: string, args:
     readonly avatars: ProfileAvatar[];
     readonly label?: undefined;
     name?: undefined;
+    readonly ticket?: undefined;
     readonly command?: undefined;
     readonly detail?: undefined;
     readonly filters?: undefined;
@@ -130,6 +135,7 @@ export declare function snapshot(scope: Scope, getUid: GetUid, op: string, args:
     readonly list: Snapshot[];
     readonly label?: undefined;
     name?: undefined;
+    readonly ticket?: undefined;
     readonly command?: undefined;
     readonly item?: undefined;
     readonly detail?: undefined;

@@ -7,6 +7,7 @@ export interface RankListData {
     charElement?: string;
     type: string;
     entries: RankEntry[];
+    submitted?: boolean;
 }
 interface Props {
     data: RankListData;

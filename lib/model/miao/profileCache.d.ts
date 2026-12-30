@@ -5,10 +5,11 @@ export interface ProfilePolicy {
     refresh?: boolean;
     onCooldown?: (seconds: number) => void;
     localOnly?: boolean;
+    onHistory?: (status: 'expired' | 'missing' | 'available') => void;
     owner?: string;
 }
 export declare function requestProfile(url: string, signal: AbortSignal): Promise<any>;
 export declare function loadPublic(uid: string, game: 'gs' | 'sr', custom: string | undefined, mirror: string | undefined, main: string, read: Reader, policy: ProfilePolicy): Promise<ProfileData | null>;
-export declare function clearOwnedPanels(owner: string): number;
+export declare function clearOwnedPanels(owner: string): 1 | 0;
 export declare function panelDiagnostics(now?: number): string[];
 export {};
