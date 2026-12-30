@@ -40,7 +40,15 @@ export default async (e: EventsEnum) => {
   const help: [string, string] = ['面板帮助', '/喵喵面板帮助'];
 
   if (!history) {
-    return libraryReply(event, false, [help], '社区祈愿档案暂不可用，请稍后重试。');
+    return libraryReply(
+      event,
+      false,
+      [
+        ['重试', text],
+        ['资料帮助', '/喵喵资料帮助']
+      ],
+      '社区祈愿档案暂不可用，请稍后重试。'
+    );
   }
   const filtered = history.list.filter(x => (name ? x.name === name : x.rarity === star));
 

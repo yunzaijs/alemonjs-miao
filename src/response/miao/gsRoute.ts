@@ -57,7 +57,7 @@ export default async (e: EventsEnum) => {
     }
     rows.push(links);
   } else {
-    const items = data.rows.map((x, i) => [i + 1 + (data.page - 1) * 6 + ' ' + x.author.slice(0, 6), base + x.url.split('/').pop()] as Button);
+    const items = data.rows.map((x, i) => [String(i + 1 + (data.page - 1) * 6), base + x.url.split('/').pop()] as Button);
 
     while (items.length) {
       rows.push(items.splice(0, 3));
@@ -92,7 +92,7 @@ export default async (e: EventsEnum) => {
   if (tools.length) {
     rows.push(tools);
   }
-  const fallback = (p ? [p] : data.rows).map(x => x.author + ' · ' + x.title + '\n' + x.url).join('\n');
+  const fallback = (p ? [p] : data.rows).map((x, i) => (p ? '' : (data.page - 1) * 6 + i + 1 + '. ') + x.title + '\n' + x.author + '\n' + x.url).join('\n\n');
 
   return sendRows(event, render(GsRouteCard, { data }), rows, fallback || '暂未找到相关攻略。');
 };

@@ -4,7 +4,7 @@ import { renderComponentIsHtmlToBuffer } from 'jsxp';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { exploreBoard, type Reader } from '@src/model/miao/exploreRank';
 import ExploreRankCard from '@src/img/views/ExploreRankCard';
-import { sendRows } from './libraryReply';
+import { sendRows, standingActions } from './libraryReply';
 export default async (e: EventsEnum) => {
   const event = createEvent({ event: e, selects: ['message.create', 'private.message.create', 'interaction.create', 'private.interaction.create'] });
   const match = miaoRouteRules.exploreRank.exec(e.MessageText.trim());
@@ -19,14 +19,7 @@ export default async (e: EventsEnum) => {
   }
   const prefix = '/原神' + name;
   const other = name === '宝箱' ? '成就' : '宝箱';
-  const menu: [string, string][][] = [
-    [
-      ['刷新', prefix + '排名'],
-      ['提交成绩', prefix + '提交排名'],
-      ['退出排名', prefix + '退出排名']
-    ],
-    [[other + '榜', '/原神' + other + '排名']]
-  ];
+  const menu: [string, string][][] = [[['刷新', prefix + '排名']], [[other + '榜', '/原神' + other + '排名']]];
   const read = Reflect.get(mhy, 'readExploreScore') as Reader | undefined;
 
   if (action === '提交排名' && typeof read !== 'function') {
@@ -39,6 +32,8 @@ export default async (e: EventsEnum) => {
   if (typeof result === 'string') {
     return sendRows(event, false, menu, result);
   }
+
+  menu[0] = standingActions(prefix, !!result.mine);
 
   return sendRows(
     event,

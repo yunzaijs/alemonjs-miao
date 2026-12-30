@@ -35,7 +35,16 @@ export default async (e: EventsEnum) => {
   const result = await getAbyssRank(hard ? 'hard' : 'abyss', metric);
 
   if (!result?.data.length) {
-    return libraryReply(event, false, [['社区帮助', '/喵喵社区帮助']], title + '暂无有效社区样本，请稍后重试。');
+    return libraryReply(
+      event,
+      false,
+      [
+        ['重试', text],
+        ['战绩', hard ? '/原神幽境' : '/原神深渊'],
+        ['社区帮助', '/喵喵社区帮助']
+      ],
+      title + '\n暂无有效社区样本，请稍后重试。'
+    );
   }
   if (level && (!['5&6', '5和6', '五和六'].includes(level) || result.difficulty !== '难度5&6')) {
     return libraryReply(

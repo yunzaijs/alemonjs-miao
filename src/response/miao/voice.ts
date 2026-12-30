@@ -11,7 +11,7 @@ export default async (e: EventsEnum) => {
   const help: Button = ['资料帮助', '/喵喵资料帮助'];
 
   if (typeof d === 'string') {
-    return sendRows(event, false, [[help]], d);
+    return sendRows(event, false, [/暂不可用/.test(d) ? [['重试', e.MessageText.trim()], help] : [help]], d);
   }
   const prefix = (d.game === 'sr' ? '/星铁' : '/原神') + d.name + (d.lang === '中' ? '' : d.lang + '语') + '语音';
   const list = prefix + '列表';

@@ -120,7 +120,7 @@ export default async (e: MiaoEvent) => {
   }
   if (top) {
     if (!entries.length) {
-      return reply('暂无「' + name + '」的排名数据。', links);
+      return reply('暂无「' + name + '」的排名数据。\n提交后会公开 UID 和分数。\n' + base + '提交排名', links);
     }
     const uid = entries[0].uid;
     const profile = await fetchProfile(uid, game).catch(() => null);
@@ -142,6 +142,9 @@ export default async (e: MiaoEvent) => {
   const data = { game, charName: name, charElement: game === 'sr' ? raw.element : characterMeta(name)?.element, faceImg: art.faceImg, type, entries };
   const buttons = [type === 'crit' ? list : crit, help];
 
+  if (!entries.length) {
+    buttons.unshift(['面板', base + '面板']);
+  }
   if (type === 'mark' && entries.length) {
     buttons.unshift(['榜首面板', (game === 'sr' ? '/星铁' : '/原神') + '群最强' + groups.character]);
   }

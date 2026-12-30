@@ -169,5 +169,5 @@ export default async (e: EventsEnum) => {
     }
   }
   await sending;
-  await reply(results.join('\n'), 'result', action, arg, failed);
+  await reply((results.length > 1 ? action + '完成 · ' + results.length + ' 个包\n\n' : '') + results.join('\n\n'), 'result', action, arg, failed);
 };

@@ -40,6 +40,6 @@ export default async (e: EventsEnum) => {
     event,
     renderComponentIsHtmlToBuffer(DomainCard, { data: d, icons }),
     [actions.slice(0, 3), actions.slice(3), nav],
-    d.items.map(x => x.name + '（' + x.aliases.join('、') + '） ' + x.sets.join(' / ')).join('\n')
+    d.items.map(x => x.name + (x.aliases.length ? '\n别名  ' + x.aliases.join('、') : '') + '\n掉落  ' + x.sets.join(' / ') + '\n').join('\n')
   );
 };

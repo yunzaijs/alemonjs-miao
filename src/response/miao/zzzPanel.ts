@@ -29,11 +29,20 @@ export default async (e: EventsEnum) => {
     show: Button = ['展柜', prefix + '展柜'];
   const uid = g.uid ?? (await mhy.getUserMainUid(event.UserId, 'zzz'));
   const publicList: Button = ['公开展柜', prefix + '公开展柜' + (uid ? ' ' + uid : '')];
-  const hint = (msg: string) => sendRows(event, false, showcase ? [[publicList, ['社区帮助', '/喵喵社区帮助']]] : [[list, ['账号帮助', '/米游社帮助']]], msg);
+  const hint = (msg: string) => sendRows(
+      event,
+      false,
+      /失败|暂不可用/.test(msg)
+        ? [[['重试', e.MessageText.trim()], showcase ? publicList : list, ['账号帮助', '/米游社帮助']]]
+        : showcase
+          ? [[publicList, ['社区帮助', '/喵喵社区帮助']]]
+          : [[list, ['账号帮助', '/米游社帮助']]],
+      msg
+    );
   const open = Reflect.get(mhy, 'openZzzPanel') as Open | undefined;
 
   if (batch && !showcase && g.uid) {
-    return hint('查看指定 UID 时请使用 /绝区零公开艾莲、星见雅面板 加空格和 UID。');
+    return hint('查看指定 UID 时请使用\n/绝区零公开艾莲、星见雅面板 <UID>');
   }
   if (batch && showcase && g.force) {
     return hint('公开查询遵循 Enka 缓存时间，请使用公开展柜按钮。');
@@ -51,7 +60,7 @@ export default async (e: EventsEnum) => {
   const source = await (showcase ? openShowcase(uid) : open!(event.UserId, uid, force)).catch(() => null);
 
   if (showcase && !source) {
-    return hint('读取 Enka 公开展柜失败，请确认 UID 和游戏内展示设置，稍后重试。');
+    return hint('公开展柜读取失败。\n暂时无法判断展示状态，请稍后重试。');
   }
 
   if (!source) {

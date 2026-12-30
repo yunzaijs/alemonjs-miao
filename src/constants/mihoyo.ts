@@ -18,6 +18,7 @@ const estimateRule = (aliases: string, currency: string) => new RegExp(
   );
 const both = '原神|星铁';
 const all = '原神|星铁|绝区零';
+const pageSuffix = String.raw`(?:\s+第[1-9]\d?页)?`;
 const uid = String.raw`\s*(?:\d{9,10})?`;
 
 // 不把任意聊天词语解释成角色名，例如“开启排名”“订单详情”。
@@ -66,7 +67,7 @@ const pullPage = /(?:\s*第\d{1,4}页)?/.source;
 export const miaoRouteRules = {
   panelCover: new RegExp(
     prefix +
-      '(?<scope>原神|星铁)(?:(?=(?:上传|添加).+面板图$)|(?=(?:切换|删除).+面板图[1-6]$)|(?=确认删除.+面板图[1-6] [a-f0-9]{16}$)|(?!(?:上传|添加|切换|删除|确认删除))(?=.+面板图列表$))(?<op>上传|添加|切换|删除|确认删除)?(?<role>' +
+      '(?<scope>原神|星铁)(?:(?=(?:上传|添加|管理).+面板图$)|(?=(?:切换|删除).+面板图[1-6](?: [a-f0-9]{16})?$)|(?=确认删除.+面板图[1-6] [a-f0-9]{16}$)|(?!(?:上传|添加|切换|删除|确认删除))(?=.+面板图列表$))(?<op>上传|添加|管理|切换|删除|确认删除)?(?<role>' +
       characters +
       ')面板图(?:列表|(?<slot>[1-6])(?: (?<id>[a-f0-9]{16}))?)?$'
   ),
@@ -160,9 +161,9 @@ export const miaoRouteRules = {
       String.raw`(?:\s*(?<args>[^\r\n]{1,96}))?$`
   ),
   profileBackup:
-    /^[/!！#＃](喵喵|星铁|原神)(?:(备份面板|恢复面板|删除面板备份|确认删除面板备份 [a-f0-9]{12})|(面板备份|面板变化|备份配装)(?:\s+第(\d{1,2})页)?)$/,
+    /^[/!！#＃](喵喵|星铁|原神)(?:(备份管理|备份面板|恢复面板|确认恢复面板 [a-f0-9]{12}|删除面板备份|确认删除面板备份 [a-f0-9]{12})|(面板备份|面板变化|备份配装)(?:\s+第(\d{1,2})页)?)$/,
   enemyLevel: /^[/!！#＃](?:原神|喵喵)?(?:敌人|怪物)等级\s*(?<value>\d{1,4}|重置|默认)?$/,
-  profileList: query(/(?:面板(?:列表)?|(?<refresh>更新面板(?:列表)?|面板更新|全部面板更新|更新全部面板|获取游戏角色详情))/, both, uid),
+  profileList: query(/(?:面板(?:列表)?|(?<refresh>更新面板(?:列表)?|面板更新|全部面板更新|更新全部面板|获取游戏角色详情))/, both, uid + pageSuffix),
   panelHelp: /^[/!！#＃](?!喵喵面板帮助$)(?:原神|星铁|喵喵)?(?:角色|换|更换)?面[板版]帮助$/,
   srDragon: characterQuery(/\s*(?<stance>(?:星魂)?(?:套装)?(?:光锥)?)护盾(?:\s+同袍攻击(?<comrade>[1-9]\d{0,4})(?!\d))?/, {
     games: '星铁',
@@ -194,10 +195,10 @@ export const miaoRouteRules = {
     ),
     { tail: uid, roster: characters + '|开拓者·(?:毁灭|存护|欢愉|同谐|记忆)|仙舟三月七' }
   ),
-  artifactList: query(/(?:圣遗物|遗器)(?:列表|总览)/, both, uid),
+  artifactList: query(/(?:圣遗物|遗器)(?:列表|总览)/, both, uid + pageSuffix),
   rankList: characterQuery(/\s*(?:(?<action>提交排名|退出排名|刷新排名(?:第\d{1,3}页)?)|(?<metric>分|评分|圣遗物|遗器|双爆|双暴|ACE)?\s*(?:排名|排行)榜?)/),
   groupTop: characterQuery(null, { before: /(?:群内|群)?(?:最强|最高|极限|第一)\s*/ }),
-  rankAdmin: /^[/!！#＃]喵喵排名(开启|关闭|重置)$/,
+  rankAdmin: /^[/!！#＃]喵喵排名(?:(开启|关闭|重置)|(确认重置|取消重置) ([a-f0-9]{20}))$/,
   srGuide: characterQuery(guideSuffix, { games: '星铁', roster: srNames }),
   updateMaterial: characterQuery(/(?:材料|素材)/, { before: /(?<force>更新|刷新)/ }),
   materialGuide: characterQuery(/(?:突破(?:材料|素材)?(?:攻略)?|培养(?:攻略)?|(?:材料|素材)攻略)(?<source>all|[1-3])?(?:\s*第(?<page>\d{1,3})页)?/, {

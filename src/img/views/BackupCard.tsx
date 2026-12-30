@@ -69,8 +69,22 @@ export default function BackupCard({ data: d }: { data: BackupReport & { rows: (
               <div style={{ fontSize: 20, lineHeight: 1.65, color: '#4e596a', overflowWrap: 'anywhere' }}>
                 {a.changes.length ? (
                   a.changes.map(([key, old, value]) => (
-                    <div key={key}>
-                      {key} · {old} → <b>{value}</b>
+                    <div
+                      key={key}
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: '1fr 1fr 22px 1fr',
+                        gap: 8,
+                        padding: '9px 12px',
+                        alignItems: 'center',
+                        borderBottom: '1px solid #a493792e',
+                        background: rail ? '#f2f2f2' : '#f8f3eb'
+                      }}
+                    >
+                      <b>{key}</b>
+                      <span style={{ textAlign: 'right', color: '#6c7380' }}>{old}</span>
+                      <span>→</span>
+                      <strong style={{ textAlign: 'right', color: rail ? '#945c08' : '#855732' }}>{value}</strong>
                     </div>
                   ))
                 ) : (

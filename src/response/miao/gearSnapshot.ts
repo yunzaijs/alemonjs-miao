@@ -124,6 +124,7 @@ export default async (e: EventsEnum) => {
   const avatars = await profileArt(d.avatars, 'gs');
   const avatar = avatars[0];
   const available = d.avatars.map((a): Button => [a.name, view[1] + ' ' + a.name]);
+  const selection = reportPage(text, available, 6);
   const tools: Button[] = [compare, gear, list, remove];
 
   if (op.endsWith('圣遗物')) {
@@ -138,14 +139,16 @@ export default async (e: EventsEnum) => {
     return sendRows(
       event,
       false,
-      [available.slice(0, 4).map(([name]): Button => [name, '/原神快照伤害' + key + ' ' + name]), [view, list]],
-      '请指定角色，例如 /原神快照伤害 ' + d.item.name + ' ' + avatar.name
+      [selection.items.map(([name]): Button => [name, '/原神快照伤害' + key + ' ' + name]), selection.buttons, [view, list]],
+      selection.label + ' · 请选择角色\n/原神快照伤害 ' + d.item.name + ' ' + avatar.name
     );
   }
   if (avatars.length === 1) {
     const panel: Button = ['角色面板', view[1] + ' ' + avatar.name];
     const estimate: Button = ['快照伤害', '/原神快照伤害' + key + ' ' + avatar.name];
-    const fallback = tag + ' · ' + avatar.name + ' Lv.' + avatar.level;
+    const fallback = [tag, avatar.name + ' Lv.' + avatar.level, avatar.weapon?.name, ...(avatar.stats ?? []).slice(0, 6).map(x => x.name + ' ' + x.value)]
+      .filter(Boolean)
+      .join('\n');
 
     if (op.endsWith('伤害')) {
       const report = damage('gs', avatar, '', '', d.item.avatars, await targetLevel(event, 'gs'));
@@ -158,18 +161,36 @@ export default async (e: EventsEnum) => {
         event,
         render(DamageCard, { data: { uid, avatar, report, snapshot: tag } }),
         [[panel, compare, list]],
-        fallback + ' · 目标 Lv.' + report.level
+        [
+          fallback,
+          '目标 Lv.' + report.level,
+          ...report.totals.map(t => t.title + ' · 期望 ' + t.expected),
+          ...report.rows.map(r => r.title + ' · 期望 ' + r.expected + (r.dot ? '' : ' · 暴击 ' + r.critical)),
+          ...report.heals.map(r => r.title + ' · 治疗 ' + r.value),
+          report.shield && '护盾 ' + report.shield.value
+        ]
+          .filter(Boolean)
+          .join('\n')
       );
     }
 
     return sendRows(event, render(ProfileDetailCard, { data: { game: 'gs', uid, avatar, snapshot: tag } }), [[estimate, view], tools], fallback);
   }
-  const data = { game: 'gs', uid, avatars, nickname: tag, level: 0, signature: '', updateTime: d.item.at, servName: '历史展示柜' };
+  const data = {
+    game: 'gs',
+    uid,
+    avatars: avatars.slice((selection.page - 1) * 6, selection.page * 6),
+    nickname: tag + ' · ' + selection.label,
+    level: 0,
+    signature: '',
+    updateTime: d.item.at,
+    servName: '历史展示柜'
+  };
 
   return sendRows(
     event,
     render(ProfileListCard, { data }),
-    [available.slice(0, 3), available.slice(3, 6), tools].filter(row => row.length),
-    tag + ' · ' + avatars.map(a => a.name).join('、')
+    [selection.items.slice(0, 3), selection.items.slice(3), selection.buttons, tools].filter(row => row.length),
+    tag + ' · ' + selection.label + '\n' + data.avatars.map(a => a.name + ' Lv.' + a.level).join('\n')
   );
 };

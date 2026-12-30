@@ -52,7 +52,7 @@ export default async (e: EventsEnum) => {
   return libraryReply(
     event,
     render(EquipmentAliases, { data: { game, term, total: rows.length, items, label } }),
-    buttons.slice(0, 5),
+    buttons,
     [label, ...items.map(i => [i.name, ...i.words].join(' · '))].join('\n')
   );
 };

@@ -3,7 +3,7 @@ import { createEvent, type EventsEnum, Format, useMessage } from 'alemonjs';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { coverKey } from '@src/model/miao/panelCover';
 import { readArt, reviewArt, submitArt } from '@src/model/miao/gallery';
-import { libraryReply } from './libraryReply';
+import { libraryReply, previewReply } from './libraryReply';
 export default async (e: EventsEnum) => {
   const event = createEvent({ event: e, selects: ['message.create', 'private.message.create', 'interaction.create', 'private.interaction.create'] });
   const [, game, op, name, id] = miaoRouteRules.gallery.exec(e.MessageText) ?? [];
@@ -69,7 +69,18 @@ export default async (e: EventsEnum) => {
         buttons.push(['下架', base + '下架投稿' + suffix]);
       }
 
-      return libraryReply(event, Promise.resolve(Buffer.from(item.bytes, 'base64')), buttons, '无法发送预览图。');
+      return previewReply(
+        event,
+        Promise.resolve(Buffer.from(item.bytes, 'base64')),
+        [buttons],
+        name + ' · 投稿 ' + item.id + '\n预览未送达，请重新查看图片。',
+        [
+          [
+            ['重新预览', base + (pending ? '审核投稿' : '角色图') + suffix],
+            ['帮助', '/喵喵帮助']
+          ]
+        ]
+      );
     }
     if (!id) {
       return reply('请提供投稿时返回的编号。');

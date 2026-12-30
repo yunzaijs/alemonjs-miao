@@ -3,7 +3,7 @@ import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { attachment, coverKey, covers, editCover } from '@src/model/miao/panelCover';
 import PanelCovers from '@src/img/views/PanelCovers';
-import { libraryReply, sendRows } from './libraryReply';
+import { libraryReply, previewReply } from './libraryReply';
 type Button = [string, string];
 export default async (e: EventsEnum) => {
   const event = createEvent({ event: e, selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create'] });
@@ -49,11 +49,11 @@ export default async (e: EventsEnum) => {
       if (status === '已满') {
         return reply('每个角色最多 6 张配图，请先删除不需要的配图。');
       }
-    } else if (op) {
+    } else if (op && op !== '管理') {
       const item = (await covers(key)).find(i => i.slot === g.slot);
 
-      if (!item) {
-        return reply('找不到该编号，请重新查看配图列表。');
+      if (!item || (g.id && g.id !== item.id)) {
+        return reply('配图已变更或编号不存在，请重新查看列表。');
       }
       if (op === '删除') {
         return libraryReply(
@@ -73,21 +73,21 @@ export default async (e: EventsEnum) => {
     const rows: Button[][] = [[['角色面板', base + name + '面板'], help]];
 
     if (master) {
-      const actions: Button[] = items.flatMap<Button>(item => [
-        ...(item.active ? [] : [['使用 ' + item.slot, base + '切换' + name + '面板图' + item.slot] as Button]),
-        ['删除 ' + item.slot, base + '删除' + name + '面板图' + item.slot]
-      ]);
+      const manage = op === '管理';
+      const choices: Button[] = items
+        .filter(x => manage || !x.active)
+        .map(x => [(manage ? '删' : '图') + x.slot, base + (manage ? '删除' : '切换') + name + '面板图' + x.slot + ' ' + x.id]);
 
-      while (actions.length) {
-        rows.push(actions.splice(0, 3));
-      }
+      rows.unshift(choices.slice(0, 3), choices.slice(3));
+      rows.push(manage ? [list] : [['管理', base + '管理' + name + '面板图']]);
     }
 
-    return sendRows(
+    return previewReply(
       event,
-      render(PanelCovers, { data: { name, game, items } }),
+      render(PanelCovers, { data: { name, game, items, manage: op === '管理' } }),
       rows,
-      name + ' · 配图 ' + items.length + '/6，当前 ' + (items.find(i => i.active)?.slot ?? '默认封面')
+      name + ' · 配图 ' + items.length + '/6，当前 ' + (items.find(i => i.active)?.slot ?? '默认封面') + '\n预览失败，请重新查看。',
+      [[list, help]]
     );
   } catch {
     return reply('配图服务暂不可用，请稍后查看列表。');

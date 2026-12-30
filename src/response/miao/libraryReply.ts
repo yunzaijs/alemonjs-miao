@@ -66,3 +66,33 @@ export async function sendRows(
 
   return message.send({ format });
 }
+
+export function previewReply(
+  event: Parameters<typeof useMessage>[0],
+  image: Promise<Buffer | boolean>,
+  rows: [string, string][][],
+  fallback: string,
+  safe: [string, string][][]
+) {
+  const preview = Reflect.get(mhy, 'sendMihoyoPreview');
+
+  if (typeof preview === 'function') {
+    return preview(event, image, rows, fallback, safe);
+  }
+
+  // 旧版发送层无法切换失败键盘，因此只挂载无副作用入口。
+  return sendRows(event, image, safe, fallback);
+}
+
+export function standingActions(prefix: string, joined: boolean): [string, string][] {
+  const row: [string, string][] = [
+    ['刷新', prefix + '排名'],
+    [joined ? '更新成绩' : '提交成绩', prefix + '提交排名']
+  ];
+
+  if (joined) {
+    row.push(['退出排名', prefix + '退出排名']);
+  }
+
+  return row;
+}

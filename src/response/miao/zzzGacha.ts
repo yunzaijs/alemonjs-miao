@@ -69,6 +69,9 @@ export async function replyZzzGacha(event: EventsEnum, text: string, access?: Ac
   if (data.pool) {
     nav.push([data.showAll ? 'S 级分析' : '所有等级', prefix + ZZZ_GACHA_TYPES[data.pool] + (data.showAll ? '分析' : '记录')]);
   }
+  if (result.notice && /失败|稍后|不可用/.test(result.notice) && !access) {
+    nav.unshift(['重试', syncing ? refresh[1] : text]);
+  }
   const channels: Button[] = order.map(n => [ZZZ_GACHA_TYPES[n], prefix + ZZZ_GACHA_TYPES[n] + '分析']);
   const buttons = [nav, channels.slice(0, 3), channels.slice(3), [overview, record, refresh, help]];
   const prepare = getArtworkLoader(mhy);

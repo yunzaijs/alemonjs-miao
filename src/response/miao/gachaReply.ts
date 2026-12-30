@@ -245,12 +245,26 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
         buttons,
         [
           '只读预检 · 未写入存档',
+          '共 ' +
+            rows.reduce((n, r) => n + r.received, 0) +
+            ' 条 · 新增 ' +
+            rows.reduce((n, r) => n + r.added, 0) +
+            ' 条 · 重复 ' +
+            rows.reduce((n, r) => n + r.received - r.added, 0) +
+            ' 条',
+          '',
           ...rows.filter(r => r.received).map(r => r.name + ' · 新增 ' + r.added + ' · 重复 ' + (r.received - r.added) + ' · 导入后 ' + r.total),
-          '确认后私聊发送 ' + prefix + '导入抽卡记录 并附同一份 JSON。'
+          '确认后请私聊发送以下指令，并附同一份 JSON。\n' + prefix + '导入抽卡记录'
         ].join('\n')
       );
     }
-    const fallback = rows.map(r => r.name + ' · 读取 ' + r.received + ' · 新增 ' + r.added + ' · 累计 ' + r.total).join('\n');
+    const fallback =
+      '导入结果 · ' +
+      rows.length +
+      ' 个卡池 · 新增 ' +
+      rows.reduce((n, r) => n + r.added, 0) +
+      ' 条\n' +
+      rows.map(r => r.name + '\n读取 ' + r.received + ' · 新增 ' + r.added + ' · 累计 ' + r.total).join('\n');
 
     return libraryReply(event, renderComponentIsHtmlToBuffer(GachaReceipt, { data: { uid, game, archive: !!archive, rows } }), buttons, fallback);
   }
@@ -262,7 +276,7 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
       if (data.version) {
         nav.push(['全部', prefix + '版本统计']);
       } else {
-        for (const row of data.items.slice(0, 3)) {
+        for (const row of data.items) {
           const v = row.title.match(/^\d+\.\d+/)?.[0];
 
           if (v && v.length <= 4) {
@@ -320,6 +334,9 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
       actions.unshift(['上一页', base + ' 第' + (page - 1) + '页']);
     }
   }
+  if (!summary.totalCount) {
+    actions.unshift(['导入教程', prefix + '抽卡导入帮助']);
+  }
   const empty = notice || '暂无记录，请私聊发送' + (game === 'sr' ? '星铁跃迁' : '原神祈愿') + '记录链接。';
   const data = { uid, game, ...summary, notice: summary.totalCount ? notice : empty };
   const prepare = getArtworkLoader(mhy);
@@ -336,7 +353,7 @@ export async function gachaReply(e: MiaoEvent, detail: boolean) {
         notice,
         prefix.slice(1) + ' UID ' + uid,
         ...summary.analyses.map(
-          a => a.gachaTypeName + ' ' + a.totalCount + ' 抽 · 五星 ' + a.fiveStarCount + ' · 已垫 ' + a.pityLabel + ' · 平均 ' + (a.fiveStarAvg || '—')
+          a => '\n' + a.gachaTypeName + '\n累计 ' + a.totalCount + ' 抽 · 五星 ' + a.fiveStarCount + '\n已垫 ' + a.pityLabel + ' · 平均 ' + (a.fiveStarAvg || '—')
         )
       ]
         .filter(Boolean)

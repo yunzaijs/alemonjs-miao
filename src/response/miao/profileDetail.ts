@@ -18,7 +18,7 @@ import { compareWeapons } from '@src/model/miao/weaponCompare';
 import WeaponCompareCard from '@src/img/views/WeaponCompareCard';
 import { simulateGear, coneRanks } from '@src/model/miao/gearChange';
 import GearChangeCard from '@src/img/views/GearChangeCard';
-import { reportArt } from '@src/model/miao/report';
+import { reportArt, reportPage } from '@src/model/miao/report';
 import ProfileListCard from '@src/img/views/ProfileListCard';
 import ArtifactListCard from '@src/img/views/ArtifactListCard';
 import { profileArt } from '@src/model/miao/profileArt';
@@ -52,7 +52,13 @@ export default async (e: MiaoEvent) => {
   }
   const game = (reload ? reload[1] === '星铁' : e.miao?.game === 'sr') ? 'sr' : 'gs';
   const base = game === 'sr' ? '/星铁' : '/原神';
-  const text = game === 'sr' && miaoRouteRules.srWeaponDetail.test(e.MessageText) ? e.MessageText.replace(/武器(?=[\d\s]*$)/, '伤害') : e.MessageText;
+  const listPage = miaoRouteRules.profileList.test(e.MessageText) || miaoRouteRules.artifactList.test(e.MessageText);
+  const input = listPage ? e.MessageText.replace(/\s+第\d+页$/, '') : e.MessageText;
+  const text = listPage
+    ? input
+    : game === 'sr' && miaoRouteRules.srWeaponDetail.test(e.MessageText)
+      ? e.MessageText.replace(/武器(?=[\d\s]*$)/, '伤害')
+      : e.MessageText;
   const uid = text.match(/(\d{9,10})\s*$/)?.[1] ?? (await mhy.getUserMainUid(event.UserId, game));
   const help: [string, string] = ['面板帮助', '/喵喵面板帮助'];
 
@@ -78,8 +84,13 @@ export default async (e: MiaoEvent) => {
     return libraryReply(
       event,
       false,
-      [update, ['查看缓存', base + '面板' + (explicit ? ' ' + uid : '')], help],
-      'UID 尾号 ' + uid.slice(-4) + ' · 数据源仍在冷却，本次未更新。请在 ' + cooldown + ' 秒后重试。'
+      [update, privateList ? ['读缓存', '/喵喵重载' + base.slice(1) + '面板'] : ['查面板', base + '面板 ' + uid], help],
+      'UID 尾号 ' +
+        uid.slice(-4) +
+        '\n数据源仍在冷却，本次未更新。\n' +
+        cooldown +
+        ' 秒后可重试 · 北京时间 ' +
+        new Date(Date.now() + cooldown * 1000 + 28800000).toISOString().slice(11, 19)
     );
   }
   if (reload && !profileData) {
@@ -95,10 +106,10 @@ export default async (e: MiaoEvent) => {
   if (!profileData?.avatars.length) {
     const target = 'UID 尾号 ' + uid.slice(-4);
     const hint = profileData
-      ? target + ' 的展示柜没有返回角色详情。请核对 UID、已展示的角色和角色详情开关。刚修改过设置可稍后重试。'
-      : target + ' 的展示柜查询失败，暂时无法判断角色是否公开。请稍后重试。';
+      ? target + '\n展示柜没有返回角色详情。\n请核对 UID、已展示的角色和角色详情开关。\n刚修改过设置可稍后重试。'
+      : target + '\n展示柜查询失败，暂时无法判断角色是否公开。\n请稍后重试。';
 
-    return libraryReply(event, false, [['重试', refresh ? update[1] : list[1]], ['我的UID', base + 'uid'], help], (refresh ? '面板更新失败。' : '') + hint);
+    return libraryReply(event, false, [['重试', refresh ? update[1] : text.trim()], ['我的UID', base + 'uid'], help], (refresh ? '面板更新失败。' : '') + hint);
   }
   if (game === 'gs' && !profileData.stale && privateList && refresh) {
     await autoSnapshot(event, profileData, () => mhy.getUserMainUid(event.UserId, 'gs')).catch(() => undefined);
@@ -193,8 +204,10 @@ export default async (e: MiaoEvent) => {
 
   if (!charName) {
     const artifacts = miaoRouteRules.artifactList.test(text);
-    const avatars = await profileArt(profileData.avatars, game);
-    const data = { ...profileData, source, uid, game, avatars, reload: !!reload };
+    const listCommand = artifacts ? gear[1] : list[1];
+    const page = reportPage(listCommand + (e.MessageText.match(/\s+第\d+页$/)?.[0] ?? ''), profileData.avatars, 6);
+    const avatars = await profileArt(page.items, game);
+    const data = { ...profileData, source: page.pages > 1 ? source + ' · ' + page.label : source, uid, game, avatars, reload: !!reload };
     const choices: [string, string][] = [];
 
     for (const a of avatars) {
@@ -203,21 +216,24 @@ export default async (e: MiaoEvent) => {
       if (miaoRouteRules.profileDetail.test(cmd)) {
         choices.push([a.name, cmd]);
       }
-      if (choices.length === 5) {
-        break;
-      }
     }
     const image = artifacts ? renderComponentIsHtmlToBuffer(ArtifactListCard, { data }) : renderComponentIsHtmlToBuffer(ProfileListCard, { data });
 
     return sendRows(
       event,
       image,
-      [choices, [update, artifacts ? list : gear, help]].filter(row => row.length),
+      [choices.slice(0, 3), choices.slice(3), page.buttons, [update, artifacts ? list : gear, help]].filter(row => row.length),
       [
         base.slice(1) + ' · UID ' + uid,
         source,
         ...(profileData.stale ? ['服务暂不可用 · 历史数据 ' + profileData.updateTime] : []),
-        ...avatars.map(a => a.name + ' Lv.' + a.level)
+        page.label,
+        ...avatars.map(
+          a => a.name +
+            ' Lv.' +
+            a.level +
+            (artifacts ? '\n' + (a.artifacts?.length ? a.artifacts.map(x => x.setName + ' +' + x.level).join('、') : '暂无装备') : '')
+        )
       ].join('\n')
     );
   }

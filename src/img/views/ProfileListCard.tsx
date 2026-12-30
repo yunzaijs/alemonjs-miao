@@ -18,6 +18,21 @@ export default function ProfileListCard({ data: d }: Props) {
       tag={d.reload ? '本地重算' : d.stale ? '历史面板' : d.cached ? '缓存面板' : '面板列表'}
       footer={d.source ?? [d.servName ?? (d.game === 'sr' ? 'Mihomo' : 'Enka'), d.updateTime].filter(Boolean).join(' · ')}
     >
+      {d.source && !d.stale && (
+        <div
+          className='paper'
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '16px 22px',
+            borderLeft: '5px solid ' + (d.game === 'sr' ? '#f2b64b' : '#c7a370')
+          }}
+        >
+          <b>{d.cached ? '本地缓存' : '本次拉取'}</b>
+          <span>北京时间 {d.updateTime}</span>
+        </div>
+      )}
       {d.stale && (
         <Section title='历史展示柜' extra='历史数据'>
           <div className='paper'>上次成功查询于 {d.updateTime}，以下配装可能已变化。</div>

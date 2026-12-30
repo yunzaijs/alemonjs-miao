@@ -70,7 +70,7 @@ export default async (e: EventsEnum) => {
   const summary = [
     record.display + ' · 已登记本群 30 天',
     offer ? '声明提供 ' + offer : '重复卡匹配',
-    ...(items.length ? items.map(r => r.display + ' · 给出 ' + r.give.join('、') + ' · 换回 ' + r.receive.join('、')) : [reason]),
+    ...(items.length ? items.map(r => r.display + '\n给出 ' + r.give.join('、') + '\n换回 ' + r.receive.join('、')) : [reason]),
     '仅匹配，请在游戏内确认交换。'
   ].join('\n');
 

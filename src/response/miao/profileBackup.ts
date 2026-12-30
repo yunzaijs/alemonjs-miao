@@ -16,16 +16,32 @@ export default async (e: EventsEnum) => {
   const game = prefix === '星铁' ? 'sr' : 'gs',
     base = game === 'sr' ? '/星铁' : '/原神';
   const op = action || view;
+
+  if (op === '备份管理') {
+    return sendRows(
+      event,
+      false,
+      [
+        [
+          ['保存备份', base + '备份面板'],
+          ['恢复上版', base + '恢复面板']
+        ],
+        [
+          ['删除备份', base + '删除面板备份'],
+          ['返回', base + '面板备份']
+        ]
+      ],
+      base.slice(1) + ' · 备份管理\n保存和恢复只影响本地备份，不修改游戏内装备。'
+    );
+  }
   const menu: [string, string][][] = [
     [
-      ['保存备份', base + '备份面板'],
       ['查看备份', base + '面板备份'],
       ['备份配装', base + '备份配装'],
       ['查看变化', base + '面板变化']
     ],
     [
-      ['恢复上版', base + '恢复面板'],
-      ['删除备份', base + '删除面板备份'],
+      ['管理', base + '备份管理'],
       ['面板帮助', '/喵喵面板帮助']
     ]
   ];
@@ -40,6 +56,19 @@ export default async (e: EventsEnum) => {
   }
   if ('missingUid' in d) {
     return missingUidReply(event, game, 'backup');
+  }
+  if ('restore' in d) {
+    return sendRows(
+      event,
+      false,
+      [
+        [
+          ['确认恢复', base + '确认恢复面板 ' + d.restore],
+          ['取消', base + '面板备份']
+        ]
+      ],
+      ['确认交换本地备份？', 'UID ' + d.uid, '当前版本  ' + d.from, '恢复版本  ' + d.to, '不会改变游戏内装备。'].join('\n')
+    );
   }
   if ('confirmation' in d) {
     return sendRows(
@@ -80,10 +109,12 @@ export default async (e: EventsEnum) => {
       ...(gear
         ? [
             gear.weapon?.name ?? '未装备',
-            ...gear.artifacts.map(x => x.setName + ' +' + x.level + ' ' + x.mainName + x.mainValue + ' ' + x.subStats.map(y => y.name + y.value).join(' '))
+            ...gear.artifacts.map(
+              x => x.setName + ' +' + x.level + ' ' + x.mainName + x.mainValue + '\n' + x.subStats.map(y => y.name + ' ' + y.value).join('\n')
+            )
           ]
         : []),
-      ...d.rows.map(a => a.name + ' ' + a.status + ' ' + a.changes.map(c => c.join(' ')).join('，'))
+      ...d.rows.map(a => [a.name + ' · ' + a.status, ...a.changes.map(([k, o, v]) => k + '  ' + o + ' → ' + v)].join('\n'))
     ].join('\n')
   );
 };

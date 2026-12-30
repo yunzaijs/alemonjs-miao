@@ -4,7 +4,7 @@ import { renderComponentIsHtmlToBuffer } from 'jsxp';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { modes, modeOf, zzzBoard, type Reader } from '@src/model/miao/zzzRank';
 import ZzzRankCard from '@src/img/views/ZzzRankCard';
-import { sendRows } from './libraryReply';
+import { sendRows, standingActions } from './libraryReply';
 
 type Button = [string, string];
 export default async (e: EventsEnum) => {
@@ -35,14 +35,7 @@ export default async (e: EventsEnum) => {
   }
   const name = modes[mode][0],
     prefix = '/绝区零' + name;
-  const actions: Button[][] = [
-    [
-      ['刷新', prefix + '排名'],
-      ['提交成绩', prefix + '提交排名'],
-      ['退出排名', prefix + '退出排名']
-    ],
-    ...menu
-  ];
+  const actions: Button[][] = [[['刷新', prefix + '排名']], ...menu];
 
   if (mode.startsWith('tower')) {
     actions.splice(1, 1, towers);
@@ -60,6 +53,7 @@ export default async (e: EventsEnum) => {
   if (typeof result === 'string') {
     return sendRows(event, false, actions, result);
   }
+  actions[0] = standingActions(prefix, !!result.mine);
   const fallback = [
     name + ' · 群内排名',
     ...result.rows.map(x => x.rank + ' · UID 末四位 ' + x.suffix + ' · ' + x.label + ' ' + x.detail),

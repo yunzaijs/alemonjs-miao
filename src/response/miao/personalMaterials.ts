@@ -146,6 +146,6 @@ export default async (e: EventsEnum) => {
     event,
     image ? Promise.resolve(image) : false,
     [buttons, nav],
-    data.groups.map(g => g.domain + ' · ' + g.name + ' ' + g.members.map(a => a.name).join('、')).join('\n') || '暂无匹配的秘境。'
+    data.groups.map(g => g.domain + ' · ' + g.name + '\n' + g.members.map(a => a.name).join('、')).join('\n') || '暂无匹配的秘境。'
   );
 };

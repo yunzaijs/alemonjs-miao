@@ -38,7 +38,10 @@ test('面板摘要按账号隔离，比较、回退、并发保护与失效的�
   const results = await Promise.all([run('备份面板'), run('备份面板')]);
   assert.equal(results.filter(x => x.at === '90').length, 1);
   assert.match(await run('确认删除面板备份 ' + confirmation), /已变更/);
-  assert.equal((await run('恢复面板')).at, '80');
+  const request = await run('恢复面板');
+  assert.equal((await run('面板备份')).at, '90');
+  assert.equal((await run('确认恢复面板 ' + request.restore)).at, '80');
+  assert.match(await run('确认恢复面板 ' + request.restore), /变更/);
   let flip = false;
   assert.match(await run('备份面板', user, async () => (flip ? '100000002' : ((flip = true), '100000001'))), /已切换/);
   assert.match(await run('确认删除面板备份 ' + (await run('删除面板备份')).confirmation), /已删除/);
