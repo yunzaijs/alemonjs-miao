@@ -22,11 +22,8 @@ const update: Button = ['更新素材', '/喵喵更新素材'];
 const repair: Button = ['修复素材', '/喵喵修复素材'];
 
 export function materialBubble(text: string, stage: 'denied' | 'menu' | 'progress' | 'result', action = '', arg = '', failed = false) {
-  const format = Format.create();
-  const md = Format.createMarkdown();
+  const format = Format.create().addText(text);
 
-  md.addText(text);
-  format.addMarkdown(md);
   if (stage === 'denied') {
     return format;
   }

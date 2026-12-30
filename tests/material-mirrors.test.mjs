@@ -32,7 +32,7 @@ test('进度气泡显示实际传输数据与来源，保留状态按钮', () =>
   const text = transferText({ host: 'gh-proxy.org', bytes: 1572864, rate: 524288 });
   assert.equal(text, 'gh-proxy.org · 1.50 MiB · 0.50 MiB/s');
   const [md, group] = materialBubble(text, 'progress').value;
-  assert.equal(md.value[0].value, text);
+  assert.equal(md.value, text);
   assert.equal(group.value[0].value[0].options.data, '/喵喵素材');
   assert.match(transferText({ host: 'github.com', bytes: 0, rate: 0 }), /直连/);
 });

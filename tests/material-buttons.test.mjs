@@ -5,7 +5,7 @@ import { miaoRouteRules } from '../lib/constants/mihoyo.js';
 
 function buttons(...args) {
   const parts = materialBubble('三游素材', ...args).value;
-  assert.equal(parts[0].type, 'Markdown');
+  assert.equal(parts[0].type, 'Text');
   const rows = parts.find(x => x.type === 'BT.group')?.value ?? [];
   const commands = {};
   for (const row of rows) {

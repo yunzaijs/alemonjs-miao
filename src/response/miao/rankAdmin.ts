@@ -3,10 +3,11 @@ import { resetExploreRank } from '@src/model/miao/exploreRank';
  * 排名管理 — 开启/关闭/重置排名 (机器人主人专用)
  * 命令: /喵喵排名开启、/喵喵排名关闭、/喵喵排名重置
  */
+import { libraryReply } from './libraryReply';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { resetZzzRank, rankRoom } from '@src/model/miao/zzzRank';
 import { resetRank, setRankConfig } from '@src/model/miao/profileRank';
-import { createEvent, EventsEnum, Format, useMessage } from 'alemonjs';
+import { createEvent, EventsEnum } from 'alemonjs';
 
 export default async (e: EventsEnum) => {
   const action = miaoRouteRules.rankAdmin.exec(e.MessageText)?.[1];
@@ -19,50 +20,28 @@ export default async (e: EventsEnum) => {
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create']
   });
 
-  const [message] = useMessage(event);
   const guildId = rankRoom(event);
-  const isMaster = event.IsMaster;
-
-  logger.debug('[rankAdmin] 进入', { guildId, isMaster });
+  const links: [string, string][] = [
+    ['排行设置', '/喵喵排名设置'],
+    ['管理帮助', '/喵喵管理帮助']
+  ];
+  const reply = (text: string) => libraryReply(event, false, links, text);
 
   if (!guildId) {
-    const md = Format.createMarkdown();
-
-    md.addText('排名管理仅在群/频道内可用');
-
-    const format = Format.create();
-
-    format.addMarkdown(md);
-    void message.send({ format });
-
-    return;
+    return reply('请在群聊或频道中管理排名。');
   }
-
-  if (!isMaster) {
-    const md = Format.createMarkdown();
-
-    md.addText('排名管理仅限机器人主人使用');
-
-    const format = Format.create();
-
-    format.addMarkdown(md);
-    void message.send({ format });
-
-    return;
+  if (!event.IsMaster) {
+    return reply('仅机器人主人可以管理排名。');
   }
-
-  const md = Format.createMarkdown();
-
   if (action === '重置') {
     const count = (await resetRank(guildId, null)) + (await resetZzzRank(event)) + (await resetExploreRank(event));
 
-    md.addText(`已重置群内排名数据 (清除 ${count} 个榜单)`);
-  } else {
-    await setRankConfig(guildId, { status: action === '开启' ? 0 : 1 });
-    md.addText(`已${action}群内排名功能`);
+    return reply(`已重置本群排名，清除 ${count} 个榜单。`);
   }
-  const format = Format.create();
+  const enabled = action === '开启';
 
-  format.addMarkdown(md);
-  await message.send({ format });
+  await setRankConfig(guildId, { status: enabled ? 0 : 1 });
+  links.unshift(enabled ? ['关闭排名', '/喵喵排名关闭'] : ['开启排名', '/喵喵排名开启']);
+
+  return reply(`已${action}本群排名功能。`);
 };

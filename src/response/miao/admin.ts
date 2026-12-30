@@ -1,3 +1,4 @@
+import { guideReply } from './guideReply';
 import { getUserMainUid } from 'alemonjs-mhy';
 import { panelDiagnostics, clearOwnedPanels } from '@src/model/miao/profileCache';
 import { profileKey } from '@src/model/miao/profileBackup';
@@ -32,14 +33,34 @@ export default async (e: EventsEnum) => {
   if (e.MessageText.endsWith('面板诊断')) {
     const lines = panelDiagnostics();
 
-    return libraryReply(
+    return guideReply(
       event,
-      false,
+      {
+        title: '面板诊断',
+        tag: '数据源状态',
+        meta: '当前机器人进程 · 北京时间',
+        footer: '/喵喵面板设置',
+        groups: [
+          {
+            title: '展示柜请求',
+            extra: lines.length ? lines.length + ' 个来源' : '暂无记录',
+            rows: lines.length
+              ? lines.map(line => {
+                  const [label, ...detail] = line.split(' · ');
+
+                  return [label, detail.join(' · ')];
+                })
+              : [['暂未请求展示柜', '先查询一次角色面板，再回来查看来源和最近成功时间。', '/原神面板']]
+          }
+        ]
+      },
       [
-        ['来源', '/喵喵面板设置'],
-        ['帮助', '/喵喵面板帮助']
-      ],
-      ['面板来源 · 本进程 · 北京时间', ...(lines.length ? lines : ['暂未请求展示柜。'])].join('\n')
+        [
+          ['刷新', '/喵喵面板诊断'],
+          ['来源', '/喵喵面板设置'],
+          ['帮助', '/喵喵面板帮助']
+        ]
+      ]
     );
   }
   if (e.MessageText.endsWith('面板缓存')) {
@@ -59,20 +80,31 @@ export default async (e: EventsEnum) => {
     return libraryReply(event, false, [help], '已清除本人当前角色的 ' + count + ' 份面板缓存，备份与快照保留。');
   }
   if (e.MessageText.endsWith('更新日志')) {
-    return libraryReply(
+    return guideReply(
       event,
-      false,
+      {
+        title: '更新日志',
+        tag: 'v' + release.version,
+        meta: release.name,
+        footer: '/喵喵版本',
+        groups: [
+          {
+            title: '功能更新',
+            rows: [
+              ['抽卡期望', '估算原神祈愿和星铁跃迁所需的抽数。'],
+              ['社区统计', '分开展示使用率、出场率和持有率。'],
+              ['祈愿档案', '按角色池、武器池分类，支持翻页查看。'],
+              ['群内排行', '设置页可查看当前群的排行开关和展示上限。']
+            ]
+          }
+        ]
+      },
       [
-        ['版本信息', '/喵喵版本'],
-        ['喵喵帮助', '/喵喵帮助']
-      ],
-      [
-        release.name + ' · v' + release.version,
-        '· 增加原神与星铁抽卡期望估算',
-        '· 分开显示社区使用率、出场率和持有率',
-        '· 祈愿档案支持角色、武器分类与分页',
-        '· 设置页显示当前群排行开关和展示上限'
-      ].join('\n')
+        [
+          ['版本信息', '/喵喵版本'],
+          ['帮助', '/喵喵帮助']
+        ]
+      ]
     );
   }
   const type = mapCfgType(e.MessageText);

@@ -1,3 +1,4 @@
+import { ResultCode } from 'alemonjs';
 import { createEvent, type EventsEnum, Format, useMessage } from 'alemonjs';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { coverKey } from '@src/model/miao/panelCover';
@@ -42,11 +43,19 @@ export default async (e: EventsEnum) => {
         const [message] = useMessage(event);
         const result = await message.send({ format: Format.create().addAttachment('base64://' + item.bytes, { filename: item.id + '.' + item.type }) });
 
-        if (result && typeof result === 'object' && 'code' in result && Number(result.code) !== 0) {
+        if (!result?.length || result.some(item => item.code !== ResultCode.Ok)) {
           return reply('原图附件发送失败。');
         }
 
-        return;
+        return libraryReply(
+          event,
+          false,
+          [
+            ['角色图', base + '角色图 ' + name],
+            ['帮助', '/喵喵帮助']
+          ],
+          '已提交「' + name + '」的原图附件。'
+        );
       }
       const suffix = ' ' + name + ' ' + item.id;
       const buttons: [string, string][] = pending
