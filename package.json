@@ -1,7 +1,7 @@
 {
   "name": "alemonjs-miao",
-  "version": "0.0.26",
-  "description": "mhy-miao",
+  "version": "0.0.27",
+  "description": "米哈游面板",
   "author": "ningmengchongshui",
   "type": "module",
   "files": [
@@ -41,7 +41,7 @@
     "classnames": "^2.5.1",
     "isomorphic-git": "^1.37.4",
     "dayjs": "^1.11.13",
-    "jsxp": "^1.4.0",
+    "jsxp": "^1.5.1",
     "react": "^19.2.5",
     "react-dom": "^19.2.5"
   },
@@ -57,5 +57,5 @@
       "prettier --write"
     ]
   },
-  "gitHead": "bbde8ceae59f1b33dde365749a419cd135cdc058"
+  "gitHead": "f154cd84c95ac1d8496fe7bd6a0517dc3c32e74e"
 }
