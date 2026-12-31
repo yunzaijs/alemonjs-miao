@@ -4,7 +4,7 @@ import {miaoRouteRules as rules} from '../lib/constants/mihoyo.js'
 import {findAliases,roleAliases,resolveAliasQuery as resolve,scopeKey} from '../lib/model/miao/roleAlias.js'
 test('预设名称复用原业务指令，保留游戏、语言、等级、UID 和队伍参数',()=>{
  for(const [cmd,expected] of [
- ['/堂主面板','/原神胡桃面板'],['#原神核桃养成81 90 9 9 9','/原神胡桃养成81 90 9 9 9'],
+ ['/堂主面板','/原神胡桃面板'],['/原神核桃养成81 90 9 9 9','/原神胡桃养成81 90 9 9 9'],
  ['/史瓦罗资料','/星铁克拉拉资料'],['/星铁最强史瓦罗','/星铁最强克拉拉'],
  ['/喵喵堂主攻略all','/原神胡桃攻略all'],['/日文堂主语音列表','/原神日文胡桃语音列表'],
  ['/hUtAo低血伤害 钟离夜兰 100000001','/原神胡桃低血伤害 钟离夜兰 100000001'],

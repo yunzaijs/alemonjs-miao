@@ -211,7 +211,7 @@ export default defineRouter([
   {
     selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create'],
     regular:
-      /^[/!！#＃](?=.{1,128}$).*(?:图鉴|天赋|资料|技能|行迹|命座|命之座|星魂|素材|材料|面板|遗器|圣遗物|详细|详情|伤害|排名|排行|突破|培养|养成|计算|语音|攻略|统计|卡池|祈愿|最强|最高|极限|第一)/,
+      /^[/](?=.{1,128}$).*(?:图鉴|天赋|资料|技能|行迹|命座|命之座|星魂|素材|材料|面板|遗器|圣遗物|详细|详情|伤害|排名|排行|突破|培养|养成|计算|语音|攻略|统计|卡池|祈愿|最强|最高|极限|第一)/,
     handler: lazy(() => import('@src/response/miao/aliasQuery'))
   },
   // ─── 戳一戳 (notice 事件) ─────────────────────────

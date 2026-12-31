@@ -81,7 +81,7 @@ test('深渊攻略指定作者只查本人，无匹配版本才搜索，翻页�
 test('原石预估锁定版本与配图，不混入兑换码、个人账本或新版统计', () => {
   const parse = t => miaoRouteRules.gsEstimate.exec(t)?.groups;
   assert.equal(parse('/原神7.3原石预估 来源23 第2页').page, '2');
-  assert.equal(parse('#7.3原石预期').version, '7.3');
+  assert.equal(parse('/7.3原石预期').version, '7.3');
   assert.ok(parse('/原石预估'));
   assert.ok(!parse('/原神札记'));
   const item = title => ({ title, url: title, images: [image(1)], time: 1 });

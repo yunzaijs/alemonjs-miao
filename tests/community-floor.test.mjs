@@ -25,5 +25,5 @@ test('幽境三路仅使用对应路次，组内十二人不重合，优先个�
  assert.equal(new Set([mine.top,mine.middle,mine.bottom].flatMap(t=>t.members.map(m=>m.name))).size,12);
  assert.deepEqual(matchTeams([teams[0],teams[2]],undefined,true),[]);
  assert.equal(miaoRouteRules.abyssTeams.test('/原神幽境组队'),false);
- for(const cmd of ['/原神幽境5&6层使用率','/深渊十二层角色使用率','/喵喵深渊使用率变化 第2页','#深渊第11层出场率'])assert.ok(miaoRouteRules.abyssUsage.test(cmd),cmd);
+ for(const cmd of ['/原神幽境5&6层使用率','/深渊十二层角色使用率','/喵喵深渊使用率变化 第2页','/深渊第11层出场率'])assert.ok(miaoRouteRules.abyssUsage.test(cmd),cmd);
 });

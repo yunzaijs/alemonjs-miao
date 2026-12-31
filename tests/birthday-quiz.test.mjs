@@ -44,7 +44,7 @@ test('档案按名去重且可与本地原神题库交叉匹配', () => {
   }
 });
 test('兼容参考插件原入口，避开生日卡、留影和日期题', async () => {
-  for (const text of ['/原神猜生日贺图', '#猜生日贺图', '/喵喵猜生日贺图']) assert.ok(rules.quiz.test(text));
+  for (const text of ['/原神猜生日贺图', '/猜生日贺图', '/喵喵猜生日贺图']) assert.ok(rules.quiz.test(text));
   for (const text of ['/原神生日卡', '/原神领生日', '/原神留影', '生日贺图', '/猜角色']) assert.equal(rules.quiz.test(text), false);
   assert.equal(rules.quiz.exec('/原神生日猜角色')[2], '生日猜角色');
   assert.match(await quiz({}, '/星铁猜生日贺图'), /仅支持原神/);

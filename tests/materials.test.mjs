@@ -16,12 +16,12 @@ const { miaoRouteRules } = await import('../lib/constants/mihoyo.js');
 test('素材菜单、选择与角色指令分开', () => {
   for (const command of [
     '/喵喵安装素材',
-    '#喵喵安装素材 星铁头像',
+    '/喵喵安装素材 星铁头像',
     '/喵喵安装素材原神头像',
     '/喵喵安装素材 星铁图标',
     '/喵喵安装素材 全部',
     '/喵喵更新素材',
-    '#喵喵更新素材 星铁',
+    '/喵喵更新素材 星铁',
     '/喵喵更新素材 原神头像'
   ]) {
     assert(miaoRouteRules.installMaterials.test(command));

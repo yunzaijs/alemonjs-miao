@@ -29,7 +29,7 @@ test('北京时间，只看已开活动。重叠、无缝交接、重复名单�
   assert.equal(at('2026-01-12 16:00:01').wait, 0);
 });
 test('原神常驻切换和角色武器单查，星铁按次数和间隔切换，个人查询不匹配', () => {
-  const plain = query('#未复刻5星角色'),
+  const plain = query('/未复刻5星角色'),
     all = query('/原神未复刻五星角色含常驻');
   assert.ok(plain.total < all.total);
   assert.equal(all.entries[0].name, '刻晴');

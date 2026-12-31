@@ -20,7 +20,7 @@ test('交换池隔离群、平台、机器人、频道，匹配双方缺牌并�
  assert.doesNotMatch(JSON.stringify(self),/123456789|alice/);
  const parse=s=>miaoRouteRules.tarotExchange.exec(s)?.groups;
  assert.equal(parse('/原神圣牌交换 第2页').offer,undefined);
- assert.equal(parse('#喵喵幻想卡片换牌 星星 第3页').offer,'星星');
+ assert.equal(parse('/喵喵幻想卡片换牌 星星 第3页').offer,'星星');
  assert.equal(parse('/月谕圣牌互换太阳').offer,'太阳');
  assert.equal(parse('/原神圣牌'),undefined);
 });

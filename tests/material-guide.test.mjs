@@ -10,7 +10,7 @@ const entry=(subject,gid=2)=>({
  image_list:[1,2,3].map(i=>({url:'https://upload-bbs.miyoushe.com/upload/test/'+i+'.png',width:1080,height:1440,format:'png'}))
 })
 test('原指令、作者编号、分页和材料收集分流',()=>{
- for(const s of ['/原神胡桃突破','#星铁赛飞儿培养all','/原神更新胡桃材料攻略3 第2页','/胡桃突破素材'])assert.ok(rules.materialGuide.test(s),s)
+ for(const s of ['/原神胡桃突破','/星铁赛飞儿培养all','/原神更新胡桃材料攻略3 第2页','/胡桃突破素材'])assert.ok(rules.materialGuide.test(s),s)
  for(const s of ['/胡桃素材','/胡桃养成','/原神胡桃突破材料收集','/原神我的材料','/星铁我的材料','/胡桃突破4'])assert.ok(!rules.materialGuide.test(s),s)
  assert.ok(rules.updateMaterial.test('/星铁更新克拉拉材料'))
  assert.equal(resolveAliasQuery('/核桃突破',[])[0].text,'/原神胡桃突破')

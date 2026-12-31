@@ -68,6 +68,6 @@ test('灵砂和加拉赫按击破特攻封顶，缺行迹和缺击破特攻不�
 test('治疗指令限定星铁丰饶名单，支持版本和指定 UID', () => {
   const rule = miaoRouteRules.srHealing;
   assert.equal(rule.exec('/星铁藿藿强化治疗量 100000018').groups.version, '强化');
-  for (const cmd of ['/星铁娜塔莎奶量', '#加拉赫治疗', '！星铁灵砂治疗量']) assert.ok(rule.test(cmd), cmd);
+  for (const cmd of ['/星铁娜塔莎奶量', '/加拉赫治疗', '/星铁灵砂治疗量']) assert.ok(rule.test(cmd), cmd);
   for (const cmd of ['/原神白露治疗量', '/星铁砂金治疗量', '/星铁白露治疗排行榜', '/星铁白露治疗量 1']) assert.ok(!rule.test(cmd), cmd);
 });

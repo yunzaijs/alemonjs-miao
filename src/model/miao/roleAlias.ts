@@ -149,7 +149,7 @@ const queries = [
 export type Hit = { game: Game; text: string; route: (typeof queries)[number] };
 // 只替换角色槽位，并用原始业务正则二次确认。别名不能生成其他类型的指令。
 export function resolveAliasQuery(input: string, custom: Alias[]) {
-  const m = /^[/!！#＃](原神|星铁)?(喵喵)?((?:群内|群)?(?:最强|最高|极限|第一)\s*|[中日英韩][文语]|刷新|更新)?(.{1,120})$/.exec(input);
+  const m = /^[/](原神|星铁)?(喵喵)?((?:群内|群)?(?:最强|最高|极限|第一)\s*|[中日英韩][文语]|刷新|更新)?(.{1,120})$/.exec(input);
 
   if (!m) {
     return [];

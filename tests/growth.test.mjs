@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import {growth} from '../lib/model/miao/growth.js'
 import {miaoRouteRules as rules} from '../lib/constants/mihoyo.js'
 test('材料收集与预算分流，支持原指令和帮助',()=>{
- for(const text of ['#刻晴养成81 90 9 9 9','/星铁克拉拉养成75，80，6，9，9，9','/心海计算'])assert.ok(rules.growth.test(text))
+ for(const text of ['/刻晴养成81 90 9 9 9','/星铁克拉拉养成75，80，6，9，9，9','/心海计算'])assert.ok(rules.growth.test(text))
  for(const text of ['/原神胡桃养成材料收集','/养成','/尘歌壶模数计算'])assert.ok(!rules.growth.test(text))
- assert.ok(rules.growthHelp.test('#角色养成'))
+ assert.ok(rules.growthHelp.test('/角色养成'))
 })
 test('原神全量和临界等级差值',()=>{
  const d=growth('gs','胡桃','')

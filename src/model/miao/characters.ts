@@ -179,7 +179,7 @@ export function getCharacterMeta(id: number): CharacterMeta {
   );
 }
 
-/** 根据名称模糊匹配角色 (用于 #角色名详情 命令) */
+/** 根据名称模糊匹配角色 (用于 /角色名详情 命令) */
 export function matchCharacterByName(name: string, candidates: { id: number; name: string }[]): { id: number; name: string } | null {
   // 精确匹配
   const exact = candidates.find(c => c.name === name);

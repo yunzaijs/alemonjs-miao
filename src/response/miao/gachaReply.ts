@@ -19,7 +19,7 @@ import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { missingUidReply, libraryReply } from './libraryReply.js';
 
 function parseGachaType(text: string, game: string): number {
-  const msg = text.replace(/(!|！|\/|#|＃|喵喵|星铁|抽卡|记录|祈愿|分析|池)/g, '');
+  const msg = text.replace(/^\//, '').replace(/(喵喵|星铁|抽卡|记录|祈愿|分析|池)/g, '');
 
   if (game === 'sr') {
     if (/常驻/.test(msg)) {

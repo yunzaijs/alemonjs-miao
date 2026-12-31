@@ -89,7 +89,7 @@ export default async (e: EventsEnum, next: () => void) => {
             return;
           }
           clearTimeout(timer);
-          if (!raw || /^[/!！#＃*]/.test(raw) || !msg.IsMaster) {
+          if (!raw || /^[/]/.test(raw) || !msg.IsMaster) {
             pass(true);
             sub.cancel(token);
 

@@ -91,7 +91,7 @@ test('离线合并保留授权，重复、切号、冲突和并发变更不覆�
   assert.equal(globalThis.fetch.mock.callCount(), 0);
 });
 test('兼容小助手指令，其他消息不接管', () => {
-  for (const text of ['/获取小助手记录', '#更新提瓦特小助手抽卡历史', '/原神刷新抽卡记录', '/星铁导入跃迁记录 ' + JSON.stringify({ uid, list: [row] })])
+  for (const text of ['/获取小助手记录', '/更新提瓦特小助手抽卡历史', '/原神刷新抽卡记录', '/星铁导入跃迁记录 ' + JSON.stringify({ uid, list: [row] })])
     assert.ok(miaoRouteRules.gachaSync.test(text));
   for (const text of ['/抽卡记录', '/星铁抽卡记录', '/绝区零刷新抽卡记录', '/米游社帮助', '/原神更新抽卡记录 123'])
     assert.ok(!miaoRouteRules.gachaSync.test(text));

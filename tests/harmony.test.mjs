@@ -17,7 +17,7 @@ test('同谐全目录按五档叠影生成可见数值，辅助查询只接收�
    assert.ok(d.harmony?.length,c.name);
    for(const x of d.harmony)assert.doesNotMatch(x.value,/undefined|NaN|Infinity/);
  }
- for(const q of ['/星铁花火强化光锥辅助 100000066','#星铁驭空辅助效果','/星铁花火基础版辅助']){
+ for(const q of ['/星铁花火强化光锥辅助 100000066','/星铁驭空辅助效果','/星铁花火基础版辅助']){
    assert.ok(miaoRouteRules.srSupport.test(q),q);
    assert.ok(!miaoRouteRules.profileDetail.test(q));
  }

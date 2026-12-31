@@ -31,7 +31,7 @@ test('双游戏逐期核对版本、半期、首 UP 及分页按钮，集录池�
     assert.equal(next.shown[0].row, list[5]);
     assert.equal(poolHistory(prefix + '卡池历史 第999页').shown.at(-1).row, list.at(-1));
   }
-  assert.equal(poolHistory('#6.7上半卡池').total, 2);
+  assert.equal(poolHistory('/6.7上半卡池').total, 2);
   assert.equal(poolHistory('/星铁3.8中场卡池').total, 1);
   assert.equal(poolHistory('/原神1.3中场卡池').shown[0].row.char5[0], '刻晴');
 });

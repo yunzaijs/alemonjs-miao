@@ -113,7 +113,7 @@ test('公开统计识别 has_list，兼容旧结构并过滤无效使用率', as
 
 test('不拦截通用词、旧管理口令和普通聊天', () => {
   const routes = router.current[0].children;
-  for (const prefix of ['/', '#', '!', '！', '＃']) {
+  for (const prefix of ['/']) {
     for (const name of [
       '开启排名',
       '关闭排名',
@@ -166,7 +166,7 @@ test('不拦截通用词、旧管理口令和普通聊天', () => {
 test('角色名和简称可直接触发，游戏前缀不计入角色名', () => {
   for (const [cmd, rule, name] of [
     ['/胡桃双爆排名', rules.rankList, '胡桃'],
-    ['#群最强胡桃', rules.groupTop, '胡桃'],
+    ['/群最强胡桃', rules.groupTop, '胡桃'],
     ['/星铁希儿面板', rules.profileDetail, '希儿'],
     ['/喵喵胡桃面板', rules.profileDetail, '胡桃'],
     ['/万叶天赋', rules.charWiki, '万叶'],
@@ -258,4 +258,10 @@ test('历史面板标签优先于本地重算，新鲜缓存仍显示本地重�
     assert.doesNotMatch(render(true), /本地重算/);
     assert.match(render(false), /本地重算/);
   }
+});
+
+test('只接受半角斜杠开头的喵喵帮助指令', () => {
+  const matches = text => router.current[0].children.some(route => route.regular?.test(text));
+  assert.ok(matches('/喵喵帮助'));
+  for (const prefix of ['#', '＃', '!', '！', '／', '+', '*', '¥', '￥', '']) assert.equal(matches(prefix + '喵喵帮助'), false, prefix);
 });

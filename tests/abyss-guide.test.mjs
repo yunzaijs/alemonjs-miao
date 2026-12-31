@@ -4,7 +4,7 @@ import { miaoRouteRules as rules } from '../lib/constants/mihoyo.js';
 import { abyssMatches } from '../lib/model/miao/gsRoute.js';
 test('版本、作者、翻页与个人战绩分离', () => {
   const parse = t => rules.gsAbyssGuide.exec(t)?.groups;
-  assert.equal(parse('#更新3.8深渊攻略4').source, '4');
+  assert.equal(parse('/更新3.8深渊攻略4').source, '4');
   assert.equal(parse('/原神7.3深渊攻略 来源123 第2页').page, '2');
   for (const x of ['/原神深渊', '/星铁7.3深渊攻略', '/原神7.3深渊攻略5', '/7x3深渊攻略']) assert.equal(parse(x), undefined);
 });
