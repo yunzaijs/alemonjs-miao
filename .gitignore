@@ -26,3 +26,8 @@ CLAUDE.md
 
 /.lvy
 /.mirror-test.*
+
+# Local development
+.DS_Store
+.cache/
+coverage/
