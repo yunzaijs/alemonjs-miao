@@ -1,9 +1,10 @@
 {
   "name": "alemonjs-miao",
-  "version": "0.0.27",
+  "version": "0.0.28",
   "description": "米哈游面板",
   "author": "ningmengchongshui",
   "type": "module",
+  "main": "./lib/index.js",
   "files": [
     "lib",
     "README.md",
@@ -12,13 +13,22 @@
     "src/assets/character/quizSpecial.LICENSE",
     ".puppeteerrc.cjs"
   ],
-  "main": "./lib/index.js",
   "exports": {
     ".": "./lib/index.js",
     "./package": "./package.json"
   },
   "scripts": {
+    "dev": "npx lvy app.ts",
+    "app": "node index.js",
+    "view": "npx lvy app.ts --jsxp",
     "test": "yarn artwork:check && yarn build && node --test tests/*.test.mjs",
+    "eslint": "npm run lint:fix",
+    "lint": "eslint src --ext .ts,.tsx,.js --max-warnings=0",
+    "lint:fix": "eslint src --ext .ts,.tsx,.js --fix --max-warnings=0",
+    "format": "prettier --write .",
+    "check-format": "npm run format:check",
+    "format:check": "prettier --check .",
+    "precommit": "lint-staged",
     "artwork:check": "node --import tsx scripts/artwork/check.mjs",
     "artwork:offline": "node --import tsx scripts/artwork/offline.mjs",
     "artwork:live": "node --import tsx scripts/artwork/check.mjs --live",
@@ -27,26 +37,7 @@
     "panel:convert": "yarn build && node scripts/convert-panel.mjs",
     "wiki:stories": "node scripts/sync-stories.mjs",
     "wiki:sync": "node scripts/sync-books.mjs",
-    "app": "node index.js",
-    "app:local": "node --import ./scripts/local-mhy.mjs index.js",
-    "dev": "npx lvy app.ts",
-    "view": "npx lvy app.ts --jsxp",
-    "lint": "eslint src --ext .ts,.tsx,.js --max-warnings=0",
-    "lint:fix": "eslint src --ext .ts,.tsx,.js --fix --max-warnings=0",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "precommit": "lint-staged"
-  },
-  "dependencies": {
-    "classnames": "^2.5.1",
-    "isomorphic-git": "^1.37.4",
-    "dayjs": "^1.11.13",
-    "jsxp": "^1.5.1",
-    "react": "^19.2.5",
-    "react-dom": "^19.2.5"
-  },
-  "peerDependencies": {
-    "alemonjs-mhy": ">=0.0.17 <0.1.0 || ^1.0.2"
+    "app:local": "node --import ./scripts/local-mhy.mjs index.js"
   },
   "lint-staged": {
     "*.{js,ts,tsx}": [
@@ -57,5 +48,17 @@
       "prettier --write"
     ]
   },
-  "gitHead": "f154cd84c95ac1d8496fe7bd6a0517dc3c32e74e"
+  "dependencies": {
+    "@alemonjs/db": "^0.0.28",
+    "classnames": "^2.5.1",
+    "dayjs": "^1.11.13",
+    "isomorphic-git": "^1.37.4",
+    "jsxp": "^1.5.1",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5"
+  },
+  "peerDependencies": {
+    "alemonjs-mhy": ">=0.0.17 <0.1.0 || ^1.0.2"
+  },
+  "gitHead": "595759ad1a2ac53e018c500b4f0cc9b19499e231"
 }
