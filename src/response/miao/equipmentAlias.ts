@@ -2,7 +2,7 @@ import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { miaoRouteRules, isStarRailCharacterQuery } from '@src/constants/mihoyo';
 import { createEvent, type EventsEnum } from 'alemonjs';
 import * as mhy from 'alemonjs-mhy';
-import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
+import { renderComponentIsHtmlToBuffer as render } from '@src/model/renderCard';
 import { equipmentAliasRows } from '@src/model/miao/equipmentAlias';
 import { customAliases, scopeKey } from '@src/model/miao/roleAlias';
 import { reportPage } from '@src/model/miao/report';

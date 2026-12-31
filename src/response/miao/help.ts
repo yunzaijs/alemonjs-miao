@@ -1,7 +1,7 @@
 import * as mhy from 'alemonjs-mhy';
 import MiaoHelp, { guideContent } from '@src/img/views/MiaoHelp';
 import { createEvent, EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { sendRows } from './libraryReply';
 export default (e: EventsEnum) => {
   const event = createEvent({ event: e, selects: ['private.message.create', 'message.create', 'interaction.create', 'private.interaction.create'] });

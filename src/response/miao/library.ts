@@ -1,6 +1,6 @@
 import { createEvent, EventsEnum } from 'alemonjs';
 import { libraryReply } from './libraryReply';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { scopeKey, customAliases } from '@src/model/miao/roleAlias';
 import { libraryQuery } from '@src/model/miao/library';
 import FilterHelpCard, { filterExamples } from '@src/img/views/FilterHelpCard';

@@ -1,5 +1,5 @@
 import { createEvent, type EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { poolHistory, poolLines } from '@src/model/miao/poolHistory';
 import { customAliases, scopeKey } from '@src/model/miao/roleAlias';
 import { reportArt } from '@src/model/miao/report';

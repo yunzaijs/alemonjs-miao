@@ -1,7 +1,7 @@
 import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, EventsEnum } from 'alemonjs';
 import * as mhy from 'alemonjs-mhy';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { simulate } from '@src/model/miao/simulator';
 import SimulatorCard from '@src/img/views/SimulatorCard';
 import { libraryReply } from './libraryReply';

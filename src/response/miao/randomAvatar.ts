@@ -7,7 +7,7 @@ import { cardAvatars } from '@src/model/miao/cardData';
 import AvatarCard from '@src/img/views/AvatarCard';
 import { createEvent } from 'alemonjs';
 import { queryMihoyoApi } from 'alemonjs-mhy';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import type { MiaoEvent } from '../mw.js';
 
 export default async (e: MiaoEvent, next: () => void) => {

@@ -1,5 +1,5 @@
 import { createEvent, EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { voice, languages } from '@src/model/miao/voice';
 import { reportArt } from '@src/model/miao/report';
 import VoiceCard from '@src/img/views/VoiceCard';

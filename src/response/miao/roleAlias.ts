@@ -1,6 +1,6 @@
 import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, useSubscribe, type EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
+import { renderComponentIsHtmlToBuffer as render } from '@src/model/renderCard';
 import * as mhy from 'alemonjs-mhy';
 import { scopeKey, customAliases, findAliases, roleAliases, editAliases, gameNames, type Game, type Alias } from '@src/model/miao/roleAlias';
 import RoleAliasCard, { aliasLines } from '@src/img/views/RoleAliasCard';

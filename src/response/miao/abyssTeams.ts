@@ -1,6 +1,6 @@
 import { createEvent, EventsEnum } from 'alemonjs';
 import { teamRoster } from '@src/model/miao/teamTraining.js';
-import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
+import { renderComponentIsHtmlToBuffer as render } from '@src/model/renderCard';
 import { getAbyssTeams } from '@src/model/miao/lelaerApi.js';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { laneTeams, matchTeams, type Lane } from '@src/model/miao/abyssTeams.js';

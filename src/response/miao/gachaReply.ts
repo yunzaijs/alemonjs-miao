@@ -15,7 +15,7 @@ import { release } from '@src/model/miao/release';
 import { GS_GACHA_TYPES, SR_GACHA_TYPES } from '@src/model/miao/gachaLog';
 import { createEvent, Format, useMessage } from 'alemonjs';
 
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { missingUidReply, libraryReply } from './libraryReply.js';
 
 function parseGachaType(text: string, game: string): number {

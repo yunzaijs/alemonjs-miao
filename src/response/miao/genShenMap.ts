@@ -7,7 +7,7 @@ import { libraryReply } from './libraryReply';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { reportArt } from '@src/model/miao/report';
 import MapGuideCard, { mapUsers } from '@src/img/views/MapGuideCard';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { createEvent, EventsEnum } from 'alemonjs';
 
 /** 子地图别名映射 */

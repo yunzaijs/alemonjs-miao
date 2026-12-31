@@ -1,6 +1,6 @@
 import { createEvent, EventsEnum } from 'alemonjs';
 import { getUserMainUid } from 'alemonjs-mhy';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { backup } from '@src/model/miao/profileBackup';
 import { reportArt } from '@src/model/miao/report';
 import { miaoRouteRules } from '@src/constants/mihoyo';

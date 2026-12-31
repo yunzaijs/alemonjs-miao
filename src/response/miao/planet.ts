@@ -1,7 +1,7 @@
 import { createEvent, EventsEnum } from 'alemonjs';
 import * as mhy from 'alemonjs-mhy';
 import { getIoRedis } from '@alemonjs/db';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { planetRule } from '@src/constants/mihoyo';
 import { compare, ranking, snapshot, stamp, type Snapshot, type PlanetQuery } from '@src/model/miao/planet';
 import { getRankConfig } from '@src/model/miao/profileRank';

@@ -1,5 +1,5 @@
 import { createEvent, EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { puzzleArt } from '@src/model/miao/birthdayQuiz';
 import { dishArt } from '@src/model/miao/quizSpecial';
 import { quiz, rules, isPrivateQuiz } from '@src/model/miao/quiz';

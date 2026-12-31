@@ -3,7 +3,7 @@ import BannerCard from '@src/img/views/BannerCard';
 import { getBannerHistory } from '@src/model/miao/bannerData.js';
 import { characterMeta, reportArt, reportPage, reportBanner } from '@src/model/miao/report.js';
 import { createEvent, EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { rerunQuery, rerunText } from '@src/model/miao/rerun';
 import RerunCard from '@src/img/views/RerunCard';
 import { customAliases, scopeKey } from '@src/model/miao/roleAlias';

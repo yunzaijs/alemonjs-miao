@@ -1,6 +1,6 @@
 import { createEvent, EventsEnum } from 'alemonjs';
 import * as mhy from 'alemonjs-mhy';
-import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
+import { renderComponentIsHtmlToBuffer as render } from '@src/model/renderCard';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { exchangeRecord, exchangeScope, leaveExchange, matchCards, registerExchange, startExchange } from '@src/model/miao/tarotExchange';
 import { reportPage } from '@src/model/miao/report';

@@ -37,7 +37,7 @@ import { fetchProfile } from '@src/model/miao/enka';
 import type { MiaoEvent } from '../mw.js';
 import { createEvent } from 'alemonjs';
 import * as mhy from 'alemonjs-mhy';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 
 export default async (e: MiaoEvent) => {
   const event = createEvent({

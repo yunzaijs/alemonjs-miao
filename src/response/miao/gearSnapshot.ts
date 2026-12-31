@@ -1,7 +1,7 @@
 import { targetLevel } from '@src/model/miao/enemyLevel';
 import { createEvent, EventsEnum } from 'alemonjs';
 import { getUserMainUid } from 'alemonjs-mhy';
-import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
+import { renderComponentIsHtmlToBuffer as render } from '@src/model/renderCard';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { snapshot, gearText } from '@src/model/miao/gearSnapshot';
 import { profileArt, labels, slots } from '@src/model/miao/profileArt';

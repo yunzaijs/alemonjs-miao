@@ -2,7 +2,7 @@ import { guideReply } from './guideReply';
 import { artwork } from '@src/model/miao/materials.js';
 import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, type EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
+import { renderComponentIsHtmlToBuffer as render } from '@src/model/renderCard';
 import * as mhy from 'alemonjs-mhy';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { guideRequest } from '@src/model/miao/characterGuide';

@@ -1,6 +1,6 @@
 import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { domainList } from '@src/model/miao/domains';
 import DomainCard from '@src/img/views/DomainCard';
 import { sendRows } from './libraryReply';

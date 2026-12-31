@@ -3,7 +3,7 @@ import TalentReport from '@src/img/views/TalentReport';
 import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { createEvent, type EventsEnum } from 'alemonjs';
 import * as mhy from 'alemonjs-mhy';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { personalMaterials, type Schedule } from '@src/model/miao/personalMaterials';
 import { cardAvatars } from '@src/model/miao/cardData';
 import PersonalMaterials from '@src/img/views/PersonalMaterials';

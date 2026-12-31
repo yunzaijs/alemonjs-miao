@@ -1,4 +1,4 @@
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import GuideSheet, { sheetText, type Sheet } from '@src/img/views/GuideSheet';
 import { sendRows } from './libraryReply';
 

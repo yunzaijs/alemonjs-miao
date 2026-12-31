@@ -2,7 +2,7 @@ import { createEvent, type EventsEnum } from 'alemonjs';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { trialPull } from '@src/model/miao/trialPull';
 import { reportArt } from '@src/model/miao/report';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import TrialCard from '@src/img/views/TrialCard';
 import { sendRows } from './libraryReply';
 export default async (e: EventsEnum) => {

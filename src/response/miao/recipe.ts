@@ -1,5 +1,5 @@
 import { createEvent, type EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import * as mhy from 'alemonjs-mhy';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { getArtworkLoader } from '@src/model/miao/artwork';

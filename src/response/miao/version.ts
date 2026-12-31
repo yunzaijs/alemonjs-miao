@@ -2,7 +2,7 @@ import { libraryReply } from './libraryReply';
 import { release } from '@src/model/miao/release';
 import VersionCard from '@src/img/views/VersionCard';
 import { createEvent, EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 
 export default (e: EventsEnum) => {
   const event = createEvent({

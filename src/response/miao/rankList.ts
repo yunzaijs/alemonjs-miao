@@ -10,7 +10,7 @@ import { characterMeta, reportArt } from '@src/model/miao/report';
 import type { MiaoEvent } from '../mw.js';
 import { createEvent } from 'alemonjs';
 import { getUserMainUid } from 'alemonjs-mhy';
-import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
+import { renderComponentIsHtmlToBuffer as render } from '@src/model/renderCard';
 import { missingUidReply, libraryReply } from './libraryReply';
 
 export default async (e: MiaoEvent) => {

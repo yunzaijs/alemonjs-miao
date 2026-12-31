@@ -1,6 +1,6 @@
 import { createEvent, type EventsEnum } from 'alemonjs';
 import * as mhy from 'alemonjs-mhy';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { modes, modeOf, zzzBoard, type Reader } from '@src/model/miao/zzzRank';
 import ZzzRankCard from '@src/img/views/ZzzRankCard';

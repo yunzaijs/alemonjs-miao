@@ -1,5 +1,5 @@
 import { createEvent, EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { expectation, percent } from '@src/model/miao/expectation';
 import Expectation from '@src/img/views/Expectation';
 import { libraryReply } from './libraryReply';

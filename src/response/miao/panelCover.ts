@@ -1,6 +1,6 @@
 import { issueConfirmation, consumeConfirmation } from '@src/model/miao/confirmation';
 import { createEvent, type EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
+import { renderComponentIsHtmlToBuffer as render } from '@src/model/renderCard';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { attachment, coverKey, covers, editCover } from '@src/model/miao/panelCover';
 import PanelCovers from '@src/img/views/PanelCovers';

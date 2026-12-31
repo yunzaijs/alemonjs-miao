@@ -3,7 +3,7 @@ import { getArtworkLoader } from '@src/model/miao/artwork.js';
 import { signatureAliases } from '@src/model/miao/equipmentAlias';
 import { createEvent, EventsEnum } from 'alemonjs';
 import * as mhy from 'alemonjs-mhy';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { equipmentMax, equipmentPlan, lookupEquipment } from '@src/model/miao/equipment';
 import WeaponWikiCard from '@src/img/views/WeaponWikiCard';

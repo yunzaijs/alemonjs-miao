@@ -1,5 +1,5 @@
 import { createEvent, type EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { enemyValues } from '@src/model/miao/enemyValues';
 import { targetLevel } from '@src/model/miao/enemyLevel';

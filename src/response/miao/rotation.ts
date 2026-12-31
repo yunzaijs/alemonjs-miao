@@ -1,7 +1,7 @@
 import { createEvent, type EventsEnum } from 'alemonjs';
 import { getIoRedis } from '@alemonjs/db';
 import { getUserMainUid } from 'alemonjs-mhy';
-import { renderComponentIsHtmlToBuffer as render } from 'jsxp';
+import { renderComponentIsHtmlToBuffer as render } from '@src/model/renderCard';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { example, simulate, history, saveRotation, type Rotation } from '@src/model/miao/rotation';
 import { profileKey } from '@src/model/miao/profileBackup';

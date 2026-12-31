@@ -1,5 +1,5 @@
 import { createEvent, type EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 import { miaoRouteRules } from '@src/constants/mihoyo';
 import { loadPools, poolPage, waitText } from '@src/model/miao/zzzPools';
 import ZzzPools from '@src/img/views/ZzzPools';

@@ -7,7 +7,7 @@ import { libraryReply } from './libraryReply';
 import { release } from '@src/model/miao/release';
 import AdminSettingsCard, { settingsGroups, type AdminSettingsData } from '@src/img/views/AdminSettingsCard';
 import { createEvent, EventsEnum } from 'alemonjs';
-import { renderComponentIsHtmlToBuffer } from 'jsxp';
+import { renderComponentIsHtmlToBuffer } from '@src/model/renderCard';
 
 /** 映射设置类型关键词 */
 function mapCfgType(raw: string): string {
