@@ -1,6 +1,6 @@
 {
   "name": "alemonjs-miao",
-  "version": "0.0.28",
+  "version": "0.0.29",
   "description": "米哈游面板",
   "author": "ningmengchongshui",
   "type": "module",
@@ -60,5 +60,5 @@
   "peerDependencies": {
     "alemonjs-mhy": ">=0.0.17 <0.1.0 || ^1.0.2"
   },
-  "gitHead": "595759ad1a2ac53e018c500b4f0cc9b19499e231"
+  "gitHead": "826c6240cd72b9614f2b98efc7c9f7714bdc5b97"
 }

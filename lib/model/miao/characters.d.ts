@@ -19,7 +19,7 @@ export declare const FIGHT_PROP_MAP: Record<string, {
 }>;
 /** 根据角色 ID 获取角色元数据 */
 export declare function getCharacterMeta(id: number): CharacterMeta;
-/** 根据名称模糊匹配角色 (用于 #角色名详情 命令) */
+/** 根据名称模糊匹配角色 (用于 /角色名详情 命令) */
 export declare function matchCharacterByName(name: string, candidates: {
     id: number;
     name: string;
