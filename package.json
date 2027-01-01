@@ -81,7 +81,7 @@
     "classnames": "^2.5.1",
     "dayjs": "^1.11.13",
     "isomorphic-git": "^1.37.4",
-    "jsxp": "^1.5.1",
+    "jsxp": "^1.6.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5"
   },
